@@ -206,7 +206,6 @@ internal class DwgPrototype1bReader : DwgSectionIO
 				var recordStreamOffset = dataRefPosition + dataHeader.LocalOffset;
 				this._reader.Position = recordStreamOffset;
 
-				// The headers are not always stored in the same order as their records
 				uint maxRecordSize = headers
 					.Where(h => h.LocalOffset > dataHeader.LocalOffset)
 					.Select(h => h.LocalOffset - dataHeader.LocalOffset)
