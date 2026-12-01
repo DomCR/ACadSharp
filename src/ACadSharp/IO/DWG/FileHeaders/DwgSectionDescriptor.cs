@@ -57,6 +57,9 @@ internal class DwgSectionDescriptor
 		this.Name = name;
 		switch (this.Name)
 		{
+			case "":
+				this.SectionId = 0;
+				break;
 			case DwgSectionDefinition.Header:
 				this.SectionId = 1;
 				break;
