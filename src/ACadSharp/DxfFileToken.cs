@@ -24,6 +24,8 @@ public static class DxfFileToken
 
 	public const string BlocksSection = "BLOCKS";
 
+	public const string CellValue = "CELL_VALUE";
+
 	public const string ClassEntry = "CLASS";
 
 	public const string ClassesSection = "CLASSES";
@@ -329,8 +331,6 @@ public static class DxfFileToken
 	public const string TableDimstyle = "DIMSTYLE";
 
 	public const string TableEntry = "TABLE";
-
-	public const string TableGroup = "GROUP";
 
 	public const string TableLayer = "LAYER";
 

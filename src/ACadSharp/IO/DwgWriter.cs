@@ -1,6 +1,7 @@
 ﻿using ACadSharp.Exceptions;
 using ACadSharp.IO.DWG;
 using ACadSharp.IO.DWG.DwgStreamWriters;
+using ACadSharp.IO.DWG.FileHeaders;
 using ACadSharp.Tables.Collections;
 using CSUtilities.IO;
 using CSUtilities.Text;
@@ -117,7 +118,7 @@ public class DwgWriter : CadWriterBase<DwgWriterConfiguration>
 		this.writeObjects();
 		this.writeObjFreeSpace();
 		this.writeTemplate();
-		//this.writePrototype();
+		this.writePrototype();
 
 		//Write in the last place to avoid conflicts with versions < AC1018
 		this.writeHandles();
@@ -156,7 +157,8 @@ public class DwgWriter : CadWriterBase<DwgWriterConfiguration>
 				this._fileHeaderWriter = new DwgFileHeaderWriterAC18(this._stream, this._encoding, this._document);
 				break;
 			case ACadVersion.AC1021:
-				throw new CadNotSupportedException(this._document.Header.Version);
+				this._fileHeaderWriter = new DwgFileHeaderWriterAC21(this._stream, this._encoding, this._document);
+				break;
 			case ACadVersion.AC1024:
 			case ACadVersion.AC1027:
 			case ACadVersion.AC1032:
@@ -200,7 +202,8 @@ public class DwgWriter : CadWriterBase<DwgWriterConfiguration>
 
 	private void writeFileDepList()
 	{
-		if (this._fileHeader.AcadVersion < ACadVersion.AC1018)
+		//ACadVersion.AC1021 should have this section but right now it breaks the files
+		if (this._fileHeader.AcadVersion < ACadVersion.AC1018 || this._fileHeader.AcadVersion == ACadVersion.AC1021)
 			return;
 
 		MemoryStream stream = new MemoryStream();
@@ -342,6 +345,27 @@ public class DwgWriter : CadWriterBase<DwgWriterConfiguration>
 		}
 	}
 
+	private void writePrototype()
+	{
+		if (this._version < ACadVersion.AC1027 || !this.Configuration.WriteACISData)
+		{
+			return;
+		}
+
+		var dataStorage = this._document.CreateDataStorage();
+		if (dataStorage == null)
+		{
+			return;
+		}
+
+		MemoryStream stream = new MemoryStream();
+		DwgPrototype1bWriter writer = new DwgPrototype1bWriter(this._version, stream, this._encoding, dataStorage);
+		writer.OnNotification += this.triggerNotification;
+		writer.Write();
+
+		this._fileHeaderWriter.AddSection(DwgSectionDefinition.AcDsPrototype, stream, true);
+	}
+
 	private void writeRevHistory()
 	{
 		if (this._fileHeader.AcadVersion < ACadVersion.AC1018)
@@ -351,6 +375,7 @@ public class DwgWriter : CadWriterBase<DwgWriterConfiguration>
 		StreamIO swriter = new StreamIO(stream);
 		swriter.Write<uint>(0);
 		swriter.Write<uint>(0);
+		swriter.Write<uint>(1);
 		swriter.Write<uint>(0);
 		this._fileHeaderWriter.AddSection(DwgSectionDefinition.RevHistory, stream, true);
 	}

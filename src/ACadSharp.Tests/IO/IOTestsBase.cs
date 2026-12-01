@@ -23,10 +23,13 @@ public abstract class IOTestsBase
 	{
 		Failsafe = false,
 		IgnoreProxyGraphics = false,
+		KeepUnknownEntities = true,
+		KeepUnknownNonGraphicalObjects = true,
 	};
 
 	protected readonly DxfReaderConfiguration _dxfConfiguration = new DxfReaderConfiguration
 	{
+		IgnoreProxyGraphics = false,
 	};
 
 	protected readonly ITestOutputHelper _output;
@@ -142,11 +145,8 @@ public abstract class IOTestsBase
 			case ACadVersion.AC1014:
 			case ACadVersion.AC1015:
 			case ACadVersion.AC1018:
-				return true;
 			case ACadVersion.AC1021:
-				return false;
 			case ACadVersion.AC1024:
-				return true;
 			case ACadVersion.AC1027:
 			case ACadVersion.AC1032:
 				return true;

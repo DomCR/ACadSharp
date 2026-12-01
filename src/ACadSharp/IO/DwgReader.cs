@@ -597,13 +597,6 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 		var reader = new DwgPrototype1bReader(this._fileHeader.AcadVersion, this._builder, sreader);
 		reader.OnNotification += this.onNotificationEvent;
 		reader.Read();
-
-		//Backwards compatibility with older versions of the library
-		//Remove on 3.9.0
-		sreader.Position = 0;
-		var obs = new DwgPrototype1bReader_obsolete(this._fileHeader.AcadVersion, this._builder, sreader);
-		obs.OnNotification += onNotificationEvent;
-		this._document.DataStorage = obs.Read();
 	}
 
 	/// <summary>
@@ -858,6 +851,19 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 
 				descriptor.LocalSections.Add(localmap);
 				decompressSizeCounter += localmap.DecompressedSize;
+			}
+
+			//Add the trailing zero pages not written to file until the section size is reached
+			while (decompressSizeCounter < descriptor.CompressedSize)
+			{
+				descriptor.LocalSections.Add(new DwgLocalSectionMap
+				{
+					IsEmpty = true,
+					Offset = decompressSizeCounter,
+					CompressedSize = 0,
+					DecompressedSize = descriptor.DecompressedSize
+				});
+				decompressSizeCounter += descriptor.DecompressedSize;
 			}
 
 			//Get the final size for the local section
@@ -1245,18 +1251,21 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 	{
 		this._fileHeader = this._fileHeader ?? this.readFileHeader();
 
-		if (this._fileHeader.AcadVersion < ACadVersion.AC1018)
+		IDwgStreamReader sreader = this.getSectionStream(DwgSectionDefinition.Template);
+		if (sreader == null)
 			return;
 
-		IDwgStreamReader sreader = this.getSectionStream(DwgSectionDefinition.Template);
-		if (sreader == null || sreader.Stream.Length < 4) // The section is often empty
+		long sectionSize = this._fileHeader is DwgFileHeaderAC15 header15
+			? header15.Records[DwgSectionDefinition.GetSectionLocatorByName(DwgSectionDefinition.Template).Value].Size
+			: sreader.Stream.Length;
+		if (sectionSize < 4)
 			return;
 
 		// Template description string length in bytes (the ODA always writes 0 here)
-		short descriptionLength = sreader.ReadShort();
+		short descriptionLength = (short) (sreader.ReadShort() * (this._fileHeader.AcadVersion >= ACadVersion.AC1021 ? 2 : 1));
 		if (descriptionLength > 0)
 		{
-			if (sreader.Stream.Length < 4 + descriptionLength)
+			if (sectionSize < 4 + descriptionLength)
 				return;
 
 			//Skip the description string when present

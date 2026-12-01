@@ -713,7 +713,7 @@ internal class DxfObjectsSectionWriter : DxfSectionWriterBase
 				case GroupCodeValueType.ObjectId:
 				case GroupCodeValueType.ExtendedDataHandle:
 					var obj = e.Value as IHandledCadObject;
-					if(obj == null)
+					if (obj == null)
 					{
 						continue;
 					}

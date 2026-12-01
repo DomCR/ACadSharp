@@ -1,4 +1,5 @@
 ﻿using ACadSharp.Classes;
+using ACadSharp.DataStorage;
 using ACadSharp.Entities;
 using ACadSharp.Header;
 using ACadSharp.Objects;
@@ -44,12 +45,6 @@ public class CadDocument : IHandledCadObject
 	/// The collection is null if the <see cref="CadDictionary.AcadColor"/> doesn't exist in the root dictionary.
 	/// </remarks>
 	public ColorCollection Colors { get; private set; }
-
-	/// <summary>
-	/// The data stored in the Prototype1b header section. This primarily contains ACIS and thumbnail data
-	/// </summary>
-	[Obsolete("This property is obsolete and will be removed in future versions.")]
-	public Prototype1b.DataStorage DataStorage { get; set; }
 
 	/// <summary>
 	/// The collection of the system variables in the drawing.
@@ -657,6 +652,22 @@ public class CadDocument : IHandledCadObject
 		}
 
 		cadObject.AssignDocument(this);
+	}
+
+	internal CadFileDataStorage CreateDataStorage()
+	{
+		var geometries = this._cadObjects.Values.OfType<ModelerGeometry>()
+			.Where(geometry => geometry.AcisData != null
+					&& geometry.AcisData.Length > 0);
+
+		if (!geometries.Any())
+		{
+			return null;
+		}
+
+		CadFileDataStorage dataStorage = new CadFileDataStorage(geometries);
+
+		return dataStorage;
 	}
 
 	internal void RegisterCollection<T>(IObservableCadCollection<T> collection)
