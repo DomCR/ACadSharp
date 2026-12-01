@@ -77,6 +77,55 @@ namespace ACadSharp.Entities.Tangent
 		/// </remarks>
 		public double Height { get; internal set; } = double.NaN;
 
+		public bool HasNativeTextFields { get; private set; }
+		public (string ScaleText, double ScaleHeight, double StrokeWidth, bool ShowScale)? DrawingTitle { get; private set; }
+
+		private bool ReadNativeTextFields(byte[] payload)
+		{
+			long start = this.StringStreamOffset;
+			bool multiline = this.ObjectName == "TCH_MTEXT";
+			bool title = this.ObjectName == "TCH_DRAWINGNAME";
+			if ((this.ObjectName != "TCH_TEXT" || start != 312) && (!multiline || start < 388) && (!title || start != 451))
+				return false;
+
+			try
+			{
+				var strings = new TchStreamReader(payload, start);
+				if (strings.ReadCipherString() != "TDBXDATAMAP_BLOCK_BEGIN_")
+					return false;
+				for (int i = 0; i < 16; i++)
+				{
+					if (strings.ReadCipherString() != "TDBXDATAMAP_BLOCK_END_")
+						continue;
+					if (!Guid.TryParse(strings.ReadCipherString(), out _))
+						return false;
+					string value = strings.ReadCipherString();
+					long xOffset = title ? 319 : multiline ? start - 356 : 96;
+					double x = new TchStreamReader(payload, xOffset).ReadRawDouble();
+					double y = new TchStreamReader(payload, xOffset + 66).ReadRawDouble();
+					double height = title ? new TchStreamReader(payload, 42).ReadRawDouble()
+						: new TchStreamReader(payload, xOffset + 134).ReadRawDouble() * new TchStreamReader(payload, 8).ReadBitDouble();
+					if (value.Length == 0 || !Finite(x) || !Finite(y) || !Finite(height) || height <= 0)
+						return false;
+					if (title)
+						this.DrawingTitle = (strings.ReadCipherString(), new TchStreamReader(payload, 108).ReadRawDouble(),
+							new TchStreamReader(payload, 174).ReadRawDouble(), new TchStreamReader(payload, 304).ReadBit());
+					this.Value = value;
+					this.InsertionPoint = new XYZ(x, multiline ? y - height : y, 0);
+					this.Height = height;
+					this.HasPosition = true;
+					return true;
+				}
+			}
+			catch (InvalidOperationException)
+			{
+				return false;
+			}
+			return false;
+		}
+
+		private static bool Finite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
+
 		/// <summary>
 		/// Builds the standard text this object stands for.
 		/// </summary>
@@ -159,6 +208,10 @@ namespace ACadSharp.Entities.Tangent
 			{
 				return;
 			}
+
+			this.HasNativeTextFields = this.ReadNativeTextFields(payload);
+			if (this.HasNativeTextFields)
+				return;
 
 			readPosition(this, payload, version);
 

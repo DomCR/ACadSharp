@@ -15,6 +15,9 @@ namespace ACadSharp.Entities.Tangent
 		public XY Elbow { get; }
 		public double? StoredLandingWidth { get; }
 		public double? DotDiameter { get; }
+		public double DrawingScale { get; private set; }
+		public double NominalTextHeight { get; private set; }
+		public double? ManualCoordinateWidth { get; private set; }
 		public IReadOnlyList<XY> IntermediatePoints { get; }
 		public string UpperText { get; }
 		public string LowerText { get; }
@@ -154,9 +157,15 @@ namespace ACadSharp.Entities.Tangent
 						continue;
 					for (int pointOffset = 546 + shift; pointOffset < offset - 150; pointOffset += 128)
 						points.Add(ReadPoint(data, pointOffset));
-					return ReadPoints(data, 418 + shift, 208 + shift, upper, lower, points.AsReadOnly(),
+					var result = ReadPoints(data, 418 + shift, 208 + shift, upper, lower, points.AsReadOnly(),
 						ReadDouble(data, 338 + shift) * scale,
 						ReadDouble(data, offset - 148) == 3.0 ? scale * 0.4 : (double?)null);
+					if (result != null)
+					{
+						result.DrawingScale = scale;
+						result.NominalTextHeight = ReadDouble(data, 116 + shift);
+					}
+					return result;
 				}
 				return null;
 			}
@@ -175,10 +184,18 @@ namespace ACadSharp.Entities.Tangent
 				|| Math.Abs(coordinate.Y - anchor.Y / 1000) > 1e-8)
 				return null;
 
-			return ReadPoints(data, 196, 452,
+			var result = ReadPoints(data, 196, 452,
 				"X=" + coordinate.Y.ToString("F3", CultureInfo.InvariantCulture),
 				"Y=" + coordinate.X.ToString("F3", CultureInfo.InvariantCulture),
 				Array.Empty<XY>());
+			if (result != null)
+			{
+				result.DrawingScale = new TchStreamReader(data, 8).ReadBitDouble();
+				result.NominalTextHeight = ReadDouble(data, 96);
+				double width = ReadDouble(data, 656);
+				result.ManualCoordinateWidth = width == 100000 ? (double?)null : width;
+			}
+			return result;
 		}
 		private static bool IsLabel(string text)
 		{

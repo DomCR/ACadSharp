@@ -1,4 +1,4 @@
-﻿using ACadSharp.Classes;
+using ACadSharp.Classes;
 using ACadSharp.IO.DWG.Tangent;
 using CSMath;
 using System;
@@ -104,6 +104,80 @@ namespace ACadSharp.Entities.Tangent
 			return elevation;
 		}
 
+		public (double Scale, double Height, bool Dot, bool Reverse, double Rise, double TextShift)? NativeMarker { get; private set; }
+
+		private bool ReadNativeMarker(byte[] payload)
+		{
+			if (this.StringStreamOffset != 720 || this.Properties?.IsComplete != true)
+				return false;
+			try
+			{
+				var strings = new TchStreamReader(payload, this.StringStreamOffset);
+				if (strings.ReadCipherString() != TchDataMap.BlockBeginMarker
+					|| strings.ReadCipherString() != TchDataMap.BlockEndMarker
+					|| !Guid.TryParse(strings.ReadCipherString(), out _))
+					return false;
+				string level = strings.ReadCipherString();
+				if (strings.ReadCipherString().Length != 0 || strings.ReadCipherString().Length != 0
+					|| !double.TryParse(level, NumberStyles.Float, CultureInfo.InvariantCulture, out double levelValue))
+					return false;
+				double scale = new TchStreamReader(payload, 8).ReadBitDouble();
+				double height = new TchStreamReader(payload, 96).ReadRawDouble() * scale;
+				var point = new TchStreamReader(payload, 188);
+				double x = point.ReadRawDouble();
+				double y = point.ReadRawDouble();
+				bool dot = new TchStreamReader(payload, 181).ReadBit();
+				bool reverse = new TchStreamReader(payload, 186).ReadBit();
+				double size = dot ? 0.75 : new TchStreamReader(payload, 318).ReadRawDouble();
+				double gap = new TchStreamReader(payload, 384).ReadRawDouble();
+				double shift = new TchStreamReader(payload, 456).ReadRawDouble() * scale;
+				if (!Finite(scale) || scale <= 0 || !Finite(height) || height <= 0 || !Finite(x) || !Finite(y)
+					|| !Finite(size) || size <= 0 || !Finite(gap) || !Finite(shift))
+					return false;
+
+				this.Position = new XYZ(x, y, 0);
+				string formatted = levelValue.ToString("F2", CultureInfo.InvariantCulture);
+				this.Level = level.StartsWith("+", StringComparison.Ordinal) ? "+" + formatted : formatted;
+				this.BaseWidth = 2 * scale * size;
+				this.NativeMarker = (scale, height, dot, reverse, size * scale + gap * height, shift);
+				return true;
+			}
+			catch (InvalidOperationException)
+			{
+				return false;
+			}
+		}
+
+		private static bool Finite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
+
+		/// <summary>Creates the underlying marker shape for a recognized native record.</summary>
+		public IEnumerable<Entity> CreateNativeShape()
+		{
+			if (!(this.NativeMarker is { } marker))
+				yield break;
+
+			double span = this.BaseWidth / 2;
+			if (marker.Dot)
+			{
+				var dot = CopyCommonProperties(this, new LwPolyline { IsClosed = true });
+				double first = (marker.Reverse ? -1 : 1) * span / 2;
+				dot.Vertices.Add(new LwPolyline.Vertex(this.Position.X + first, this.Position.Y) { Bulge = 1, StartWidth = span, EndWidth = span });
+				dot.Vertices.Add(new LwPolyline.Vertex(this.Position.X - first, this.Position.Y) { Bulge = 1, StartWidth = span, EndWidth = span });
+				yield return dot;
+				yield break;
+			}
+			var left = new XYZ(this.Position.X - span, this.Position.Y + span, 0);
+			var right = new XYZ(this.Position.X + span, this.Position.Y + span, 0);
+			yield return CopyCommonProperties(this, new Line { StartPoint = this.Position, EndPoint = left });
+			yield return CopyCommonProperties(this, new Line { StartPoint = this.Position, EndPoint = right });
+			yield return CopyCommonProperties(this, new Line { StartPoint = left, EndPoint = right });
+			var fill = CopyCommonProperties(this, new Hatch { IsSolid = true });
+			var path = new Hatch.BoundaryPath();
+			path.Edges.Add(new Hatch.BoundaryPath.Polyline(new[] { this.Position, left, right, this.Position }));
+			fill.Paths.Add(path);
+			yield return fill;
+		}
+
 		/// <inheritdoc/>
 		public override IEnumerable<Entity> ToStandardEntities()
 		{
@@ -165,6 +239,9 @@ namespace ACadSharp.Entities.Tangent
 			{
 				return;
 			}
+			if (this.ReadNativeMarker(payload))
+				return;
+
 
 			TchStreamReader reader = new TchStreamReader(payload, this.StringStreamOffset);
 

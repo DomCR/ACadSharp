@@ -7236,6 +7236,26 @@ namespace ACadSharp.IO.DWG
 
 				entity.Fill(payload, this._version);
 				entity.PlanAnnotation = TchPlanAnnotationData.Read(entity);
+				if (entity.ObjectName == "TCH_MULTILEADER" || entity.ObjectName == "TCH_COORD" || entity.ObjectName == "TCH_DIMENSION2" || entity.ObjectName == "TCH_INDEXPOINTER" || entity is TchText || entity is TchElevation)
+				{
+					var classHandles = new List<ulong>();
+					long end = this._objectInitialPos + (long)this._size * 8;
+					while (classHandles.Count < 16 && this._handlesReader.PositionInBits() + 8 <= end)
+					{
+						try
+						{
+							ulong handle = this._handlesReader.HandleReference(entity.Handle);
+							if (this._handlesReader.PositionInBits() > end)
+								break;
+							classHandles.Add(handle);
+						}
+						catch (System.IO.EndOfStreamException)
+						{
+							break;
+						}
+					}
+					entity.ClassHandles = classHandles.AsReadOnly();
+				}
 			}
 
 			return template;

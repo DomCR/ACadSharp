@@ -1,4 +1,4 @@
-﻿using ACadSharp.Classes;
+using ACadSharp.Classes;
 using ACadSharp.IO.DWG.Tangent;
 using CSMath;
 using System;
@@ -76,6 +76,9 @@ namespace ACadSharp.Entities.Tangent
 
 		/// <summary>Gets the decoded plan annotation fields, when the record layout is recognized.</summary>
 		public TchPlanAnnotationData PlanAnnotation { get; internal set; }
+
+		/// <summary>Class-specific references following the common DWG handles.</summary>
+		public IReadOnlyList<ulong> ClassHandles { get; internal set; } = Array.Empty<ulong>();
 
 		/// <summary>
 		/// Gets the property blocks the object carries, if it carries any.

@@ -73,6 +73,7 @@ namespace ACadSharp.Entities.Tangent
 		public const int MaxSegments = 64;
 
 		private bool _nativeRecord;
+		private Dictionary<int, XYZ> _nativeTextPositions;
 
 		private readonly List<double> _segments = new List<double>();
 
@@ -136,6 +137,9 @@ namespace ACadSharp.Entities.Tangent
 		/// </summary>
 		public bool IsConvertible { get; private set; }
 
+		/// <summary>The scale stored by the recognized native layout.</summary>
+		public double? NativeDrawingScale { get; private set; }
+
 		/// <summary>
 		/// Gets why <see cref="IsConvertible"/> is false, or null when it is true.
 		/// </summary>
@@ -179,15 +183,16 @@ namespace ACadSharp.Entities.Tangent
 			bool reverse = this._nativeRecord && (Math.Abs(cos) <= 0.001 ? sin < 0 : cos < 0);
 			XY from = new XY(this.Anchor.X, this.Anchor.Y);
 
-			foreach (double length in _segments)
+			for (int i = 0; i < _segments.Count; i++)
 			{
+				double length = _segments[i];
 				XY to = new XY(from.X + (length * cos), from.Y + (length * sin));
 
 				//The dimension line runs alongside the measured one, so the point that defines it is
 				//the second measured point moved out by the offset, across the direction of the run.
 				//That is where the flattened export puts it, to the last place, and it is the whole of
 				//what the offset decides.
-				yield return CopyCommonProperties(this, new DimensionAligned
+				var dimension = CopyCommonProperties(this, new DimensionAligned
 				{
 					FirstPoint = reverse ? new XYZ(to.X, to.Y, this.Anchor.Z) : new XYZ(from.X, from.Y, this.Anchor.Z),
 					SecondPoint = reverse ? new XYZ(from.X, from.Y, this.Anchor.Z) : new XYZ(to.X, to.Y, this.Anchor.Z),
@@ -196,6 +201,13 @@ namespace ACadSharp.Entities.Tangent
 						(this._nativeRecord ? (from.Y + to.Y) / 2 : to.Y) + (this.DimensionLineOffset * cos),
 						this.Anchor.Z),
 				});
+				if (this._nativeTextPositions != null && this._nativeTextPositions.TryGetValue(i, out XYZ textPosition))
+				{
+					dimension.TextMiddlePoint = textPosition;
+					dimension.IsTextUserDefinedLocation = true;
+				}
+				yield return dimension;
+
 
 				from = to;
 			}
@@ -251,11 +263,29 @@ namespace ACadSharp.Entities.Tangent
 					lengths.Add(length);
 				}
 
+				int flags = fields.ReadBitShort();
+				int textPositionCount = (flags & 2) != 0 ? fields.ReadBitShort() : 0;
+				if (textPositionCount < 0 || textPositionCount > count)
+					return false;
+
+				var textPositions = new Dictionary<int, XYZ>();
+				for (int i = 0; i < textPositionCount; i++)
+				{
+					int index = fields.ReadBitShort();
+					double x = fields.ReadRawDouble();
+					double y = fields.ReadRawDouble();
+					if (index < 0 || index >= count || textPositions.ContainsKey(index) || !IsFinite(x) || !IsFinite(y)
+						|| fields.PositionInBits > this.StringStreamOffset)
+						return false;
+					textPositions.Add(index, new XYZ(x, y, anchor.Z));
+				}
+				this._nativeTextPositions = textPositions;
 				this.Anchor = anchor;
 				this.Direction = angle;
 				this.DimensionLineOffset = offset;
 				this._segments.AddRange(lengths);
 				this._nativeRecord = true;
+				this.NativeDrawingScale = scale;
 				this.IsConvertible = true;
 				return true;
 			}
