@@ -1,3 +1,4 @@
+using ACadSharp.IO.DWG.DwgStreamReaders;
 using ACadSharp.Classes;
 using ACadSharp.IO.DWG;
 using ACadSharp.IO.DWG.Tangent;

@@ -1,4 +1,5 @@
-﻿using ACadSharp.Entities;
+using ACadSharp.IO.DWG.DwgStreamReaders;
+using ACadSharp.Entities;
 using CSMath;
 using System;
 using System.Collections.Generic;
