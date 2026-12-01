@@ -7439,6 +7439,7 @@ namespace ACadSharp.IO.DWG
 				entity.Properties = TchDataMap.ReadFromPayload(payload, this._version);
 
 				entity.Fill(payload, this._version);
+				entity.PlanAnnotation = TchPlanAnnotationData.Read(entity);
 			}
 
 			return template;

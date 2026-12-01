@@ -74,6 +74,9 @@ namespace ACadSharp.Entities.Tangent
 		/// </remarks>
 		public byte[] RawData { get; internal set; }
 
+		/// <summary>Gets the decoded plan annotation fields, when the record layout is recognized.</summary>
+		public TchPlanAnnotationData PlanAnnotation { get; internal set; }
+
 		/// <summary>
 		/// Gets the property blocks the object carries, if it carries any.
 		/// </summary>

@@ -72,6 +72,8 @@ namespace ACadSharp.Entities.Tangent
 		/// </remarks>
 		public const int MaxSegments = 64;
 
+		private bool _nativeRecord;
+
 		private readonly List<double> _segments = new List<double>();
 
 		/// <summary>
@@ -174,6 +176,7 @@ namespace ACadSharp.Entities.Tangent
 			double cos = Math.Cos(this.Direction);
 			double sin = Math.Sin(this.Direction);
 
+			bool reverse = this._nativeRecord && (Math.Abs(cos) <= 0.001 ? sin < 0 : cos < 0);
 			XY from = new XY(this.Anchor.X, this.Anchor.Y);
 
 			foreach (double length in _segments)
@@ -186,11 +189,11 @@ namespace ACadSharp.Entities.Tangent
 				//what the offset decides.
 				yield return CopyCommonProperties(this, new DimensionAligned
 				{
-					FirstPoint = new XYZ(from.X, from.Y, this.Anchor.Z),
-					SecondPoint = new XYZ(to.X, to.Y, this.Anchor.Z),
+					FirstPoint = reverse ? new XYZ(to.X, to.Y, this.Anchor.Z) : new XYZ(from.X, from.Y, this.Anchor.Z),
+					SecondPoint = reverse ? new XYZ(from.X, from.Y, this.Anchor.Z) : new XYZ(to.X, to.Y, this.Anchor.Z),
 					DefinitionPoint = new XYZ(
-						to.X - (this.DimensionLineOffset * sin),
-						to.Y + (this.DimensionLineOffset * cos),
+						(this._nativeRecord ? (from.X + to.X) / 2 : to.X) - (this.DimensionLineOffset * sin),
+						(this._nativeRecord ? (from.Y + to.Y) / 2 : to.Y) + (this.DimensionLineOffset * cos),
 						this.Anchor.Z),
 				});
 
@@ -218,6 +221,52 @@ namespace ACadSharp.Entities.Tangent
 			return box;
 		}
 
+		private bool TryReadNativeRun(byte[] payload)
+		{
+			try
+			{
+				var strings = new TchStreamReader(payload, this.StringStreamOffset);
+				if (strings.ReadCipherString() != TchDataMap.BlockBeginMarker
+					|| strings.ReadCipherString() != TchDataMap.BlockEndMarker)
+					return false;
+
+				var header = new TchStreamReader(payload, 8);
+				double scale = header.ReadBitDouble();
+				var fields = new TchStreamReader(payload, header.PositionInBits + 20);
+				var anchor = new XYZ(fields.ReadBitDouble(), fields.ReadBitDouble(), fields.ReadBitDouble());
+				double angle = fields.ReadBitDouble();
+				double offset = fields.ReadBitDouble() * scale;
+				int count = fields.ReadBitShort();
+				if (!IsFinite(scale) || scale <= 0 || !IsFinite(anchor.X) || !IsFinite(anchor.Y)
+					|| !IsFinite(anchor.Z) || !IsFinite(angle) || !IsFinite(offset)
+					|| count < 1 || count > MaxSegments)
+					return false;
+
+				var lengths = new List<double>(count);
+				for (int i = 0; i < count; i++)
+				{
+					double length = fields.ReadBitDouble();
+					if (!IsFinite(length) || length <= 0 || fields.PositionInBits > this.StringStreamOffset)
+						return false;
+					lengths.Add(length);
+				}
+
+				this.Anchor = anchor;
+				this.Direction = angle;
+				this.DimensionLineOffset = offset;
+				this._segments.AddRange(lengths);
+				this._nativeRecord = true;
+				this.IsConvertible = true;
+				return true;
+			}
+			catch (InvalidOperationException)
+			{
+				return false;
+			}
+		}
+
+		private static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
+
 		/// <inheritdoc/>
 		internal override void Fill(byte[] payload, ACadVersion version)
 		{
@@ -226,6 +275,9 @@ namespace ACadSharp.Entities.Tangent
 				this.Reason = "the object has no string stream, so its distances are not readable";
 				return;
 			}
+
+			if (this.TryReadNativeRun(payload))
+				return;
 
 			this.Anchor = TchFieldMap.ReadInlinePosition(payload, AnchorOffset);
 
