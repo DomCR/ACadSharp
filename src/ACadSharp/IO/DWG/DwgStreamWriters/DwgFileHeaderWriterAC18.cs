@@ -15,35 +15,9 @@ internal class DwgFileHeaderWriterAC18 : DwgFileHeaderWriterBase<DwgFileHeaderAC
 
 	public override int HandleSectionOffset { get { return 0; } }
 
-	protected virtual ICompressor compressor { get; } = new DwgLZ77AC18Compressor();
+	private readonly DwgLZ77AC18Compressor _compressor = new DwgLZ77AC18Compressor();
 
-	private Dictionary<string, DwgSectionDescriptor> _descriptors { get { return this.FileHeader.Descriptors; } }
-
-	private List<DwgLocalSectionMap> _localSectionsMaps = new List<DwgLocalSectionMap>();
-
-	/// <summary>
-	/// Section ids as written by AutoCAD.
-	/// </summary>
-	/// <remarks>
-	/// The empty section has the id 0, the other sections are numbered descending in map order.
-	/// The ids are written in the section map and in the header of every data page; AutoCAD and DWG TrueView
-	/// reject a file where all section ids are 0 ("Drawing file is not valid").
-	/// </remarks>
-	private static readonly Dictionary<string, int> _sectionIds = new Dictionary<string, int>
-	{
-		{ DwgSectionDefinition.Header, 1 },
-		{ DwgSectionDefinition.AuxHeader, 2 },
-		{ DwgSectionDefinition.Classes, 3 },
-		{ DwgSectionDefinition.Handles, 4 },
-		{ DwgSectionDefinition.Template, 5 },
-		{ DwgSectionDefinition.ObjFreeSpace, 6 },
-		{ DwgSectionDefinition.AcDbObjects, 7 },
-		{ DwgSectionDefinition.RevHistory, 8 },
-		{ DwgSectionDefinition.SummaryInfo, 9 },
-		{ DwgSectionDefinition.Preview, 10 },
-		{ DwgSectionDefinition.AppInfo, 11 },
-		{ DwgSectionDefinition.FileDepList, 12 },
-	};
+	private readonly List<DwgLocalSectionMap> _localSectionsMaps = new List<DwgLocalSectionMap>();
 
 	public DwgFileHeaderWriterAC18(Stream stream, Encoding encoding, CadDocument document) : base(stream, encoding, document)
 	{
@@ -59,11 +33,6 @@ internal class DwgFileHeaderWriterAC18 : DwgFileHeaderWriterBase<DwgFileHeaderAC
 		DwgSectionDescriptor descriptor = new DwgSectionDescriptor(name);
 		this.FileHeader.AddSection(descriptor);
 		descriptor.DecompressedSize = (ulong)decompsize;
-		//The id is written into the page headers, it has to be assigned before the pages are created
-		descriptor.SectionId = _sectionIds.TryGetValue(name, out int sectionId)
-			? sectionId
-			: Math.Max(_sectionIds.Count, this._descriptors.Count) + 1;
-
 		descriptor.CompressedSize = (ulong)stream.Length;
 		descriptor.CompressedCode = !isCompressed ? 1 : 2;
 
@@ -122,7 +91,7 @@ internal class DwgFileHeaderWriterAC18 : DwgFileHeaderWriterBase<DwgFileHeaderAC
 				holder.WriteByte(0);
 			}
 
-			this.compressor.Compress(holder.GetBuffer(), 0, decompressedSize, stream);
+			this._compressor.Compress(holder.GetBuffer(), 0, decompressedSize, stream);
 		}
 		else
 		{
@@ -215,7 +184,7 @@ internal class DwgFileHeaderWriterAC18 : DwgFileHeaderWriterBase<DwgFileHeaderAC
 		this._stream.WriteByte(3);
 
 		//0x0D	4	Preview address(long), points to the image page + page header size(0x20).
-		writer.Write((uint)((int)this._descriptors[DwgSectionDefinition.Preview].LocalSections[0].Seeker + 0x20));
+		writer.Write((uint)((int)this.FileHeader.GetDescriptor(DwgSectionDefinition.Preview).LocalSections[0].Seeker + 0x20));
 
 		//0x11	1	Dwg version (Acad version that writes the file)
 		this._stream.WriteByte(33);
@@ -234,7 +203,7 @@ internal class DwgFileHeaderWriterAC18 : DwgFileHeaderWriterBase<DwgFileHeaderAC
 		writer.Write(0);
 
 		//0x20	4	Summary info Address in stream
-		writer.Write((uint)((int)this._descriptors[DwgSectionDefinition.SummaryInfo].LocalSections[0].Seeker + 0x20));
+		writer.Write((uint)((int)this.FileHeader.GetDescriptor(DwgSectionDefinition.SummaryInfo).LocalSections[0].Seeker + 0x20));
 
 		//0x24	4	VBA Project Addr(0 if not present)
 		writer.Write(0u);
@@ -243,7 +212,7 @@ internal class DwgFileHeaderWriterAC18 : DwgFileHeaderWriterBase<DwgFileHeaderAC
 		writer.Write(0x00000080);
 
 		//0x2C	4	App info Address in stream
-		writer.Write((uint)((int)this._descriptors[DwgSectionDefinition.AppInfo].LocalSections[0].Seeker + 0x20));
+		writer.Write((uint)((int)this.FileHeader.GetDescriptor(DwgSectionDefinition.AppInfo).LocalSections[0].Seeker + 0x20));
 
 		//0x30	0x80	0x00 bytes
 		byte[] array = new byte[80];
@@ -265,7 +234,7 @@ internal class DwgFileHeaderWriterAC18 : DwgFileHeaderWriterBase<DwgFileHeaderAC
 		section.DecompressedSize = (ulong)stream.Length;
 
 		MemoryStream main = new MemoryStream();
-		this.compressor.Compress(stream.GetBuffer(), 0, (int)stream.Length, main);
+		this._compressor.Compress(stream.GetBuffer(), 0, (int)stream.Length, main);
 
 		section.CompressedSize = (ulong)main.Length;
 
@@ -322,7 +291,7 @@ internal class DwgFileHeaderWriterAC18 : DwgFileHeaderWriterBase<DwgFileHeaderAC
 		//The map starts with the empty section (id 0), followed by the sections in descending id order
 		var emptySection = new DwgSectionDescriptor(string.Empty) { CompressedSize = 0, PageCount = 0, SectionId = 0 };
 		var orderedDescriptors = new List<DwgSectionDescriptor> { emptySection };
-		orderedDescriptors.AddRange(System.Linq.Enumerable.OrderByDescending(this._descriptors.Values, d => d.SectionId));
+		orderedDescriptors.AddRange(System.Linq.Enumerable.OrderByDescending(this.FileHeader.Descriptors.Values, d => d.SectionId));
 
 		//0x00	4	Number of section descriptions(NumDescriptions)
 		swriter.WriteInt(orderedDescriptors.Count);
