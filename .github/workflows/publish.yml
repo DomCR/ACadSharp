@@ -3,7 +3,7 @@ name: Publish NuGet package
 on:
  workflow_dispatch:
  release:
-    branches: [ master ]
+    types: [published]
 
 defaults:
   run:
