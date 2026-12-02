@@ -27,7 +27,7 @@ jobs:
          dotnet restore
          dotnet build --configuration Release
    - name: Test with the dotnet CLI
-     run: dotnet test --no-build --no-restore --framework net9.0
+     run: dotnet test --configuration Release --no-build --no-restore --framework net9.0
    - name: Pack
      run: dotnet pack ./ACadSharp/ACadSharp.csproj --configuration Release --no-build
    - name: NuGet login
