@@ -55,5 +55,52 @@ internal class DwgSectionDescriptor
 	public DwgSectionDescriptor(string name)
 	{
 		this.Name = name;
+		switch (this.Name)
+		{
+			case "":
+				this.SectionId = 0;
+				break;
+			case DwgSectionDefinition.Header:
+				this.SectionId = 1;
+				break;
+			case DwgSectionDefinition.AuxHeader:
+				this.SectionId = 2;
+				break;
+			case DwgSectionDefinition.Classes:
+				this.SectionId = 3;
+				break;
+			case DwgSectionDefinition.Handles:
+				this.SectionId = 4;
+				break;
+			case DwgSectionDefinition.Template:
+				this.SectionId = 5;
+				break;
+			case DwgSectionDefinition.ObjFreeSpace:
+				this.SectionId = 6;
+				break;
+			case DwgSectionDefinition.AcDbObjects:
+				this.SectionId = 7;
+				break;
+			case DwgSectionDefinition.RevHistory:
+				this.SectionId = 8;
+				break;
+			case DwgSectionDefinition.SummaryInfo:
+				this.SectionId = 9;
+				break;
+			case DwgSectionDefinition.Preview:
+				this.SectionId = 10;
+				break;
+			case DwgSectionDefinition.AppInfo:
+				this.SectionId = 11;
+				break;
+			case DwgSectionDefinition.FileDepList:
+				this.SectionId = 12;
+				break;
+			case DwgSectionDefinition.AcDsPrototype:
+				this.SectionId = 13;
+				break;
+			default:
+				throw new NotImplementedException($"The section {this.Name} is not implemented.");
+		}
 	}
 }
