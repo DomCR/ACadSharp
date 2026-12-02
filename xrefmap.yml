@@ -4814,6 +4814,12 @@ references:
   commentId: T:ACadSharp.DxfFileToken
   fullName: ACadSharp.DxfFileToken
   nameWithType: DxfFileToken
+- uid: ACadSharp.DxfFileToken.AcIdBlockReference
+  name: AcIdBlockReference
+  href: api/ACadSharp.DxfFileToken.html#ACadSharp_DxfFileToken_AcIdBlockReference
+  commentId: F:ACadSharp.DxfFileToken.AcIdBlockReference
+  fullName: ACadSharp.DxfFileToken.AcIdBlockReference
+  nameWithType: DxfFileToken.AcIdBlockReference
 - uid: ACadSharp.DxfFileToken.AcdsDataSection
   name: AcdsDataSection
   href: api/ACadSharp.DxfFileToken.html#ACadSharp_DxfFileToken_AcdsDataSection
