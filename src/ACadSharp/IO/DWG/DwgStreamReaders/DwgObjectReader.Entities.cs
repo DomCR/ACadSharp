@@ -5,6 +5,7 @@ using CSMath;
 using CSUtilities.Converters;
 using System;
 using System.IO;
+using System.Linq;
 using static ACadSharp.Entities.TableEntity;
 using static ACadSharp.Entities.TableEntity.TableBreakData;
 using static ACadSharp.IO.Templates.CadTableEntityTemplate;
@@ -89,25 +90,25 @@ internal partial class DwgObjectReader : DwgSectionIO
 			{
 				case 16:
 					{
-						int year = LittleEndianConverter.Instance.ToInt16(array, 0);
-						int month = LittleEndianConverter.Instance.ToInt16(array, 2);
-						int day = LittleEndianConverter.Instance.ToInt16(array, 6);
-						int hour = LittleEndianConverter.Instance.ToInt16(array, 8);
-						int minute = LittleEndianConverter.Instance.ToInt16(array, 10);
-						int second = LittleEndianConverter.Instance.ToInt16(array, 12);
-						int millisecond = LittleEndianConverter.Instance.ToInt16(array, 14);
+						int year = LittleEndianConverter.Instance.ToInt16(array.Take(2).ToArray());
+						int month = LittleEndianConverter.Instance.ToInt16(array.Skip(2).Take(2).ToArray());
+						int day = LittleEndianConverter.Instance.ToInt16(array.Skip(4).Take(2).ToArray());
+						int hour = LittleEndianConverter.Instance.ToInt16(array.Skip(6).Take(2).ToArray());
+						int minute = LittleEndianConverter.Instance.ToInt16(array.Skip(8).Take(2).ToArray());
+						int second = LittleEndianConverter.Instance.ToInt16(array.Skip(10).Take(2).ToArray());
+						int millisecond = LittleEndianConverter.Instance.ToInt16(array.Skip(12).Take(2).ToArray());
 
 						return new System.DateTime(year, month, day, hour, minute, second, millisecond);
 					}
 				case 14:
 					{
-						int year = LittleEndianConverter.Instance.ToInt16(array, 0);
-						int month = LittleEndianConverter.Instance.ToInt16(array, 2);
-						int day = LittleEndianConverter.Instance.ToInt16(array, 4);
-						int hour = LittleEndianConverter.Instance.ToInt16(array, 6);
-						int minute = LittleEndianConverter.Instance.ToInt16(array, 8);
-						int second = LittleEndianConverter.Instance.ToInt16(array, 10);
-						int millisecond = LittleEndianConverter.Instance.ToInt16(array, 12);
+						int year = LittleEndianConverter.Instance.ToInt16(array.Take(2).ToArray());
+						int month = LittleEndianConverter.Instance.ToInt16(array.Skip(2).Take(2).ToArray());
+						int day = LittleEndianConverter.Instance.ToInt16(array.Skip(4).Take(2).ToArray());
+						int hour = LittleEndianConverter.Instance.ToInt16(array.Skip(6).Take(2).ToArray());
+						int minute = LittleEndianConverter.Instance.ToInt16(array.Skip(8).Take(2).ToArray());
+						int second = LittleEndianConverter.Instance.ToInt16(array.Skip(10).Take(2).ToArray());
+						int millisecond = LittleEndianConverter.Instance.ToInt16(array.Skip(12).Take(2).ToArray());
 
 						return new System.DateTime(year, month, day, hour, minute, second, millisecond);
 					}
@@ -122,8 +123,8 @@ internal partial class DwgObjectReader : DwgSectionIO
 				return null;
 			}
 
-			long high = BigEndianConverter.Instance.ToInt32(array, 0);
-			long low = BigEndianConverter.Instance.ToInt32(array, 4);
+			long high = BigEndianConverter.Instance.ToInt32(array.Take(4).ToArray());
+			long low = BigEndianConverter.Instance.ToInt32(array.Skip(4).Take(4).ToArray());
 
 			long seconds = (high << 32) | (low & 0xFFFFFFFFL);
 
