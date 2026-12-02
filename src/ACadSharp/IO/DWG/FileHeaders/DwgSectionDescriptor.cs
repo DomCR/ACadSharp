@@ -96,6 +96,9 @@ internal class DwgSectionDescriptor
 			case DwgSectionDefinition.FileDepList:
 				this.SectionId = 12;
 				break;
+			case DwgSectionDefinition.AcDsPrototype:
+				this.SectionId = 13;
+				break;
 			default:
 				throw new NotImplementedException($"The section {this.Name} is not implemented.");
 		}
