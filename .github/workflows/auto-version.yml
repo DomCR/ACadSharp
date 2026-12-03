@@ -20,7 +20,6 @@ env:
 jobs:
   update:
     if: >
-      github.event.pull_request.merged == true &&
       (contains(github.event.pull_request.labels.*.name, 'minor') ||
        contains(github.event.pull_request.labels.*.name, 'major'))
     runs-on: windows-latest
