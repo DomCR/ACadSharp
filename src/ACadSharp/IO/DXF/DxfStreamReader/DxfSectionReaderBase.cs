@@ -680,14 +680,25 @@ internal abstract class DxfSectionReaderBase
 			return false;
 		}
 
-		if (map.SubClasses.TryGetValue(this.currentSubclass, out var subClass))
+		if (map.SubClasses.TryGetValue(this.currentSubclass, out var subClass)
+			&& this.tryAssignCurrentValue(cadObject, subClass))
 		{
-			return this.tryAssignCurrentValue(cadObject, subClass);
+			return true;
 		}
-		else
+
+		//Files before R13 have no subclass markers, the code can belong to a parent subclass
+		if (this._builder.Version < ACadVersion.AC1012)
 		{
-			return false;
+			foreach (DxfClassMap classMap in map.SubClasses.Values.Reverse())
+			{
+				if (this.tryAssignCurrentValue(cadObject, classMap))
+				{
+					return true;
+				}
+			}
 		}
+
+		return false;
 	}
 
 	protected bool tryAssignCurrentValue(object cadObject, DxfClassMap map)
