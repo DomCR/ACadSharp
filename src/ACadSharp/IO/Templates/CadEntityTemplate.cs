@@ -1,4 +1,4 @@
-﻿using ACadSharp.Entities;
+using ACadSharp.Entities;
 using ACadSharp.Entities.ProxyGraphics;
 using ACadSharp.Objects;
 using ACadSharp.Tables;
@@ -118,7 +118,14 @@ internal class CadEntityTemplate : CadTemplate<Entity>
 
 		if (this.ProxyGraphics != null && !builder.IgnoreProxyGraphics)
 		{
-			this.CadObject.ProxyGeometries.AddRange(ProxyGeometryReader.ReadGeometries(builder, this.ProxyGraphics));
+			try
+			{
+				this.CadObject.ProxyGeometries.AddRange(ProxyGeometryReader.ReadGeometries(builder, this.ProxyGraphics));
+			}
+			catch (System.IO.EndOfStreamException ex)
+			{
+				builder.Notify($"Incomplete proxy graphics for {this.CadObject.ObjectName} at handle {this.CadObject.Handle:X}: {ex.Message}", NotificationType.Warning);
+			}
 		}
 	}
 }
