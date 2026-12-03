@@ -87,6 +87,9 @@ public class DwgWriter : CadWriterBase<DwgWriterConfiguration>
 	}
 
 	/// <inheritdoc/>
+	protected override bool WritesRawObjects => true;
+
+	/// <inheritdoc/>
 	public override void Dispose()
 	{
 		this._stream.Dispose();

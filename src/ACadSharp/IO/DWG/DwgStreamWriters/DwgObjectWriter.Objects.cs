@@ -50,7 +50,10 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			case AecCleanupGroup:
 			case AecBinRecord:
 			case DimensionAssociation:
-			case UnknownNonGraphicalObject:
+				return true;
+			case UnknownNonGraphicalObject unknown:
+				//Written as read when the file it came from has the same version
+				return !this.isRawWritable(unknown, true);
 			case ProxyObject:
 				return true;
 		}
@@ -1731,6 +1734,12 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			{
 				this.notify($"Object type not implemented {obj.GetType().FullName}", NotificationType.NotImplemented);
 			}
+			return;
+		}
+
+		if (obj is UnknownNonGraphicalObject unknown)
+		{
+			this.writeRawObject(unknown);
 			return;
 		}
 

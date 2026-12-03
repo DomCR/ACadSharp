@@ -103,6 +103,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 
 		this.writeBlockEntities();
 		this.writeObjects();
+		this.writeRawObjects();
 	}
 
 	private void enqueueValidObject(NonGraphicalObject obj)
@@ -1735,7 +1736,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			//Visual style H 348 hard pointer
 			this._writer.HandleReference(DwgReferenceType.HardPointer, 0);
 			//Sun H 361 hard owner
-			this._writer.HandleReference(DwgReferenceType.HardOwnership, 0);
+			this._writer.HandleReference(DwgReferenceType.HardOwnership, this.rawSunHandle(view));
 		}
 
 		if (this.R2000Plus && view.IsUcsAssociated)
@@ -1904,7 +1905,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			//Visual Style handle H 348 hard pointer
 			this._writer.HandleReference(DwgReferenceType.HardPointer, 0);
 			//Sun handle H 361 hard owner
-			this._writer.HandleReference(DwgReferenceType.HardOwnership, 0);
+			this._writer.HandleReference(DwgReferenceType.HardOwnership, this.rawSunHandle(vport));
 		}
 
 		//R2000+:

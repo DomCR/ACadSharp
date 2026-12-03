@@ -28,6 +28,11 @@ namespace ACadSharp.IO
 
 		protected Stream _stream;
 
+		/// <summary>
+		/// Whether the writer writes objects kept as they were read (<see cref="Objects.UnknownNonGraphicalObject.RawData"/>).
+		/// </summary>
+		protected virtual bool WritesRawObjects => false;
+
 		protected CadWriterBase(Stream stream, CadDocument document)
 		{
 			this._stream = stream;
@@ -42,7 +47,7 @@ namespace ACadSharp.IO
 		{
 			this._document.UpdateImageReactors();
 
-			this._document.UpdateDxfClasses(this.Configuration.ResetDxfClasses);
+			this._document.UpdateDxfClasses(this.Configuration.ResetDxfClasses, this.WritesRawObjects);
 
 			if (this.Configuration.UpdateDimensionsInModel)
 			{
