@@ -9,10 +9,6 @@ defaults:
   run:
     working-directory: ./src
 
-defaults:
-  run:
-    working-directory: ./src
-
 jobs:
  build-and-publish:
    permissions:
