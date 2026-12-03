@@ -148,12 +148,34 @@ public class DxfClassCollection : ICollection<DxfClass>
 	/// <summary>
 	/// Resets the class numbers of all <see cref="DxfClass"/> objects in the collection to a default value starting from 500.
 	/// </summary>
+	/// <remarks>
+	/// A class read from a DWG file keeps its number, because objects kept as they were read refer to it;
+	/// the other classes are numbered after the highest one.
+	/// </remarks>
 	public void ResetClassNumbers()
 	{
 		var arr = this._entries.Values.ToArray();
-		for (int i = 0; i < arr.Length; i++)
+		var used = new HashSet<short>();
+		foreach (DxfClass item in arr)
 		{
-			arr[i].ClassNumber = (short)(500 + i);
+			if (!item.IsNumberFromFile || item.ClassNumber < 500 || !used.Add(item.ClassNumber))
+			{
+				item.IsNumberFromFile = false;
+			}
+		}
+
+		short next = 500;
+		if (used.Count > 0)
+		{
+			next = (short)(used.Max() + 1);
+		}
+
+		foreach (DxfClass item in arr)
+		{
+			if (!item.IsNumberFromFile)
+			{
+				item.ClassNumber = next++;
+			}
 		}
 	}
 

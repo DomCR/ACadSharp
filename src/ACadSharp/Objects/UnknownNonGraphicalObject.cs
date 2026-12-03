@@ -1,4 +1,5 @@
 ﻿using ACadSharp.Classes;
+using ACadSharp.IO.DWG;
 
 namespace ACadSharp.Objects
 {
@@ -49,6 +50,14 @@ namespace ACadSharp.Objects
 		/// Dxf class linked to this entity.
 		/// </summary>
 		public DxfClass DxfClass { get; }
+
+		/// <summary>
+		/// The object's data as stored in the DWG file it was read from, or null.
+		/// </summary>
+		/// <remarks>
+		/// A DWG file of the same version writes the object back with this data unchanged.
+		/// </remarks>
+		public DwgRawObject RawData { get; internal set; }
 
 		internal UnknownNonGraphicalObject(DxfClass dxfClass)
 		{

@@ -1,4 +1,5 @@
 ﻿using ACadSharp.Entities;
+using ACadSharp.Objects;
 using ACadSharp.IO.Templates;
 using System.Collections.Generic;
 
@@ -46,6 +47,38 @@ internal class DwgDocumentBuilder : CadDocumentBuilder
 
 		base.BuildDocument();
 
+		this.registerRawObjects();
+
 		this.HeaderHandles.UpdateHeader(this.DocumentToBuild.Header, this);
+	}
+
+	/// <summary>
+	/// Objects of a type the library does not read, kept with their data, that no dictionary holds
+	/// (a sun hangs on a viewport): the document keeps them so that a file of the same version carries them.
+	/// </summary>
+	private void registerRawObjects()
+	{
+		if (!this.KeepUnknownNonGraphicalObjects)
+		{
+			return;
+		}
+
+		foreach (ICadObjectTemplate template in this.cadObjectsTemplates.Values)
+		{
+			if (template.CadObject is not UnknownNonGraphicalObject obj
+				|| obj.RawData == null
+				|| obj.Document != null)
+			{
+				continue;
+			}
+
+			if (obj.Handle == 0 || this.DocumentToBuild.TryGetCadObject(obj.Handle, out CadObject _))
+			{
+				obj.RawData = null;
+				continue;
+			}
+
+			this.DocumentToBuild.AddCadObject(obj);
+		}
 	}
 }

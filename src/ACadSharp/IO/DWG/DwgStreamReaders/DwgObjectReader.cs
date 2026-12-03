@@ -87,6 +87,16 @@ namespace ACadSharp.IO.DWG
 		private uint _size;
 
 		/// <summary>
+		/// R2010+: size in bits of the handle stream of the current object.
+		/// </summary>
+		private ulong _handleStreamSize;
+
+		/// <summary>
+		/// Object type of the current object, as stored.
+		/// </summary>
+		private ObjectType _objectType;
+
+		/// <summary>
 		/// Reader focused on the string data section of the stream.
 		/// </summary>
 		private IDwgStreamReader _textReader;
@@ -235,6 +245,7 @@ namespace ACadSharp.IO.DWG
 				//This includes the padding bits at the end of the handle stream
 				//(the padding bits make sure the object stream ends on a byte boundary).
 				ulong handleSize = this._crcReader.ReadModularChar();
+				this._handleStreamSize = handleSize;
 
 				//Find the handles offset
 				this._handleSectionOffset = (long)((ulong)this._crcReader.PositionInBits() + sizeInBits - handleSize);
@@ -246,6 +257,7 @@ namespace ACadSharp.IO.DWG
 				//set the initial position and get the object type
 				this._objectInitialPos = this._objectReader.PositionInBits();
 				type = this._objectReader.ReadObjectType();
+				this._objectType = type;
 
 				//Create a handler section reader
 				this._handlesReader = DwgStreamReaderBase.GetStreamHandler(this._version, HugeMemoryStream.Clone(this._memoryStream), this._reader.Encoding);
@@ -269,6 +281,8 @@ namespace ACadSharp.IO.DWG
 				//set the initial position and get the object type
 				this._objectInitialPos = this._objectReader.PositionInBits();
 				type = this._objectReader.ReadObjectType();
+				this._objectType = type;
+				this._handleStreamSize = 0;
 			}
 
 			return type;
@@ -7146,7 +7160,60 @@ namespace ACadSharp.IO.DWG
 
 			this.readCommonNonEntityData(template);
 
+			this.readRawObject(template, obj);
+
 			return template;
+		}
+
+		/// <summary>
+		/// Keep the data of an object the library does not read, as stored, with every handle it refers to.
+		/// </summary>
+		private void readRawObject(CadTemplate template, UnknownNonGraphicalObject obj)
+		{
+			//Data held in the data store section is not part of the object's data
+			if (template.HasDsBinaryData)
+			{
+				return;
+			}
+
+			List<ulong> handles = new List<ulong>();
+			handles.Add(template.OwnerHandle ?? 0);
+			handles.AddRange(template.ReactorsHandles);
+			if (template.XDictHandle.HasValue)
+			{
+				handles.Add(template.XDictHandle.Value);
+			}
+
+			//objid object handles, as many as you can read until you run out of data
+			long end = this._objectInitialPos + (long)(this._size * 8U) - 7L;
+			while (this._handlesReader.PositionInBits() < end)
+			{
+				handles.Add(this._handlesReader.HandleReference(obj.Handle));
+			}
+
+			byte[] data = new byte[this._size];
+			long start = this._objectInitialPos >> 3;
+			if (start + this._size > this._memoryStream.Length)
+			{
+				return;
+			}
+
+			long position = this._memoryStream.Position;
+			this._memoryStream.Position = start;
+			int read = 0;
+			while (read < data.Length)
+			{
+				int n = this._memoryStream.Read(data, read, data.Length - read);
+				if (n <= 0)
+				{
+					this._memoryStream.Position = position;
+					return;
+				}
+				read += n;
+			}
+			this._memoryStream.Position = position;
+
+			obj.RawData = new DwgRawObject(this._version, (short)this._objectType, template.OwnerHandle ?? 0, handles, data, this._handleStreamSize);
 		}
 
 		#endregion Text entities

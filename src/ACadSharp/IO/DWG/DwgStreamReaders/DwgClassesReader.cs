@@ -88,6 +88,7 @@ internal class DwgClassesReader : DwgSectionIO
 			DxfClass dxfClass = new DxfClass();
 			//BS : classnum
 			dxfClass.ClassNumber = this._sreader.ReadBitShort();
+			dxfClass.IsNumberFromFile = true;
 			//BS : version – in R14, becomes a flag indicating whether objects can be moved, edited, etc.
 			dxfClass.ProxyFlags = (ProxyFlags)this._sreader.ReadBitShort();
 
