@@ -1881,14 +1881,16 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 
 			this.AssertRoundtrip = (doc) =>
 			{
+				Field result = doc.GetCadObject<Field>(field.Handle);
+
+				Assert.NotNull(result);
+				Assert.Equal((string)stringValue.Value, (string)result.Values["string"].Value);
+
 				if (this.Format == CadFileFormat.DWG)
 				{
 					return;
 				}
 
-				Field result = doc.GetCadObject<Field>(field.Handle);
-
-				Assert.NotNull(result);
 				foreach (var item in field.Values)
 				{
 					Assert.True(result.Values.TryGetValue(item.Key, out CadValue value), $"Value {item.Key} not found");
