@@ -89,17 +89,7 @@ internal partial class DwgObjectReader : DwgSectionIO
 			switch (size)
 			{
 				case 16:
-					{
-						int year = LittleEndianConverter.Instance.ToInt16(array.Take(2).ToArray());
-						int month = LittleEndianConverter.Instance.ToInt16(array.Skip(2).Take(2).ToArray());
-						int day = LittleEndianConverter.Instance.ToInt16(array.Skip(6).Take(2).ToArray());
-						int hour = LittleEndianConverter.Instance.ToInt16(array.Skip(8).Take(2).ToArray());
-						int minute = LittleEndianConverter.Instance.ToInt16(array.Skip(10).Take(2).ToArray());
-						int second = LittleEndianConverter.Instance.ToInt16(array.Skip(12).Take(2).ToArray());
-						int millisecond = LittleEndianConverter.Instance.ToInt16(array.Skip(14).Take(2).ToArray());
-
-						return new System.DateTime(year, month, day, hour, minute, second, millisecond);
-					}
+					return CadUtils.FromSystemTime(array);
 				case 14:
 					{
 						int year = LittleEndianConverter.Instance.ToInt16(array.Take(2).ToArray());
