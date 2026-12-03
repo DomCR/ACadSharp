@@ -1870,6 +1870,10 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			pointValue.SetValue(new XYZ(1, 2, 3), CadValueType.Point3D);
 			field.Values.Add("point", pointValue);
 
+			CadValue dateValue = new CadValue();
+			dateValue.SetValue(new DateTime(2026, 9, 30, 10, 15, 30, 250), CadValueType.Date);
+			field.Values.Add("date", dateValue);
+
 			CadDictionary dict = text.CreateExtendedDictionary();
 			CadDictionary fields = new CadDictionary("ACAD_FIELD");
 			dict.Add(fields);
