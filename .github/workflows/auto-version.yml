@@ -1,9 +1,11 @@
 name: Auto Version
 
 on:
-  pull_request_target:
-    types: [closed]
-    branches: [master]
+  # pull_request_target:
+  #   types: [closed]
+  #   branches: [master]
+  pull_request:
+    branches: [ master ]
 
 permissions:
   contents: write
