@@ -162,7 +162,7 @@ internal class DxfBlockSectionReader : DxfSectionReaderBase
 			}
 			else if (this._builder.TryGetObjectTemplate(entityTemplate.OwnerHandle, out ICadOwnerTemplate owner))
 			{
-				owner.OwnedObjectsHandlers.Add(entityTemplate.CadObject.Handle);
+				this._builder.AddOwnedEntity(owner, entityTemplate);
 			}
 			else
 			{

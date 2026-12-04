@@ -84,6 +84,18 @@ internal class DxfDocumentBuilder : CadDocumentBuilder
 		return entities;
 	}
 
+	internal void AddOwnedEntity(ICadOwnerTemplate owner, CadEntityTemplate template)
+	{
+		if (owner is CadInsertTemplate insert && template.CadObject is Seqend seqend)
+		{
+			insert.SeqendHandle = seqend.Handle;
+		}
+		else
+		{
+			owner.OwnedObjectsHandlers.Add(template.CadObject.Handle);
+		}
+	}
+
 	private void assignOwner(CadTemplate template)
 	{
 		if (template.CadObject.Owner != null || template.CadObject is CadDictionary || !template.OwnerHandle.HasValue)

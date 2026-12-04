@@ -1,5 +1,6 @@
 ﻿using ACadSharp.Entities;
 using ACadSharp.IO;
+using ACadSharp.Tables;
 using CSMath;
 using System.IO;
 using System.Linq;
@@ -105,6 +106,44 @@ public class DxfWriterSingleObjectTests : WriterSingleObjectTests
 		Assert.InRange(ellipse.EndAngle, -MathHelper.TwoPI, MathHelper.TwoPI);
 		Assert.True(arc.CounterClockWise);
 		Assert.False(ellipse.CounterClockWise);
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void ReadDxfPreservesInsertSeqendHandle(bool insideBlock)
+	{
+		CadDocument document = new CadDocument(ACadVersion.AC1032);
+		BlockRecord block = new BlockRecord("attributed");
+		document.BlockRecords.Add(block);
+		BlockRecord owner = document.ModelSpace;
+		if (insideBlock)
+		{
+			owner = new BlockRecord("container");
+			document.BlockRecords.Add(owner);
+		}
+
+		Insert insert = new Insert(block);
+		insert.Attributes.Add(new AttributeEntity { Tag = "NAME", Value = "example" });
+		owner.Entities.Add(insert);
+		ulong insertHandle = insert.Handle;
+		ulong seqendHandle = insert.Attributes.Seqend.Handle;
+
+		for (int pass = 0; pass < 2; pass++)
+		{
+			using MemoryStream output = new MemoryStream();
+			DxfWriter.Write(output, document);
+			using MemoryStream input = new MemoryStream(output.ToArray());
+			document = DxfReader.Read(input);
+
+			Insert reopened = document.GetCadObject<Insert>(insertHandle);
+			Assert.Equal("example", Assert.Single(reopened.Attributes).Value);
+			Seqend seqend = reopened.Attributes.Seqend;
+			Assert.Equal(seqendHandle, seqend.Handle);
+			Assert.Same(reopened, seqend.Owner);
+			Assert.Same(document, seqend.Document);
+			Assert.Same(seqend, document.GetCadObject<Seqend>(seqendHandle));
+		}
 	}
 
 	protected virtual void writeDxfFile(SingleCaseGenerator data, ACadVersion version)
