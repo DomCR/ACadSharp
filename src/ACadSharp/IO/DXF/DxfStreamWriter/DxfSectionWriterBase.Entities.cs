@@ -1913,6 +1913,11 @@ internal abstract partial class DxfSectionWriterBase
 
 		this._writer.Write(50, v.CurveTangent, map);
 
+		if (v is Vertex2D && this.Version >= ACadVersion.AC1024)
+		{
+			this._writer.WriteIfNotDefault(91, v.Id, 0);
+		}
+
 		if (v is VertexFaceRecord faceRecord)
 		{
 			this._writer.Write(71, faceRecord.Index1, map);
