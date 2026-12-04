@@ -72,6 +72,17 @@ public abstract class ExtendedDataRecord
 		}
 	}
 
+	internal ExtendedDataRecord CloneRecord()
+	{
+		ExtendedDataRecord clone = (ExtendedDataRecord)this.MemberwiseClone();
+		if (this._value is byte[] bytes)
+		{
+			clone._value = (byte[])bytes.Clone();
+		}
+
+		return clone;
+	}
+
 	/// <inheritdoc/>
 	public override string ToString()
 	{
