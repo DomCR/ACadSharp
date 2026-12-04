@@ -57,16 +57,14 @@ namespace ACadSharp.Entities
 		{
 			get
 			{
-				XY dir = this.IsOrdinateTypeX ? XY.AxisY : XY.AxisX;
-				double sin = Math.Sin(this.HorizontalDirection);
-				double cos = Math.Cos(this.HorizontalDirection);
-				dir = new XY(dir.X * cos - dir.Y * sin, dir.X * sin + dir.Y * cos);
+				XYZ displacement = this.FeatureLocation - this.DefinitionPoint;
+				Matrix3 worldToOcs = Matrix3.ArbitraryAxis(this.Normal).Transpose();
+				XY displacementInOcs = (worldToOcs * displacement).Convert<XY>();
+				XY axis = this.IsOrdinateTypeX ? XY.AxisX : XY.AxisY;
 
-				double t = dir.Dot(this.DefinitionPoint.Convert<XY>() - this.FeatureLocation.Convert<XY>());
-				XY pr = this.FeatureLocation.Convert<XY>() + t * dir;
-				XY v = this.DefinitionPoint.Convert<XY>() - pr;
-				double distSqrt = v.Dot(v);
-				return Math.Sqrt(distSqrt);
+				// Horizontal direction is the negative of the UCS rotation in the OCS.
+				XY measurementAxis = XY.Rotate(axis, -this.HorizontalDirection);
+				return Math.Abs(displacementInOcs.Dot(measurementAxis));
 			}
 		}
 
