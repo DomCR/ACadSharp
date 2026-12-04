@@ -235,6 +235,9 @@ internal abstract partial class DxfSectionWriterBase
 					case ExtendedDataWorldCoordinate wcoord:
 						this._writer.Write(wcoord.Code, (IVector)wcoord.Value);
 						break;
+					case ExtendedDataLayer reference when reference.ResolveReference(this._document) is Layer layer:
+						this._writer.Write(reference.Code, layer.Name);
+						break;
 					case IExtendedDataHandleReference handle:
 						ulong h = handle.Value;
 						if (handle.ResolveReference(this._document) == null)
