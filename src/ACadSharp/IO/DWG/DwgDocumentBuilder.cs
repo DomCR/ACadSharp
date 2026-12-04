@@ -47,5 +47,10 @@ internal class DwgDocumentBuilder : CadDocumentBuilder
 		base.BuildDocument();
 
 		this.HeaderHandles.UpdateHeader(this.DocumentToBuild.Header, this);
+
+		if (this.Configuration.CreateDefaults)
+		{
+			this.DocumentToBuild.CreateDefaults();
+		}
 	}
 }
