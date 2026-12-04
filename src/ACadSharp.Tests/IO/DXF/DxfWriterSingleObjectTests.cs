@@ -107,6 +107,26 @@ public class DxfWriterSingleObjectTests : WriterSingleObjectTests
 		Assert.False(ellipse.CounterClockWise);
 	}
 
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void WriteLwPolylinePreservesVertexIds(bool binary)
+	{
+		CadDocument document = new CadDocument(ACadVersion.AC1032);
+		LwPolyline polyline = new LwPolyline();
+		polyline.Vertices.Add(new LwPolyline.Vertex { Location = XY.Zero, Id = 17 });
+		polyline.Vertices.Add(new LwPolyline.Vertex { Location = new XY(10, 0) });
+		polyline.Vertices.Add(new LwPolyline.Vertex { Location = new XY(10, 5), Id = 214 });
+		document.Entities.Add(polyline);
+
+		using MemoryStream output = new MemoryStream();
+		DxfWriter.Write(output, document, binary);
+
+		using MemoryStream input = new MemoryStream(output.ToArray());
+		LwPolyline written = Assert.Single(DxfReader.Read(input).Entities.OfType<LwPolyline>());
+		Assert.Equal(new[] { 17, 0, 214 }, written.Vertices.Select(vertex => vertex.Id));
+	}
+
 	protected virtual void writeDxfFile(SingleCaseGenerator data, ACadVersion version)
 	{
 		Assert.True(data.HasExecuted, $"The writer has failed during it's execution.");
