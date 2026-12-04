@@ -58,13 +58,12 @@ namespace ACadSharp.Entities
 			get
 			{
 				XYZ displacement = this.FeatureLocation - this.DefinitionPoint;
-				Matrix3 worldToOcs = Matrix3.ArbitraryAxis(this.Normal).Transpose();
-				XY displacementInOcs = (worldToOcs * displacement).Convert<XY>();
 				XY axis = this.IsOrdinateTypeX ? XY.AxisX : XY.AxisY;
 
 				// Horizontal direction is the negative of the UCS rotation in the OCS.
 				XY measurementAxis = XY.Rotate(axis, -this.HorizontalDirection);
-				return Math.Abs(displacementInOcs.Dot(measurementAxis));
+				XYZ measurementAxisInWcs = Matrix4.GetArbitraryAxis(this.Normal) * measurementAxis.Convert<XYZ>();
+				return Math.Abs(displacement.Dot(measurementAxisInWcs));
 			}
 		}
 

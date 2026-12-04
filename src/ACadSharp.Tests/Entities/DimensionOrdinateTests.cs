@@ -14,22 +14,27 @@ public class DimensionOrdinateTests : CommonDimensionTests<DimensionOrdinate>
 	}
 
 	[Theory]
-	[InlineData(0, false)]
-	[InlineData(30, false)]
-	[InlineData(-30, false)]
-	[InlineData(30, true)]
-	[InlineData(-30, true)]
-	public void MeasurementFollowsUcsAxes(double rotationDegrees, bool tilted)
+	[InlineData(0, 0)]
+	[InlineData(30, 0)]
+	[InlineData(-30, 0)]
+	[InlineData(30, 90)]
+	[InlineData(-30, 90)]
+	[InlineData(0, 45)]
+	[InlineData(30, 45)]
+	[InlineData(-30, 45)]
+	public void MeasurementFollowsUcsAxes(double rotationDegrees, double tiltDegrees)
 	{
 		double angle = MathHelper.DegToRad(rotationDegrees);
 		double x = 3 * Math.Cos(angle) - 7 * Math.Sin(angle);
 		double y = 3 * Math.Sin(angle) + 7 * Math.Cos(angle);
 		XYZ origin = new XYZ(10, 20, 30);
+		double tilt = MathHelper.DegToRad(tiltDegrees);
+		XYZ ocsY = new XYZ(0, Math.Cos(tilt), Math.Sin(tilt));
 		DimensionOrdinate ordinate = new DimensionOrdinate
 		{
 			DefinitionPoint = origin,
-			FeatureLocation = origin + (tilted ? new XYZ(x, 0, y) : new XYZ(x, y, 0)),
-			Normal = tilted ? -XYZ.AxisY : XYZ.AxisZ,
+			FeatureLocation = origin + x * XYZ.AxisX + y * ocsY,
+			Normal = new XYZ(0, -Math.Sin(tilt), Math.Cos(tilt)),
 			HorizontalDirection = -angle,
 			IsOrdinateTypeX = true
 		};
