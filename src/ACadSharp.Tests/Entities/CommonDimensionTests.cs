@@ -50,7 +50,11 @@ public abstract class CommonDimensionTests<T> : CommonEntityTests<T>
 	{
 		T dim = this.createDim();
 
-		Assert.Equal(dim.Flags.HasFlag(DimensionType.Angular) || dim.Flags.HasFlag(DimensionType.Angular3Point), dim.IsAngular);
+		bool expected = this.Type is DimensionType.Angular or DimensionType.Angular3Point;
+		Assert.Equal(expected, dim.IsAngular);
+
+		dim.IsTextUserDefinedLocation = true;
+		Assert.Equal(expected, dim.IsAngular);
 	}
 
 	[Fact]
