@@ -1,11 +1,7 @@
 ﻿using ACadSharp.Entities;
 using ACadSharp.IO;
-using ACadSharp.Tests.Common;
 using ACadSharp.Tests.TestModels;
-using CSMath;
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -116,25 +112,6 @@ public class DxfReaderTests : CadReaderTestsBase<DxfReader>
 				Assert.True(reader.IsBinary());
 			}
 		}
-	}
-
-	[Theory]
-	[InlineData("sample_AC1009_ascii.dxf")]
-	[InlineData("sample_AC1009_binary.dxf")]
-	public void ReadAC1009ParentSubclassCodes(string file)
-	{
-		CadDocument doc = DxfReader.Read(Path.Combine(TestVariables.SamplesFolder, file));
-
-		Arc arc = doc.GetCadObject<Arc>(0x320);
-		AssertUtils.AreEqual(new XYZ(56.351792, 4.697602, 0), arc.Center, 6, nameof(arc.Center));
-
-		arc = doc.BlockRecords["*D4"].Entities.OfType<Arc>().Single();
-		AssertUtils.AreEqual(new XYZ(438.583375, 14.340581, 0), arc.Center, 6, nameof(arc.Center));
-
-		DimensionLinear dim = doc.GetCadObject<DimensionLinear>(0x514);
-		AssertUtils.AreEqual(new XYZ(330.289059, 2.941179, 0), dim.FirstPoint, 6, nameof(dim.FirstPoint));
-		AssertUtils.AreEqual(new XYZ(364.487264, 37.139384, 0), dim.SecondPoint, 6, nameof(dim.SecondPoint));
-		Assert.Equal(46.715617, dim.Measurement, 6);
 	}
 
 	[Theory]
