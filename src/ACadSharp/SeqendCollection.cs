@@ -29,8 +29,24 @@ public class SeqendCollection<T> : CadObjectCollection<T>, ISeqendCollection
 		}
 		internal set
 		{
+			if (ReferenceEquals(this._seqend, value))
+			{
+				return;
+			}
+
+			bool hasEntries = this._entries.Any();
+			if (hasEntries)
+			{
+				this.OnSeqendRemoved?.Invoke(this, new CollectionChangedEventArgs(this._seqend));
+			}
+
 			this._seqend = value;
 			this._seqend.Owner = this.Owner;
+
+			if (hasEntries)
+			{
+				this.OnSeqendAdded?.Invoke(this, new CollectionChangedEventArgs(this._seqend));
+			}
 		}
 	}
 

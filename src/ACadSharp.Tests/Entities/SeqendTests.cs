@@ -1,4 +1,8 @@
 ﻿using ACadSharp.Entities;
+using ACadSharp.IO;
+using CSMath;
+using System.IO;
+using System.Linq;
 using Xunit;
 
 namespace ACadSharp.Tests.Entities;
@@ -86,6 +90,31 @@ public class SeqendTests
 		Assert.True(holder.Handle == 0);
 		Assert.False(doc.TryGetCadObject(holder.Handle, out Seqend inner));
 		Assert.Null(inner);
+	}
+
+	[Fact]
+	public void ReadDxfRegistersPolylineSeqend()
+	{
+		CadDocument document = new CadDocument(ACadVersion.AC1032);
+		Polyline2D polyline = new Polyline2D(new[] { new Vertex2D(XYZ.Zero), new Vertex2D(XYZ.AxisX) }, false);
+		document.Entities.Add(polyline);
+		ulong handle = polyline.Vertices.Seqend.Handle;
+
+		using MemoryStream output = new MemoryStream();
+		DxfWriter.Write(output, document);
+
+		using MemoryStream input = new MemoryStream(output.ToArray());
+		CadDocument written = DxfReader.Read(input);
+		Polyline2D reopened = Assert.Single(written.Entities.OfType<Polyline2D>());
+		Seqend seqend = reopened.Vertices.Seqend;
+
+		Assert.Equal(handle, seqend.Handle);
+		Assert.Same(reopened, seqend.Owner);
+		Assert.Same(written, seqend.Document);
+		Assert.Same(seqend, written.GetCadObject<Seqend>(handle));
+
+		reopened.Vertices.Clear();
+		Assert.Null(written.GetCadObject<Seqend>(handle));
 	}
 
 	[Fact]
