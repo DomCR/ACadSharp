@@ -1,4 +1,5 @@
 ﻿using ACadSharp.IO;
+using ACadSharp.Tables;
 using System.IO;
 using Xunit;
 using Xunit.Abstractions;
@@ -49,6 +50,32 @@ public class DwgWriterSingleObjectTests : WriterSingleObjectTests
 	public void WriteCasesAC1032(SingleCaseGenerator data)
 	{
 		this.writeDwgFile(data, ACadVersion.AC1032);
+	}
+
+	[Theory]
+	[InlineData(ACadVersion.AC1018, "café")]
+	[InlineData(ACadVersion.AC1024, "中文")]
+	[InlineData(ACadVersion.AC1032, "中文")]
+	public void ReadLineTypeTextUsesDwgVersionEncoding(ACadVersion version, string text)
+	{
+		CadDocument document = new CadDocument(version);
+		document.Header.CodePage = "ANSI_1252";
+		LineType lineType = new LineType("text-pattern");
+		lineType.AddSegment(new LineType.Segment
+		{
+			Length = -3,
+			IsText = true,
+			Style = document.TextStyles[TextStyle.DefaultName],
+			Text = text
+		});
+		document.LineTypes.Add(lineType);
+
+		using MemoryStream output = new MemoryStream();
+		DwgWriter.Write(output, document);
+
+		using MemoryStream input = new MemoryStream(output.ToArray());
+		CadDocument written = DwgReader.Read(input);
+		Assert.Equal(text, Assert.Single(written.LineTypes[lineType.Name].Segments).Text);
 	}
 
 	protected virtual void writeDwgFile(SingleCaseGenerator data, ACadVersion version)
