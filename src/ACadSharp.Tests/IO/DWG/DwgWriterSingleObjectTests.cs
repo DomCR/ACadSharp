@@ -1,4 +1,5 @@
 ﻿using ACadSharp.IO;
+using ACadSharp.Tables;
 using System.IO;
 using Xunit;
 using Xunit.Abstractions;
@@ -49,6 +50,41 @@ public class DwgWriterSingleObjectTests : WriterSingleObjectTests
 	public void WriteCasesAC1032(SingleCaseGenerator data)
 	{
 		this.writeDwgFile(data, ACadVersion.AC1032);
+	}
+
+	[Theory]
+	[InlineData(ACadVersion.AC1015)]
+	[InlineData(ACadVersion.AC1018)]
+	[InlineData(ACadVersion.AC1024)]
+	[InlineData(ACadVersion.AC1032)]
+	public void WriteDimStylePreservesTextArrowFit(ACadVersion version)
+	{
+		CadDocument document = new CadDocument(version);
+		const TextArrowFitType headerFit = TextArrowFitType.TextFirst;
+		document.Header.DimensionDimensionTextArrowFit = headerFit;
+		TextArrowFitType[] fits =
+		{
+			TextArrowFitType.Both,
+			TextArrowFitType.ArrowsFirst,
+			TextArrowFitType.TextFirst,
+			TextArrowFitType.BestFit
+		};
+
+		foreach (TextArrowFitType fit in fits)
+		{
+			document.DimensionStyles.Add(new DimensionStyle(fit.ToString()) { DimensionTextArrowFit = fit });
+		}
+
+		using MemoryStream output = new MemoryStream();
+		DwgWriter.Write(output, document);
+
+		using MemoryStream input = new MemoryStream(output.ToArray());
+		CadDocument written = DwgReader.Read(input);
+		Assert.Equal(headerFit, written.Header.DimensionDimensionTextArrowFit);
+		foreach (TextArrowFitType fit in fits)
+		{
+			Assert.Equal(fit, written.DimensionStyles[fit.ToString()].DimensionTextArrowFit);
+		}
 	}
 
 	protected virtual void writeDwgFile(SingleCaseGenerator data, ACadVersion version)
