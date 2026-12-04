@@ -673,6 +673,18 @@ internal abstract class DxfSectionReaderBase
 		if (this._builder.Version < ACadVersion.AC1012)
 		{
 			this.currentSubclass = cadObject.SubclassMarker;
+
+			//Files before R13 have no subclass markers, the code can belong to any subclass of the object.
+			//The most derived subclass is checked first, its codes take precedence over the ones of its parents.
+			foreach (DxfClassMap classMap in map.SubClasses.Values.Reverse())
+			{
+				if (this.tryAssignCurrentValue(cadObject, classMap))
+				{
+					return true;
+				}
+			}
+
+			return false;
 		}
 
 		if (string.IsNullOrEmpty(this.currentSubclass))
