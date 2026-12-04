@@ -1,5 +1,7 @@
 ﻿using ACadSharp.Attributes;
 using ACadSharp.Entities;
+using ACadSharp.XData;
+using System.Linq;
 
 namespace ACadSharp.Tables;
 
@@ -93,6 +95,18 @@ public class TextStyle : TableEntry
 
 	/// <inheritdoc/>
 	public TextStyle(string name) : base(name) { }
+
+	/// <inheritdoc/>
+	public override CadObject Clone()
+	{
+		TextStyle clone = (TextStyle)base.Clone();
+		if (this.ExtendedData.TryGet(AppId.DefaultName, out ExtendedData fontData))
+		{
+			clone.ExtendedData.Add(AppId.DefaultName, new ExtendedData(fontData.Records.Select(record => record.CloneRecord())));
+		}
+
+		return clone;
+	}
 
 	internal TextStyle() : base()
 	{
