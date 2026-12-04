@@ -1,5 +1,6 @@
 ﻿using ACadSharp.Entities;
 using ACadSharp.IO;
+using ACadSharp.Objects;
 using CSMath;
 using System.IO;
 using System.Linq;
@@ -105,6 +106,45 @@ public class DxfWriterSingleObjectTests : WriterSingleObjectTests
 		Assert.InRange(ellipse.EndAngle, -MathHelper.TwoPI, MathHelper.TwoPI);
 		Assert.True(arc.CounterClockWise);
 		Assert.False(ellipse.CounterClockWise);
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void RoundTripPreservesPaperImageOrigins(bool binary)
+	{
+		CadDocument document = new CadDocument(ACadVersion.AC1032);
+		PlotSettings pageSetup = new PlotSettings("OriginProbe") { PaperImageOrigin = new XY(6.5, 11.75) };
+		document.RootDictionary.GetEntry<CadDictionary>(CadDictionary.AcadPlotSettings).Add(pageSetup);
+		Layout layout = document.PaperSpace.Layout;
+		layout.PaperImageOrigin = new XY(3.5, 9.25);
+
+		using MemoryStream source = new MemoryStream();
+		DxfWriter.Write(source, document, binary);
+		using MemoryStream dxfInput = new MemoryStream(source.ToArray());
+		CadDocument imported = DxfReader.Read(dxfInput);
+
+		using MemoryStream dxfOutput = new MemoryStream();
+		DxfWriter.Write(dxfOutput, imported, binary);
+		using MemoryStream reopenedDxf = new MemoryStream(dxfOutput.ToArray());
+		assertPaperImageOrigins(DxfReader.Read(reopenedDxf), pageSetup.Handle, layout.Handle);
+
+		using MemoryStream dwgOutput = new MemoryStream();
+		DwgWriter.Write(dwgOutput, imported);
+		using MemoryStream reopenedDwg = new MemoryStream(dwgOutput.ToArray());
+		assertPaperImageOrigins(DwgReader.Read(reopenedDwg), pageSetup.Handle, layout.Handle);
+	}
+
+	private static void assertPaperImageOrigins(CadDocument document, ulong settingsHandle, ulong layoutHandle)
+	{
+		PlotSettings settings = document.GetCadObject<PlotSettings>(settingsHandle);
+		Layout layout = document.GetCadObject<Layout>(layoutHandle);
+		Assert.Equal(new XY(6.5, 11.75), settings.PaperImageOrigin);
+		Assert.Equal(6.5, settings.PaperImageOriginX);
+		Assert.Equal(11.75, settings.PaperImageOriginY);
+		Assert.Equal(new XY(3.5, 9.25), layout.PaperImageOrigin);
+		Assert.Equal(3.5, layout.PaperImageOriginX);
+		Assert.Equal(9.25, layout.PaperImageOriginY);
 	}
 
 	protected virtual void writeDxfFile(SingleCaseGenerator data, ACadVersion version)
