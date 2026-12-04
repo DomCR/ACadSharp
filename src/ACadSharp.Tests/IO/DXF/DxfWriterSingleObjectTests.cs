@@ -1,5 +1,7 @@
 ﻿using ACadSharp.Entities;
 using ACadSharp.IO;
+using ACadSharp.Objects;
+using ACadSharp.Types.Units;
 using CSMath;
 using System.IO;
 using System.Linq;
@@ -105,6 +107,29 @@ public class DxfWriterSingleObjectTests : WriterSingleObjectTests
 		Assert.InRange(ellipse.EndAngle, -MathHelper.TwoPI, MathHelper.TwoPI);
 		Assert.True(arc.CounterClockWise);
 		Assert.False(ellipse.CounterClockWise);
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void WriteRasterVariablesPreservesImageUnits(bool binary)
+	{
+		const string key = "ACAD_IMAGE_VARS";
+		CadDocument document = new CadDocument(ACadVersion.AC1032);
+		document.RootDictionary.Add(key, new RasterVariables
+		{
+			DisplayQuality = ImageDisplayQuality.High,
+			Units = ImageUnits.Inches
+		});
+
+		using MemoryStream output = new MemoryStream();
+		DxfWriter.Write(output, document, binary);
+
+		using MemoryStream input = new MemoryStream(output.ToArray());
+		RasterVariables written = DxfReader.Read(input).RootDictionary.GetEntry<RasterVariables>(key);
+		Assert.NotNull(written);
+		Assert.Equal(ImageDisplayQuality.High, written.DisplayQuality);
+		Assert.Equal(ImageUnits.Inches, written.Units);
 	}
 
 	protected virtual void writeDxfFile(SingleCaseGenerator data, ACadVersion version)
