@@ -709,6 +709,9 @@ internal class DxfObjectsSectionWriter : DxfSectionWriterBase
 						this._writer.Write(e.Code, e.Value);
 					}
 					break;
+				case GroupCodeValueType.ObjectId when e.Value is ulong handle && handle == 0:
+					this._writer.Write(e.Code, handle);
+					break;
 				case GroupCodeValueType.Handle:
 				case GroupCodeValueType.ObjectId:
 				case GroupCodeValueType.ExtendedDataHandle:
