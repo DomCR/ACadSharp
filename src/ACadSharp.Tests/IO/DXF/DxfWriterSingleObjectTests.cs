@@ -107,6 +107,29 @@ public class DxfWriterSingleObjectTests : WriterSingleObjectTests
 		Assert.False(ellipse.CounterClockWise);
 	}
 
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void WriteDimensionPreservesHorizontalDirection(bool binary)
+	{
+		CadDocument document = new CadDocument(ACadVersion.AC1032);
+		double direction = MathHelper.DegToRad(-30);
+		document.Entities.Add(new DimensionOrdinate
+		{
+			FeatureLocation = new XYZ(4, 2, 0),
+			LeaderEndpoint = new XYZ(4, 5, 0),
+			HorizontalDirection = direction,
+			IsOrdinateTypeX = true
+		});
+
+		using MemoryStream output = new MemoryStream();
+		DxfWriter.Write(output, document, binary);
+
+		using MemoryStream input = new MemoryStream(output.ToArray());
+		DimensionOrdinate written = Assert.Single(DxfReader.Read(input).Entities.OfType<DimensionOrdinate>());
+		Assert.Equal(direction, written.HorizontalDirection, 12);
+	}
+
 	protected virtual void writeDxfFile(SingleCaseGenerator data, ACadVersion version)
 	{
 		Assert.True(data.HasExecuted, $"The writer has failed during it's execution.");
