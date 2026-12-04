@@ -4022,13 +4022,19 @@ namespace ACadSharp.IO.DWG
 					//Flow reversed? B 74
 					mtext.ColumnData.FlowReversed = this._objectReader.ReadBit();
 
-					//IF not auto height and column type is dynamic columns
-					if (!mtext.ColumnData.AutoHeight && mtext.ColumnData.ColumnType == ColumnType.DynamicColumns && count > 0)
+					if (mtext.ColumnData.ColumnType == ColumnType.DynamicColumns)
 					{
-						for (int i = 0; i < count; ++i)
+						if (mtext.ColumnData.AutoHeight)
 						{
-							//Column height BD 46
-							mtext.ColumnData.Heights.Add(this._objectReader.ReadBitDouble());
+							mtext.ColumnData.AutoHeightColumnCount = count;
+						}
+						else
+						{
+							for (int i = 0; i < count; ++i)
+							{
+								//Column height BD 46
+								mtext.ColumnData.Heights.Add(this._objectReader.ReadBitDouble());
+							}
 						}
 					}
 				}
