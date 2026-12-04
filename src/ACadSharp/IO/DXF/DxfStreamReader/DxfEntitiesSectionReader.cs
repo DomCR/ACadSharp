@@ -48,7 +48,7 @@ namespace ACadSharp.IO.DXF
 				}
 				else if (this._builder.TryGetObjectTemplate(template.OwnerHandle, out ICadOwnerTemplate owner))
 				{
-					owner.OwnedObjectsHandlers.Add(template.CadObject.Handle);
+					this._builder.AddOwnedEntity(owner, template);
 				}
 				else
 				{
