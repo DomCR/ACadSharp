@@ -107,6 +107,30 @@ public class DxfWriterSingleObjectTests : WriterSingleObjectTests
 		Assert.False(ellipse.CounterClockWise);
 	}
 
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void WriteViewportPreservesOrthographicUcs(bool binary)
+	{
+		CadDocument document = new CadDocument(ACadVersion.AC1032);
+		Viewport viewport = new Viewport
+		{
+			Center = new XYZ(100, 100, 0),
+			Width = 50,
+			Height = 50,
+			UcsOrthographicType = OrthographicType.Right
+		};
+		document.PaperSpace.Layout.AddViewport(viewport);
+
+		using MemoryStream output = new MemoryStream();
+		DxfWriter.Write(output, document, binary);
+
+		using MemoryStream input = new MemoryStream(output.ToArray());
+		Viewport written = DxfReader.Read(input).GetCadObject<Viewport>(viewport.Handle);
+		Assert.NotNull(written);
+		Assert.Equal(OrthographicType.Right, written.UcsOrthographicType);
+	}
+
 	protected virtual void writeDxfFile(SingleCaseGenerator data, ACadVersion version)
 	{
 		Assert.True(data.HasExecuted, $"The writer has failed during it's execution.");
