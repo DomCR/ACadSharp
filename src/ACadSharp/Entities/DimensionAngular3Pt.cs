@@ -49,7 +49,13 @@ namespace ACadSharp.Entities
 					return Math.PI;
 				}
 
-				return (double)v1.AngleBetweenVectors(v2);
+				double angle = (double)v1.AngleBetweenVectors(v2);
+				XYZ arcDirection = this.DefinitionPoint - this.AngleVertex;
+				XYZ planeNormal = XYZ.Cross(v1, v2).Normalize();
+				double firstSide = XYZ.Cross(v1, arcDirection).Dot(planeNormal);
+				double secondSide = XYZ.Cross(arcDirection, v2).Dot(planeNormal);
+
+				return firstSide < 0 || secondSide < 0 ? MathHelper.TwoPI - angle : angle;
 			}
 		}
 
