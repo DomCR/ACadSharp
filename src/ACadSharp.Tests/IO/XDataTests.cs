@@ -1,8 +1,10 @@
 ﻿using ACadSharp.Entities;
+using ACadSharp.IO;
 using ACadSharp.Tables;
 using ACadSharp.Tests.TestModels;
 using ACadSharp.XData;
 using CSMath;
+using System.IO;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -20,6 +22,33 @@ public class XDataTests : IOTestsBase
 
 	public XDataTests(ITestOutputHelper output) : base(output)
 	{
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void WriteDxfPreservesXDataLayerReference(bool binary)
+	{
+		string path = Path.Combine(TestVariables.SamplesFolder, "sample_AC1032_ascii.dxf");
+		CadDocument source = DxfReader.Read(path);
+		Entity entity = (Entity)source.GetCadObject<Entity>(0x91B).Clone();
+		entity.ExtendedData.Clear();
+
+		CadDocument document = new CadDocument(ACadVersion.AC1032);
+		Layer layer = new Layer("app_layer");
+		document.Layers.Add(layer);
+		entity.ExtendedData.Add("LAYER_APP", new ExtendedData(new[] { new ExtendedDataLayer(layer.Handle) }));
+		document.Entities.Add(entity);
+
+		using MemoryStream output = new MemoryStream();
+		DxfWriter.Write(output, document, binary);
+
+		using MemoryStream input = new MemoryStream(output.ToArray());
+		CadDocument written = DxfReader.Read(input);
+		Entity result = Assert.Single(written.Entities);
+		Assert.True(result.ExtendedData.TryGet("LAYER_APP", out ExtendedData data));
+		ExtendedDataLayer reference = Assert.IsType<ExtendedDataLayer>(Assert.Single(data.Records));
+		Assert.Equal("app_layer", reference.ResolveReference(written).Name, ignoreCase: true);
 	}
 
 	[Theory]
