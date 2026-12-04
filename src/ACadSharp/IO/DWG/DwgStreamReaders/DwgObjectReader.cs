@@ -187,31 +187,6 @@ namespace ACadSharp.IO.DWG
 			}
 		}
 
-		private static bool looksLikeUtf16Le(byte[] buffer, int offset)
-		{
-			if (buffer == null || offset < 0 || offset + 1 >= buffer.Length)
-				return false;
-
-			bool sawNonZero = false;
-
-			for (int i = offset; i + 1 < buffer.Length; i += 2)
-			{
-				byte lo = buffer[i];
-				byte hi = buffer[i + 1];
-
-				if (lo == 0 && hi == 0)
-					return sawNonZero;
-
-				if (hi != 0)
-					return false;
-
-				if (lo != 0)
-					sawNonZero = true;
-			}
-
-			return false;
-		}
-
 		private ObjectType getEntityType(long offset)
 		{
 			ObjectType type = ObjectType.INVALID;
@@ -3123,7 +3098,7 @@ namespace ACadSharp.IO.DWG
 			if (buffer == null || encoding == null || offset < 0 || offset >= buffer.Length)
 				return string.Empty;
 
-			if (encoding.IsSingleByte && looksLikeUtf16Le(buffer, offset))
+			if (this.R2007Plus)
 			{
 				// Trim trailing 0x0000 terminator if present.
 				int end = offset;
