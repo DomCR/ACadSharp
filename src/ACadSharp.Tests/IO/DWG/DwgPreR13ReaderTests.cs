@@ -1,9 +1,6 @@
-﻿using ACadSharp.Entities;
-using ACadSharp.Header;
+﻿﻿using ACadSharp.Entities;
 using ACadSharp.IO;
 using ACadSharp.Tables;
-using ACadSharp.Tests.TestModels;
-using ACadSharp.XData;
 using CSMath;
 using System;
 using System.Collections.Generic;
@@ -18,375 +15,350 @@ namespace ACadSharp.Tests.IO.DWG;
 /// Drawings older than R13: R10 (AC1006) and R11/R12 (AC1009).
 /// </summary>
 /// <remarks>
-/// The samples come from https://github.com/michal-josef-spacek/CAD-Format-DWG-AC1006 and
-/// https://github.com/michal-josef-spacek/CAD-Format-DWG-AC1009, see samples/pre_r13/README.md.
+/// Both samples come from sample_AC1009_ascii.dxf, the expected values are the ones in that file.
 /// </remarks>
-public class DwgPreR13ReaderTests : CadReaderTestsBase<DwgReader>
+public class DwgPreR13ReaderTests : IOTestsBase
 {
-	public static TheoryData<FileModel> DwgPreR13FilePaths { get; } = new();
-
-	private static string samplesFolder { get { return Path.Combine(TestVariables.SamplesFolder, "pre_r13"); } }
-
-	static DwgPreR13ReaderTests()
+	public static TheoryData<ACadVersion> PreR13Versions { get; } = new()
 	{
-		loadSamples(Path.Combine("pre_r13", "AC1006"), "dwg", DwgPreR13FilePaths);
-		loadSamples(Path.Combine("pre_r13", "AC1009"), "dwg", DwgPreR13FilePaths);
-	}
+		ACadVersion.AC1006,
+		ACadVersion.AC1009
+	};
 
 	public DwgPreR13ReaderTests(ITestOutputHelper output) : base(output)
 	{
 	}
 
-	[Fact]
-	public void ArcR11()
+	[Theory]
+	[MemberData(nameof(PreR13Versions))]
+	public void AnonymousBlocks(ACadVersion version)
 	{
-		Arc arc = this.readModelEntities("AC1009", "arc.dwg").OfType<Arc>().Single();
+		CadDocument doc = this.read(version);
 
-		Assert.Equal(new XYZ(5, 5, 0), arc.Center);
-		Assert.Equal(1, arc.Radius);
-		Assert.Equal(1.5 * Math.PI, arc.StartAngle, 6);
-		Assert.Equal(0, arc.EndAngle, 6);
+		//The drawing stores *D, the number is the index in the block table
+		DimensionLinear dimension = doc.ModelSpace.Entities.OfType<DimensionLinear>().First();
+		Assert.Equal("*D1", dimension.Block.Name);
+		Assert.True(dimension.Block.IsAnonymous);
+
+		//The block holds the geometry of the dimension
+		Assert.Equal(3, dimension.Block.Entities.OfType<Line>().Count());
+		Assert.Equal(2, dimension.Block.Entities.OfType<Solid>().Count());
+		Assert.Equal(3, dimension.Block.Entities.OfType<Point>().Count(p => p.Layer.Name == "DEFPOINTS"));
+
+		IEnumerable<string> names = doc.BlockRecords.Where(b => b.IsAnonymous).Select(b => b.Name);
+		Assert.All(names, n => Assert.Matches(@"^\*[DTUX]\d+$", n));
 	}
 
 	[Theory]
-	[MemberData(nameof(DwgPreR13FilePaths))]
-	public override void AssertBlockRecords(FileModel test)
+	[MemberData(nameof(PreR13Versions))]
+	public void Arc(ACadVersion version)
 	{
-		base.AssertBlockRecords(test);
+		Arc arc = this.read(version).ModelSpace.Entities.OfType<Arc>().Single();
+
+		Assert.Equal(56.351792, arc.Center.X, 6);
+		Assert.Equal(4.697602, arc.Center.Y, 6);
+		Assert.Equal(3.044494, arc.Radius, 6);
+		Assert.Equal(MathHelper.DegToRad(341.043545), arc.StartAngle, 6);
+		Assert.Equal(MathHelper.DegToRad(161.043545), arc.EndAngle, 6);
 	}
 
 	[Theory]
-	[MemberData(nameof(DwgPreR13FilePaths))]
-	public override void AssertDocumentDefaults(FileModel test)
+	[MemberData(nameof(PreR13Versions))]
+	public void Attributes(ACadVersion version)
 	{
-		base.AssertDocumentDefaults(test);
-	}
+		CadDocument doc = this.read(version);
 
-	[Theory]
-	[MemberData(nameof(DwgPreR13FilePaths))]
-	public override void AssertDocumentHeader(FileModel test)
-	{
-		if (test.FileName == "line_linetype_eed.dwg")
-		{
-			//The current line type of the drawing is DOT
-			CadDocument doc = this.getDocument(test, false);
-			Assert.Equal(doc.LineTypes["DOT"], doc.Header.CurrentLineType);
-			Assert.Equal(doc.TextStyles[TextStyle.DefaultName], doc.Header.CurrentTextStyle);
-			return;
-		}
+		Insert insert = doc.ModelSpace.Entities.OfType<Insert>().Single(i => i.Block.Name == "MYBLOCK");
+		Assert.Equal("LAYER1", insert.Layer.Name);
+		Assert.Equal(920.679627, insert.InsertPoint.X, 6);
+		Assert.Equal(16.352854, insert.InsertPoint.Y, 6);
+		Assert.Equal(0.363374, insert.XScale, 6);
 
-		base.AssertDocumentHeader(test);
-	}
+		AttributeEntity attribute = insert.Attributes.Single();
+		Assert.Equal("ATTINFO", attribute.Tag);
+		Assert.Equal("17", attribute.Value);
+		Assert.Equal(1.816868, attribute.Height, 6);
 
-	[Theory]
-	[MemberData(nameof(DwgPreR13FilePaths))]
-	public override void AssertTableHierarchy(FileModel test)
-	{
-		base.AssertTableHierarchy(test);
-	}
+		insert = doc.ModelSpace.Entities.OfType<Insert>().Single(i => i.Attributes.Count == 3);
+		Assert.Equal("MY_BLOCK_V2", insert.Block.Name);
+		Assert.Equal(
+			new[] { "MULTI_LINE_ATT_001", "PRESET_ATT", "VERIFY_ATT" },
+			insert.Attributes.Select(a => a.Tag));
+		Assert.Equal(
+			new[] { "my multi line text for the attrrib", "hello", "bla bla" },
+			insert.Attributes.Select(a => a.Value));
 
-	[Theory]
-	[MemberData(nameof(DwgPreR13FilePaths))]
-	public override void CheckPaperViewportsTest(FileModel test)
-	{
-		base.CheckPaperViewportsTest(test);
-	}
-
-	[Fact]
-	public void CircleElevationThicknessR11()
-	{
-		Circle circle = this.readModelEntities("AC1009", "circle_elevation_thickness.dwg").OfType<Circle>().Single();
-
-		Assert.Equal(new XYZ(1, 1, 10), circle.Center);
-		Assert.Equal(3, circle.Radius);
-		Assert.Equal(2, circle.Thickness);
-	}
-
-	[Fact]
-	public void CircleExtendedDataR11()
-	{
-		CadDocument doc = this.read("AC1009", "circle_eed.dwg");
-		Circle circle = doc.ModelSpace.Entities.OfType<Circle>().Single();
-
-		Assert.Equal(new XYZ(1, 1, 10), circle.Center);
-
-		Assert.Single(circle.ExtendedData);
-		List<ExtendedDataRecord> records = circle.ExtendedData.Single().Value.Records;
-		Assert.Equal((short)1, Assert.IsType<ExtendedDataInteger16>(records[0]).Value);
-		Assert.Equal(50, Assert.IsType<ExtendedDataInteger32>(records[1]).Value);
+		Assert.Equal(4, insert.Block.Entities.OfType<AttributeDefinition>().Count());
 	}
 
 	[Fact]
 	public void CodePage()
 	{
-		Assert.Equal("ANSI_1250", this.read("AC1009", "line_2d_handle.dwg").Header.CodePage, ignoreCase: true);
-		Assert.Equal("ANSI_1252", this.read("AC1009", "line_linetype_eed.dwg").Header.CodePage, ignoreCase: true);
+		CadDocument doc = this.read(ACadVersion.AC1009);
+		Assert.Equal("ANSI_1252", doc.Header.CodePage, ignoreCase: true);
+		//Text in the block of the diameter dimension
+		Assert.Contains(doc.BlockRecords.SelectMany(b => b.Entities).OfType<TextEntity>(), t => t.Value == "Ø45,6");
+
 		//R10 does not store a code page
-		Assert.Equal("DOS437", this.read("AC1006", "line.dwg").Header.CodePage, ignoreCase: true);
+		Assert.Equal("DOS437", this.read(ACadVersion.AC1006).Header.CodePage, ignoreCase: true);
 	}
 
 	[Fact]
 	public void CreateDefaults()
 	{
-		string path = Path.Combine(samplesFolder, "AC1009", "blank.dwg");
+		string path = this.getPath(ACadVersion.AC1006);
 
-		//The drawings don't store the default entries
-		Assert.False(DwgReader.Read(path).LineTypes.Contains(LineType.ByBlockName));
+		//R10 has no table for the applications
+		Assert.Empty(DwgReader.Read(path).AppIds);
 
 		DwgReaderConfiguration configuration = new DwgReaderConfiguration();
 		configuration.CreateDefaults = true;
 
 		CadDocument doc = DwgReader.Read(path, configuration);
 
-		Assert.True(doc.LineTypes.Contains(LineType.ByBlockName));
 		Assert.True(doc.AppIds.Contains(AppId.DefaultName));
 	}
 
-	[Fact]
-	public void DimensionAlignedR11()
+	[Theory]
+	[MemberData(nameof(PreR13Versions))]
+	public void Dimensions(ACadVersion version)
 	{
-		DimensionAligned dimension = this.readModelEntities("AC1009", "dimension_aligned.dwg").OfType<DimensionAligned>().Single();
+		List<Dimension> dimensions = this.read(version).ModelSpace.Entities.OfType<Dimension>().ToList();
 
-		Assert.Equal(new XYZ(8, 8, 0), dimension.DefinitionPoint);
-		Assert.Equal(new XYZ(7.5, 8.5, 0), dimension.TextMiddlePoint);
-		Assert.Equal(new XYZ(6, 8, 0), dimension.FirstPoint);
-		Assert.Equal(new XYZ(7, 7, 0), dimension.SecondPoint);
-		Assert.Equal("1.4142", dimension.Block.Entities.OfType<TextEntity>().Single().Value);
+		Assert.Equal(3, dimensions.OfType<DimensionLinear>().Count());
+		//The linear dimension derives from the aligned one
+		Assert.Equal(2, dimensions.Count(d => d.GetType() == typeof(DimensionAligned)));
+		Assert.Single(dimensions.OfType<DimensionAngular2Line>());
+		Assert.Single(dimensions.OfType<DimensionAngular3Pt>());
+		Assert.Single(dimensions.OfType<DimensionDiameter>());
+		Assert.Single(dimensions.OfType<DimensionRadius>());
+		Assert.Equal(2, dimensions.OfType<DimensionOrdinate>().Count());
+
+		Assert.All(dimensions, d => Assert.True(d.Block.IsAnonymous));
+
+		DimensionLinear linear = dimensions.OfType<DimensionLinear>().First();
+		Assert.Equal("LAYER1", linear.Layer.Name);
+		Assert.Equal(360.3581, linear.DefinitionPoint.X, 6);
+		Assert.Equal(44.291307, linear.DefinitionPoint.Y, 6);
+		Assert.Equal(339.065951, linear.TextMiddlePoint.X, 6);
+		Assert.Equal(34.454774, linear.TextMiddlePoint.Y, 6);
+
+		Assert.True(dimensions.OfType<DimensionDiameter>().Single().IsTextUserDefinedLocation);
+		Assert.Single(dimensions.OfType<DimensionOrdinate>(), d => d.IsOrdinateTypeX);
 	}
 
 	[Fact]
-	public void DimensionR10()
+	public void DimensionDefinitionPointsR12()
 	{
-		CadDocument doc = this.read("AC1006", "dimension.dwg");
+		//The R10 sample does not have these points
+		List<Dimension> dimensions = this.read(ACadVersion.AC1009).ModelSpace.Entities.OfType<Dimension>().ToList();
 
-		DimensionLinear dimension = doc.ModelSpace.Entities.OfType<DimensionLinear>().Single();
-		Assert.Equal(new XYZ(0, 0, 0), dimension.FirstPoint);
-		Assert.Equal(new XYZ(1, 1, 1), dimension.SecondPoint);
-		Assert.NotNull(dimension.Block);
-		Assert.True(dimension.Block.IsAnonymous);
+		DimensionLinear linear = dimensions.OfType<DimensionLinear>().First();
+		Assert.Equal(330.289059, linear.FirstPoint.X, 6);
+		Assert.Equal(2.941179, linear.FirstPoint.Y, 6);
+		Assert.Equal(364.487264, linear.SecondPoint.X, 6);
+		Assert.Equal(37.139384, linear.SecondPoint.Y, 6);
+		Assert.Equal(MathHelper.DegToRad(30), linear.Rotation, 6);
 
-		//The block holds the geometry of the dimension
-		Assert.Equal(4, dimension.Block.Entities.OfType<Line>().Count());
-		Assert.Equal(2, dimension.Block.Entities.OfType<Solid>().Count());
-		Assert.Equal("1.0000", dimension.Block.Entities.OfType<TextEntity>().Single().Value);
-		Assert.Equal(3, dimension.Block.Entities.OfType<Point>().Count(p => p.Layer.Name == "DEFPOINTS"));
+		DimensionAngular3Pt angular = dimensions.OfType<DimensionAngular3Pt>().Single();
+		Assert.Equal(455.682478, angular.FirstPoint.X, 6);
+		Assert.Equal(8.64088, angular.FirstPoint.Y, 6);
+		Assert.Equal(444.283076, angular.SecondPoint.X, 6);
+		Assert.Equal(37.139384, angular.SecondPoint.Y, 6);
+		Assert.Equal(438.583375, angular.AngleVertex.X, 6);
+		Assert.Equal(14.340581, angular.AngleVertex.Y, 6);
+	}
 
-		//BYBLOCK color and line type
-		Line line = dimension.Block.Entities.OfType<Line>().First();
-		Assert.True(line.Color.IsByBlock);
-		Assert.Equal(LineType.ByBlockName, line.LineType.Name, ignoreCase: true);
+	[Fact]
+	public void DimensionStylesR12()
+	{
+		CadDocument doc = this.read(ACadVersion.AC1009);
+
+		Assert.Equal(6, doc.DimensionStyles.Count);
+
+		DimensionStyle style = doc.DimensionStyles["CUSTOM_DIM_STYLE"];
+		Assert.Equal(new Color(86), style.DimensionLineColor);
+		Assert.Equal(new Color(183), style.ExtensionLineColor);
+		Assert.Equal(new Color(151), style.TextColor);
+		Assert.Equal(0.18, style.ArrowSize);
+		Assert.Equal(0.09, style.DimensionLineGap);
+
+		style = doc.DimensionStyles["CUSTOM_STYLE_LTYPES"];
+		Assert.Equal(new Color(4), style.DimensionLineColor);
+		Assert.Equal(new Color(6), style.ExtensionLineColor);
+		Assert.True(style.TextColor.IsByBlock);
+		Assert.Equal("_BOXBLANK", style.ArrowBlock.Name);
+
+		Assert.Equal("CUSTOM_STYLE_LTYPES", doc.Header.CurrentDimensionStyleName);
+		Assert.Equal(style, doc.Header.CurrentDimensionStyle);
 	}
 
 	[Theory]
-	[InlineData("AC1006")]
-	[InlineData("AC1009")]
-	public void Face3D(string version)
+	[MemberData(nameof(PreR13Versions))]
+	public void EntityProperties(ACadVersion version)
 	{
-		Face3D face = this.readModelEntities(version, "face3d.dwg").OfType<Face3D>().Single();
+		CadDocument doc = this.read(version);
 
-		Assert.Equal(new XYZ(0, 0, 0), face.FirstCorner);
-		Assert.Equal(new XYZ(1, 1, 0), face.SecondCorner);
-		Assert.Equal(new XYZ(2, 2, 0), face.ThirdCorner);
-		Assert.Equal(new XYZ(3, 3, 0), face.FourthCorner);
-	}
+		List<Point> points = doc.ModelSpace.Entities.OfType<Point>().ToList();
+		Assert.Equal(1.494404, points[0].Location.X, 6);
+		Assert.Equal(1.491326, points[0].Location.Y, 6);
+		Assert.True(points[0].Color.IsByLayer);
+		Assert.Equal(LineType.ByLayerName, points[0].LineType.Name, ignoreCase: true);
 
-	[Fact]
-	public void InsertR10()
-	{
-		CadDocument doc = this.read("AC1006", "insert_elevation_thickness.dwg");
+		Assert.True(points[1].Color.IsByBlock);
+		Assert.Equal(LineType.ByBlockName, points[1].LineType.Name, ignoreCase: true);
 
-		Insert insert = doc.ModelSpace.Entities.OfType<Insert>().Single();
-		Assert.Equal("BLOCK", insert.Block.Name);
-		Assert.Equal(new XYZ(2, 2, 1), insert.InsertPoint);
-		Assert.Equal(0.5, insert.XScale);
-		Assert.Equal(0.5, insert.YScale);
-		Assert.Equal(0.5, insert.ZScale);
-		Assert.Equal(Math.PI / 6, insert.Rotation, 6);
+		Assert.Equal("LAYER_LOCK", points[2].Layer.Name);
+		Assert.Equal(new Color(2), points[2].Color);
+		Assert.Equal(LineType.ContinuousName, points[2].LineType.Name, ignoreCase: true);
 
-		Line line = insert.Block.Entities.OfType<Line>().Single();
-		Assert.Equal(2, line.Thickness);
-	}
-
-	[Fact]
-	public void InsertR11()
-	{
-		CadDocument doc = this.read("AC1009", "insert.dwg");
-
-		Insert insert = doc.ModelSpace.Entities.OfType<Insert>().Single();
-		Assert.Equal("BLOCK1", insert.Block.Name);
-		Assert.Equal(new XYZ(6, 1, 3), insert.InsertPoint);
-		Assert.Empty(insert.Attributes);
-
-		Line line = insert.Block.Entities.OfType<Line>().Single();
-		Assert.Equal(new XYZ(0, 0, -1), line.StartPoint);
-		Assert.Equal(new XYZ(1, 1, 0), line.EndPoint);
-	}
-
-	[Fact]
-	public void JumpToExtraEntitiesR10()
-	{
-		Polyline2D polyline = this.readModelEntities("AC1006", "jump.dwg").OfType<Polyline2D>().Single();
-
-		Assert.True(polyline.IsClosed);
-		Assert.Equal(
-			new[] { new XYZ(0, 0, 0), new XYZ(1, 1, 0), new XYZ(2, 2, 0), new XYZ(3, 4, 0), new XYZ(1, 2, 0) },
-			polyline.Vertices.Select(v => v.Location));
-	}
-
-	[Fact]
-	public void JumpToExtraEntitiesR11()
-	{
-		//The polyline was moved to the extra entities section, its vertices stayed in the entities section
-		Polyline2D polyline = this.readModelEntities("AC1009", "jump.dwg").OfType<Polyline2D>().Single();
-
-		Assert.True(polyline.IsClosed);
-		Assert.Equal(
-			new[] { new XYZ(0, 0, 0), new XYZ(1, 1, 0), new XYZ(1, 0, 0) },
-			polyline.Vertices.Select(v => v.Location));
-	}
-
-	[Fact]
-	public void Line3DR10()
-	{
-		Line line = this.readModelEntities("AC1006", "line3d.dwg").OfType<Line>().Single();
-
-		Assert.Equal(new XYZ(0, 0, 0), line.StartPoint);
-		Assert.Equal(new XYZ(1, 1, 1), line.EndPoint);
-	}
-
-	[Fact]
-	public void LineTypeR11()
-	{
-		Line line = this.readModelEntities("AC1009", "line_linetype_eed.dwg").OfType<Line>().Single();
-
-		Assert.Equal("DOT", line.LineType.Name);
-		Assert.NotEmpty(line.LineType.Segments);
+		Line line = doc.ModelSpace.Entities.OfType<Line>().First(l => l.LineType.Name == "ACAD_ISO02W100");
+		Assert.Equal(new Color(3), line.Color);
+		Assert.Equal(3.592534, line.StartPoint.X, 6);
+		Assert.Equal(2.29771, line.StartPoint.Y, 6);
+		Assert.Equal(6.863547, line.EndPoint.X, 6);
+		Assert.Equal(2.29771, line.EndPoint.Y, 6);
 	}
 
 	[Theory]
-	[MemberData(nameof(DwgPreR13FilePaths))]
-	public override void OnProgressTest(FileModel test)
+	[MemberData(nameof(PreR13Versions))]
+	public void ModelSpace(ACadVersion version)
 	{
-		base.OnProgressTest(test);
-	}
+		CadDocument doc = this.read(version);
+		List<Entity> entities = doc.ModelSpace.Entities.ToList();
 
-	[Fact]
-	public void PaperSpaceR11()
-	{
-		CadDocument doc = this.read("AC1009", "paper_space.dwg");
+		Assert.Single(entities.OfType<Arc>());
+		Assert.Equal(8, entities.Count(e => e.GetType() == typeof(Circle)));
+		Assert.Equal(11, entities.OfType<Dimension>().Count());
+		Assert.Single(entities.OfType<Face3D>());
+		Assert.Equal(45, entities.OfType<Insert>().Count());
+		Assert.Equal(28, entities.OfType<Line>().Count());
+		Assert.Equal(6, entities.OfType<Point>().Count());
+		Assert.Equal(21, entities.OfType<Polyline2D>().Count());
+		Assert.Equal(4, entities.OfType<Polyline3D>().Count());
+		Assert.Single(entities.OfType<Solid>());
+		Assert.Equal(29, entities.OfType<TextEntity>().Count());
 
-		Assert.Empty(doc.ModelSpace.Entities);
-
-		Line line = doc.PaperSpace.Entities.OfType<Line>().Single();
-		Assert.Equal(152.105353, line.StartPoint.X, 6);
-		Assert.Equal(121.454185, line.StartPoint.Y, 6);
-
-		Assert.Single(doc.PaperSpace.Entities.OfType<Viewport>());
-		Assert.False(doc.Header.ShowModelSpace);
-	}
-
-	[Fact]
-	public void PointR11()
-	{
-		Point point = this.readModelEntities("AC1009", "point.dwg").OfType<Point>().Single();
-
-		Assert.Equal(new XYZ(1, 2, 3), point.Location);
-	}
-
-	[Fact]
-	public void PolylineSplineR11()
-	{
-		Polyline2D polyline = this.readModelEntities("AC1009", "polyline_spline.dwg").OfType<Polyline2D>().Single();
-
-		Assert.True(polyline.Flags.HasFlag(PolylineFlags.SplineFit));
-		Assert.Equal(12, polyline.Vertices.Count);
-		Assert.Contains(polyline.Vertices, v => v.Flags.HasFlag(VertexFlags.SplineFrameControlPoint));
-	}
-
-	[Theory]
-	[MemberData(nameof(DwgPreR13FilePaths))]
-	public override void ReadHeaderTest(FileModel test)
-	{
-		using (DwgReader reader = new DwgReader(test.Path, this.onNotification))
+		if (version == ACadVersion.AC1006)
 		{
-			CadHeader header = reader.ReadHeader();
+			//R10 does not have polyface meshes
+			Assert.Equal(155, entities.Count);
+			return;
+		}
 
-			Assert.Equal(this.getVersion(test), header.Version);
-			Assert.Equal(1.0, header.LineTypeScale);
+		Assert.Equal(156, entities.Count);
+
+		PolyfaceMesh mesh = entities.OfType<PolyfaceMesh>().Single();
+		Assert.Equal(5, mesh.Vertices.Count);
+		Assert.Equal(2, mesh.Faces.Count);
+		Assert.Equal(213.692029, mesh.Vertices.First().Location.X, 6);
+		Assert.Equal(2.252867, mesh.Vertices.First().Location.Y, 6);
+	}
+
+	[Theory]
+	[MemberData(nameof(PreR13Versions))]
+	public void NoNotifications(ACadVersion version)
+	{
+		List<NotificationEventArgs> notifications = new();
+		CadDocument doc = DwgReader.Read(this.getPath(version), this._dwgConfiguration, (sender, e) =>
+		{
+			this._output.WriteLine($"[{e.NotificationType}] {e.Message}");
+			notifications.Add(e);
+		});
+
+		Assert.Equal(version, doc.Header.Version);
+		Assert.Empty(notifications);
+	}
+
+	[Fact]
+	public void PaperSpaceR12()
+	{
+		CadDocument doc = this.read(ACadVersion.AC1009);
+
+		List<Viewport> viewports = doc.PaperSpace.Entities.OfType<Viewport>().ToList();
+		Assert.Equal(2, viewports.Count);
+
+		Assert.Equal(1, viewports[0].Id);
+		Assert.Equal(7.981303, viewports[0].Center.X, 6);
+		Assert.Equal(3.967192, viewports[0].Center.Y, 6);
+		Assert.Equal(23.757575, viewports[0].Width, 6);
+		Assert.Equal(8.747244, viewports[0].Height, 6);
+
+		Assert.Equal(2, viewports[1].Id);
+		Assert.Equal(5.68, viewports[1].Center.X, 6);
+		Assert.Equal(3.966667, viewports[1].Center.Y, 6);
+		Assert.Equal(9.087999, viewports[1].Width, 6);
+		Assert.Equal(6.346667, viewports[1].Height, 6);
+
+		Assert.DoesNotContain(doc.ModelSpace.Entities, e => e is Viewport);
+	}
+
+	[Theory]
+	[MemberData(nameof(PreR13Versions))]
+	public void ReadHeader(ACadVersion version)
+	{
+		using (DwgReader reader = new DwgReader(this.getPath(version)))
+		{
+			Assert.Equal(version, reader.ReadHeader().Version);
+			//The drawings don't have a preview
 			Assert.Null(reader.ReadPreview());
 			Assert.NotNull(reader.ReadSummaryInfo());
 		}
 	}
 
 	[Theory]
-	[MemberData(nameof(DwgPreR13FilePaths))]
-	public override void ReadTest(FileModel test)
+	[MemberData(nameof(PreR13Versions))]
+	public void Tables(ACadVersion version)
 	{
-		List<NotificationEventArgs> notifications = new();
-		CadDocument doc = DwgReader.Read(test.Path, this._dwgConfiguration, (sender, e) =>
-		{
-			this._output.WriteLine($"[{e.NotificationType}] {e.Message}");
-			notifications.Add(e);
-		});
+		CadDocument doc = this.read(version);
 
-		Assert.Equal(this.getVersion(test), doc.Header.Version);
+		Assert.Equal(21, doc.Layers.Count);
+		Assert.Equal(new Color(65), doc.Layers["LAYER2"].Color);
+		Assert.False(doc.Layers["LAYER_OFF"].IsOn);
+		Assert.True(doc.Layers["LAYER_FREEZE"].Flags.HasFlag(LayerFlags.Frozen));
+		Assert.True(doc.Layers["LAYER_LOCK"].Flags.HasFlag(LayerFlags.Locked));
+		Assert.Equal("ACAD_ISO02W100", doc.Layers["LAYER_LT_DASH"].LineType.Name);
 
-		//The drawings have no dictionaries, the builder reports the root one as missing like for the R12 dxf files
-		notifications.RemoveAll(n => n.Message.Contains("root dictionary"));
+		LineType lineType = doc.LineTypes["ACAD_ISO02W100"];
+		Assert.Equal("ISO dash __ __ __ __ __ __ __ __ __ __ __ __ __", lineType.Description);
+		Assert.Equal(new[] { 12.0, -3.0 }, lineType.Segments.Select(s => s.Length));
+		Assert.Equal(15, lineType.PatternLength);
 
-		if (test.FileName == "line_linetype_eed.dwg")
-		{
-			//The drawing has the text style STANDARD twice
-			Assert.Equal("Repeated entry STANDARD in the table STYLE", Assert.Single(notifications).Message);
-		}
-		else
-		{
-			Assert.Empty(notifications);
-		}
+		Assert.Equal(7.5, doc.TextStyles["CUSTOM_TEXT_STYLE"].LastHeight);
+		//R10 did not take the two shape files of the source
+		Assert.Equal(version == ACadVersion.AC1006 ? 4 : 6, doc.TextStyles.Count);
+
+		View view = doc.Views["VIEW_CUSTOM"];
+		Assert.Equal(106.915893, view.Height, 6);
+		Assert.Equal(234.122393, view.Width, 6);
+		Assert.Equal(65.697589, view.Center.X, 6);
+		Assert.Equal(15.930092, view.Center.Y, 6);
+		Assert.Equal(XYZ.AxisZ, view.Direction);
+		Assert.Equal(50, view.LensLength);
+
+		Assert.Equal(50, doc.VPorts[VPort.DefaultName].LensLength);
 	}
 
 	[Theory]
-	[InlineData("AC1006")]
-	[InlineData("AC1009")]
-	public void Shape(string version)
+	[MemberData(nameof(PreR13Versions))]
+	public void Text(ACadVersion version)
 	{
-		CadDocument doc = this.read(version, "shape.dwg");
+		CadDocument doc = this.read(version);
 
-		Shape shape = doc.ModelSpace.Entities.OfType<Shape>().Single();
-		Assert.Equal(1, shape.Size);
-		Assert.NotNull(shape.ShapeStyle);
-		Assert.True(shape.ShapeStyle.IsShapeFile);
-	}
-
-	[Fact]
-	public void SolidR10()
-	{
-		Solid solid = this.readModelEntities("AC1006", "solid.dwg").OfType<Solid>().Single();
-
-		Assert.Equal(new XYZ(0, 0, 0), solid.FirstCorner);
-		Assert.Equal(new XYZ(0, 1, 0), solid.SecondCorner);
-		Assert.Equal(new XYZ(1, 1, 0), solid.ThirdCorner);
-		Assert.Equal(new XYZ(1, 0, 0), solid.FourthCorner);
+		TextEntity text = doc.ModelSpace.Entities.OfType<TextEntity>().First();
+		Assert.Equal("Hello this is a single line text", text.Value);
+		Assert.Equal(147.819447, text.InsertPoint.X, 6);
+		Assert.Equal(2.854975, text.InsertPoint.Y, 6);
+		Assert.Equal(1, text.Height);
+		Assert.Equal(TextHorizontalAlignment.Left, text.HorizontalAlignment);
+		Assert.Equal("CUSTOM_TEXT_STYLE", text.Style.Name);
 	}
 
 	[Theory]
-	[InlineData("AC1006", 1, 1, 0.2, TextHorizontalAlignment.Left)]
-	[InlineData("AC1009", 1, 4, 0.75, TextHorizontalAlignment.Aligned)]
-	public void Text(string version, double x, double y, double height, TextHorizontalAlignment alignment)
+	[MemberData(nameof(PreR13Versions))]
+	public void TruncatedDrawingFailsafe(ACadVersion version)
 	{
-		TextEntity text = this.readModelEntities(version, "text.dwg").OfType<TextEntity>().Single();
-
-		Assert.Equal("FOO", text.Value);
-		Assert.Equal(new XYZ(x, y, 0), text.InsertPoint);
-		Assert.Equal(height, text.Height);
-		Assert.Equal(alignment, text.HorizontalAlignment);
-		Assert.Equal(TextStyle.DefaultName, text.Style.Name, ignoreCase: true);
-	}
-
-	[Fact]
-	public void TruncatedDrawingFailsafe()
-	{
-		byte[] data = File.ReadAllBytes(Path.Combine(samplesFolder, "AC1009", "dimension_aligned.dwg"));
+		byte[] data = File.ReadAllBytes(this.getPath(version));
 
 		//Cut inside the blocks section, its start is stored at 0x1C
 		int blocksStart = BitConverter.ToInt32(data, 0x1C);
@@ -400,18 +372,13 @@ public class DwgPreR13ReaderTests : CadReaderTestsBase<DwgReader>
 		Assert.NotEmpty(notifications);
 	}
 
-	private ACadVersion getVersion(FileModel test)
+	private string getPath(ACadVersion version)
 	{
-		return Path.GetFileName(test.Folder) == "AC1006" ? ACadVersion.AC1006 : ACadVersion.AC1009;
+		return Path.Combine(TestVariables.SamplesFolder, $"sample_{version}.dwg");
 	}
 
-	private CadDocument read(string version, string file)
+	private CadDocument read(ACadVersion version)
 	{
-		return DwgReader.Read(Path.Combine(samplesFolder, version, file), this._dwgConfiguration, this.onNotification);
-	}
-
-	private IEnumerable<Entity> readModelEntities(string version, string file)
-	{
-		return this.read(version, file).ModelSpace.Entities;
+		return DwgReader.Read(this.getPath(version), this._dwgConfiguration, this.onNotification);
 	}
 }

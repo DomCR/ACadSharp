@@ -628,6 +628,12 @@ internal partial class DwgObjectReaderAC09
 				break;
 			}
 
+			if (position + 4 > this._reader.Stream.Length)
+			{
+				this._builder.Notify($"The entity at {position} is outside of the drawing", NotificationType.Warning);
+				break;
+			}
+
 			this._reader.Position = position;
 
 			//RC : Entity type, 0x80 for the deleted entities

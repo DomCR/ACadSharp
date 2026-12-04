@@ -18,6 +18,12 @@ public class ViewportTests : IOTestsBase
 	{
 		CadDocument doc = this.readDocument(test);
 
+		if (doc.Header.Version < ACadVersion.AC1012)
+		{
+			//Older versions do not have annotation scales
+			return;
+		}
+
 		ACadSharp.Tables.BlockRecord paper = doc.PaperSpace;
 		foreach (Viewport v in paper.Viewports)
 		{

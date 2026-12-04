@@ -75,6 +75,12 @@ internal partial class DwgObjectReaderAC09
 		//The block record keeps the flags in the block entity
 		record.Flags = (BlockTypeFlags)(flags & 0x7F);
 
+		if (record.IsAnonymous && record.Name.Length == 2)
+		{
+			//The anonymous blocks are stored without their number, like *D or *U
+			record.Name += index;
+		}
+
 		//RL : Address of the BLOCK entity in the blocks section
 		this._blockAddresses.Add(index, (uint)this._reader.ReadInt());
 
@@ -184,20 +190,18 @@ internal partial class DwgObjectReaderAC09
 		style.PostFix = this._reader.ReadFixedText(16);
 		//TF 16 : DIMAPOST 4
 		style.AlternateDimensioningSuffix = this._reader.ReadFixedText(16);
-		//TF 16 : DIMBLK 5
-		string dimblk = this._reader.ReadFixedText(16);
-		//TF 16 : DIMBLK1 6
-		template.DIMBLK1_Name = this.nullIfEmpty(this._reader.ReadFixedText(16));
-		//TF 66 : DIMBLK2 7
-		template.DIMBLK2_Name = this.nullIfEmpty(this._reader.ReadFixedText(66));
+		//TF 33 : DIMBLK 5
+		template.DIMBL_Name = this.nullIfEmpty(this._reader.ReadFixedText(33));
+		//TF 33 : DIMBLK1 6
+		template.DIMBLK1_Name = this.nullIfEmpty(this._reader.ReadFixedText(33));
+		//TF 33 : DIMBLK2 7
+		template.DIMBLK2_Name = this.nullIfEmpty(this._reader.ReadFixedText(33));
 		//RS : DIMCLRD 176
 		style.DimensionLineColor = new Color(this._reader.ReadShort());
 		//RS : DIMCLRE 177
 		style.ExtensionLineColor = new Color(this._reader.ReadShort());
 		//RS : DIMCLRT 178
 		style.TextColor = new Color(this._reader.ReadShort());
-		//RC : DIMUPT
-		byte dimupt = this._reader.ReadByte();
 		//RD : DIMTFAC 146
 		style.ToleranceScaleFactor = this._reader.ReadDouble();
 		//RD : DIMGAP 147
@@ -388,6 +392,7 @@ internal partial class DwgObjectReaderAC09
 			nameof(DwgHeaderHandlesCollection.CLAYER),
 			nameof(DwgHeaderHandlesCollection.CELTYPE),
 			nameof(DwgHeaderHandlesCollection.TEXTSTYLE),
+			nameof(DwgHeaderHandlesCollection.DIMSTYLE),
 			nameof(DwgHeaderHandlesCollection.UCSNAME_MSPACE),
 			nameof(DwgHeaderHandlesCollection.UCSNAME_PSPACE),
 		})
@@ -462,25 +467,20 @@ internal partial class DwgObjectReaderAC09
 		view.Width = this._reader.ReadDouble();
 		//3RD : View direction 11
 		view.Direction = this._reader.Read3RawDouble();
-
-		//R11+:
-		if (this.R11Plus)
-		{
-			//RS : Flag 3d
-			short flag3d = this._reader.ReadShort();
-			//3RD : Target 12
-			view.Target = this._reader.Read3RawDouble();
-			//RS : View mode 71
-			view.ViewMode = (ViewModeType)this._reader.ReadShort();
-			//RD : Lens length 42
-			view.LensLength = this._reader.ReadDouble();
-			//RD : Front clip 43
-			view.FrontClipping = this._reader.ReadDouble();
-			//RD : Back clip 44
-			view.BackClipping = this._reader.ReadDouble();
-			//RD : Twist angle 50
-			view.Angle = this._reader.ReadDouble();
-		}
+		//RS : Flag 3d
+		short flag3d = this._reader.ReadShort();
+		//3RD : Target 12
+		view.Target = this._reader.Read3RawDouble();
+		//RD : Lens length 42
+		view.LensLength = this._reader.ReadDouble();
+		//RD : Front clip 43
+		view.FrontClipping = this._reader.ReadDouble();
+		//RD : Back clip 44
+		view.BackClipping = this._reader.ReadDouble();
+		//RD : Twist angle 50
+		view.Angle = this._reader.ReadDouble();
+		//RS : View mode 71
+		view.ViewMode = (ViewModeType)this._reader.ReadShort();
 
 		return template;
 	}
