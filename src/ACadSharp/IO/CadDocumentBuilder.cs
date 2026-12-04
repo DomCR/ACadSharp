@@ -327,7 +327,11 @@ internal abstract class CadDocumentBuilder
 			var root = this.dictionaryTemplates.Values.Select(t => t.CadObject).OfType<CadDictionary>().Where(d => d.Owner == null);
 			if (root.Count() > 1 || !root.Any())
 			{
-				this.Notify($"The root dictionary could not be found.", NotificationType.Warning);
+				//The files before R13 don't have dictionaries
+				if (this.Version >= ACadVersion.AC1012)
+				{
+					this.Notify($"The root dictionary could not be found.", NotificationType.Warning);
+				}
 			}
 			else
 			{

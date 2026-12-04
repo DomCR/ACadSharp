@@ -355,6 +355,7 @@ internal class DwgHeaderReaderAC09 : DwgSectionIO
 		}
 
 		short currentPaperUcs = -1;
+		short currentDimensionStyle = -1;
 
 		//R11+:
 		if (this.R11Plus)
@@ -367,8 +368,10 @@ internal class DwgHeaderReaderAC09 : DwgSectionIO
 			//DIMSTYLE table
 			this.readTableDescriptor(DxfFileToken.TableDimstyle);
 
-			//5 bytes : Unknown
-			this._reader.ReadBytes(5);
+			//RS : DIMSTYLE, index in the dimstyle table
+			currentDimensionStyle = this._reader.ReadShort();
+			//3 bytes : Unknown
+			this._reader.ReadBytes(3);
 			//RS : DIMCLRD
 			this._header.DimensionLineColor = new Color(this._reader.ReadShort());
 			//RS : DIMCLRE
@@ -441,6 +444,7 @@ internal class DwgHeaderReaderAC09 : DwgSectionIO
 		//The references to the tables are resolved with the handles assigned to the entries
 		headerHandles.CLAYER = this._fileHeader.GetEntryHandle(DxfFileToken.TableLayer, currentLayer);
 		headerHandles.TEXTSTYLE = this._fileHeader.GetEntryHandle(DxfFileToken.TableStyle, currentTextStyle);
+		headerHandles.DIMSTYLE = this._fileHeader.GetEntryHandle(DxfFileToken.TableDimstyle, currentDimensionStyle);
 		headerHandles.UCSNAME_MSPACE = this._fileHeader.GetEntryHandle(DxfFileToken.TableUcs, currentUcs);
 		headerHandles.UCSNAME_PSPACE = this._fileHeader.GetEntryHandle(DxfFileToken.TableUcs, currentPaperUcs);
 		headerHandles.MODEL_SPACE = this._fileHeader.ModelSpaceHandle;
