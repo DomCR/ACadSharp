@@ -107,6 +107,36 @@ public class DxfWriterSingleObjectTests : WriterSingleObjectTests
 		Assert.False(ellipse.CounterClockWise);
 	}
 
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void WritePolyline2DPreservesThicknessAndDefaultWidths(bool binary)
+	{
+		CadDocument document = new CadDocument(ACadVersion.AC1032);
+		Polyline2D polyline = new Polyline2D(new[]
+		{
+			new Vertex2D { Location = XYZ.Zero, StartWidth = 2, EndWidth = 3 },
+			new Vertex2D { Location = new XYZ(10, 0, 0) }
+		}, false)
+		{
+			Thickness = -1.5,
+			StartWidth = 4,
+			EndWidth = 5
+		};
+		document.Entities.Add(polyline);
+
+		using MemoryStream output = new MemoryStream();
+		DxfWriter.Write(output, document, binary);
+
+		using MemoryStream input = new MemoryStream(output.ToArray());
+		Polyline2D written = Assert.Single(DxfReader.Read(input).Entities.OfType<Polyline2D>());
+		Assert.Equal(-1.5, written.Thickness);
+		Assert.Equal(4, written.StartWidth);
+		Assert.Equal(5, written.EndWidth);
+		Assert.Equal(2, written.Vertices.First().StartWidth);
+		Assert.Equal(3, written.Vertices.First().EndWidth);
+	}
+
 	protected virtual void writeDxfFile(SingleCaseGenerator data, ACadVersion version)
 	{
 		Assert.True(data.HasExecuted, $"The writer has failed during it's execution.");
