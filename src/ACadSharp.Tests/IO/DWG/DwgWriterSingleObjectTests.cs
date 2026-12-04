@@ -1,5 +1,8 @@
-﻿using ACadSharp.IO;
+﻿using ACadSharp.Entities;
+using ACadSharp.IO;
+using CSMath;
 using System.IO;
+using System.Linq;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -49,6 +52,30 @@ public class DwgWriterSingleObjectTests : WriterSingleObjectTests
 	public void WriteCasesAC1032(SingleCaseGenerator data)
 	{
 		this.writeDwgFile(data, ACadVersion.AC1032);
+	}
+
+	[Theory]
+	[InlineData(ACadVersion.AC1018, 0, 0)]
+	[InlineData(ACadVersion.AC1024, 17, 214)]
+	[InlineData(ACadVersion.AC1032, 17, 214)]
+	public void WriteLwPolylinePreservesSupportedVertexIds(ACadVersion version, int firstId, int lastId)
+	{
+		CadDocument document = new CadDocument(version);
+		LwPolyline polyline = new LwPolyline();
+		polyline.Vertices.Add(new LwPolyline.Vertex { Location = XY.Zero, Id = 17, Bulge = 0.5 });
+		polyline.Vertices.Add(new LwPolyline.Vertex { Location = new XY(10, 0), StartWidth = 2, EndWidth = 3 });
+		polyline.Vertices.Add(new LwPolyline.Vertex { Location = new XY(10, 5), Id = 214 });
+		document.Entities.Add(polyline);
+
+		using MemoryStream output = new MemoryStream();
+		DwgWriter.Write(output, document);
+
+		using MemoryStream input = new MemoryStream(output.ToArray());
+		LwPolyline written = Assert.Single(DwgReader.Read(input).Entities.OfType<LwPolyline>());
+		Assert.Equal(new[] { firstId, 0, lastId }, written.Vertices.Select(vertex => vertex.Id));
+		Assert.Equal(0.5, written.Vertices[0].Bulge);
+		Assert.Equal(2, written.Vertices[1].StartWidth);
+		Assert.Equal(3, written.Vertices[1].EndWidth);
 	}
 
 	protected virtual void writeDwgFile(SingleCaseGenerator data, ACadVersion version)
