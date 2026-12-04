@@ -1,5 +1,6 @@
 ﻿using ACadSharp.Entities;
 using ACadSharp.IO;
+using ACadSharp.Objects;
 using CSMath;
 using System.IO;
 using System.Linq;
@@ -105,6 +106,27 @@ public class DxfWriterSingleObjectTests : WriterSingleObjectTests
 		Assert.InRange(ellipse.EndAngle, -MathHelper.TwoPI, MathHelper.TwoPI);
 		Assert.True(arc.CounterClockWise);
 		Assert.False(ellipse.CounterClockWise);
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void WriteLayoutPreservesOrthographicUcs(bool binary)
+	{
+		CadDocument document = new CadDocument(ACadVersion.AC1032);
+		Layout layout = new Layout("Orthographic")
+		{
+			UcsOrthographicType = OrthographicType.Left
+		};
+		document.Layouts.Add(layout);
+
+		using MemoryStream output = new MemoryStream();
+		DxfWriter.Write(output, document, binary);
+
+		using MemoryStream input = new MemoryStream(output.ToArray());
+		Layout written = DxfReader.Read(input).GetCadObject<Layout>(layout.Handle);
+		Assert.NotNull(written);
+		Assert.Equal(OrthographicType.Left, written.UcsOrthographicType);
 	}
 
 	protected virtual void writeDxfFile(SingleCaseGenerator data, ACadVersion version)
