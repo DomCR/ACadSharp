@@ -1,5 +1,6 @@
 ﻿using ACadSharp.Entities;
 using ACadSharp.IO;
+using ACadSharp.XData;
 using CSMath;
 using System.IO;
 using System.Linq;
@@ -105,6 +106,28 @@ public class DxfWriterSingleObjectTests : WriterSingleObjectTests
 		Assert.InRange(ellipse.EndAngle, -MathHelper.TwoPI, MathHelper.TwoPI);
 		Assert.True(arc.CounterClockWise);
 		Assert.False(ellipse.CounterClockWise);
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void WriteSeqendPreservesItsXData(bool binary)
+	{
+		const string appName = "SEQEND_TEST";
+		CadDocument document = new CadDocument(ACadVersion.AC1032);
+		Polyline2D polyline = new Polyline2D(new[] { new Vertex2D(XYZ.Zero), new Vertex2D(XYZ.AxisX) }, false);
+		document.Entities.Add(polyline);
+		polyline.Vertices.Seqend.ExtendedData.Add(appName, new ExtendedData(new[] { new ExtendedDataString("seqend") }));
+
+		using MemoryStream output = new MemoryStream();
+		DxfWriter.Write(output, document, binary);
+
+		using MemoryStream input = new MemoryStream(output.ToArray());
+		Polyline2D written = Assert.Single(DxfReader.Read(input).Entities.OfType<Polyline2D>());
+		Assert.Empty(written.ExtendedData);
+		Assert.All(written.Vertices, vertex => Assert.Empty(vertex.ExtendedData));
+		Assert.True(written.Vertices.Seqend.ExtendedData.TryGet(appName, out ExtendedData data));
+		Assert.Equal("seqend", Assert.IsType<ExtendedDataString>(Assert.Single(data.Records)).Value);
 	}
 
 	protected virtual void writeDxfFile(SingleCaseGenerator data, ACadVersion version)
