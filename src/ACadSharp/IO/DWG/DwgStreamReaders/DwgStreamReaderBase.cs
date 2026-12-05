@@ -1047,6 +1047,23 @@ internal abstract class DwgStreamReaderBase : StreamIO, IDwgStreamReader
 
 	#endregion Handle reference
 
+	private Encoding getIndexedEncoding(int index)
+	{
+		CodePage code = CadUtils.GetCodePage(index);
+		if (code != CodePage.Unknown)
+		{
+			try
+			{
+#if !NET48
+				Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+#endif
+				return Encoding.GetEncoding((int)code);
+			}
+			catch (Exception) { }
+		}
+		return this.Encoding;
+	}
+
 	/// <inheritdoc/>
 	public virtual string ReadTextUnicode()
 	{
@@ -1060,7 +1077,9 @@ internal abstract class DwgStreamReaderBase : StreamIO, IDwgStreamReader
 		}
 		else
 		{
-			value = this.ReadString(textLength, TextEncoding.GetListedEncoding((CodePage)encodingKey));
+			//The key is the DWG code page index (same table as the file header, e.g. 40 = ANSI_949), not a Windows code page number.
+			//R2004 counts the terminating null in the length.
+			value = this.ReadString(textLength, this.getIndexedEncoding(encodingKey)).TrimEnd('\0');
 		}
 
 		return value;
