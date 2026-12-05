@@ -73,6 +73,33 @@ public class DwgWriterTests : IOTestsBase
 	}
 
 	[Theory]
+	[InlineData(ACadVersion.AC1015, false, false)]
+	[InlineData(ACadVersion.AC1015, false, true)]
+	[InlineData(ACadVersion.AC1015, true, false)]
+	[InlineData(ACadVersion.AC1015, true, true)]
+	[InlineData(ACadVersion.AC1032, false, false)]
+	[InlineData(ACadVersion.AC1032, false, true)]
+	[InlineData(ACadVersion.AC1032, true, false)]
+	[InlineData(ACadVersion.AC1032, true, true)]
+	public void DisplayLineWeightRoundTripTest(ACadVersion version, bool display, bool otherFlags)
+	{
+		CadDocument doc = new CadDocument(version);
+		doc.Header.DisplayLineWeight = display;
+		doc.Header.XEdit = !otherFlags;
+		doc.Header.ExtendedNames = otherFlags;
+		doc.Header.LoadOLEObject = otherFlags;
+		doc.Header.PlotStyleMode = otherFlags ? PlotStyleMode.ColorDependent : PlotStyleMode.Named;
+
+		using MemoryStream stream = new MemoryStream();
+		DwgWriter.Write(stream, doc);
+		using MemoryStream input = new MemoryStream(stream.ToArray());
+		CadDocument read = DwgReader.Read(input);
+
+		Assert.Equal(display, read.Header.DisplayLineWeight);
+		Assert.Equal(doc.Header.PlotStyleMode, read.Header.PlotStyleMode);
+	}
+
+	[Theory]
 	[MemberData(nameof(Versions))]
 	public void WritePreview(ACadVersion version)
 	{
