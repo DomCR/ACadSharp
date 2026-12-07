@@ -1238,6 +1238,30 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			};
 		}
 
+		public static SingleCaseGenerator XRecordPreservesNullObjectId()
+		{
+			SingleCaseGenerator data = new(nameof(XRecordPreservesNullObjectId));
+			Layer layer = new Layer("target");
+			data.Document.Layers.Add(layer);
+			XRecord record = new XRecord("nullable-pointer");
+			record.CreateEntry(1, "before");
+			record.CreateEntry(340, 0UL);
+			record.CreateEntry(90, 7);
+			record.CreateEntry(340, layer);
+			data.Document.RootDictionary.Add(record);
+
+			data.AssertRoundtrip = doc =>
+			{
+				var entries = doc.GetCadObject<XRecord>(record.Handle).Entries.ToArray();
+
+				Assert.Equal(new[] { 1, 340, 90, 340 }, entries.Select(entry => entry.Code));
+				Assert.Equal(0UL, Assert.IsType<ulong>(entries[1].Value));
+				Assert.Same(doc.Layers[layer.Name], entries[3].Value);
+			};
+			data.HasExecuted = true;
+			return data;
+		}
+
 		public void Deserialize(IXunitSerializationInfo info)
 		{
 			this.Name = info.GetValue<string>(nameof(this.Name));

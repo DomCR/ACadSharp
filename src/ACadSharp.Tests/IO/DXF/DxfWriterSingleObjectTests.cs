@@ -1,7 +1,5 @@
 ﻿using ACadSharp.Entities;
 using ACadSharp.IO;
-using ACadSharp.Objects;
-using ACadSharp.Tables;
 using CSMath;
 using System.Collections.Generic;
 using System.IO;
@@ -111,50 +109,59 @@ public class DxfWriterSingleObjectTests : WriterSingleObjectTests
 	}
 
 	[Theory]
+	[InlineData(ACadVersion.AC1012, false)]
+	[InlineData(ACadVersion.AC1012, true)]
+	[InlineData(ACadVersion.AC1014, false)]
+	[InlineData(ACadVersion.AC1014, true)]
+	[InlineData(ACadVersion.AC1015, false)]
+	[InlineData(ACadVersion.AC1015, true)]
+	[InlineData(ACadVersion.AC1018, false)]
+	[InlineData(ACadVersion.AC1018, true)]
+	[InlineData(ACadVersion.AC1021, false)]
+	[InlineData(ACadVersion.AC1021, true)]
+	[InlineData(ACadVersion.AC1024, false)]
+	[InlineData(ACadVersion.AC1024, true)]
+	[InlineData(ACadVersion.AC1027, false)]
+	[InlineData(ACadVersion.AC1027, true)]
+	[InlineData(ACadVersion.AC1032, false)]
+	[InlineData(ACadVersion.AC1032, true)]
+	public void WriteXRecordPreservesNullObjectId(ACadVersion version, bool binary)
+	{
+		this.writeDxfFile(SingleCaseGenerator.XRecordPreservesNullObjectId(), version, binary);
+	}
+
+	[Theory]
 	[InlineData(false)]
 	[InlineData(true)]
-	public void WriteXRecordPreservesNullObjectId(bool binary)
+	public void ReadXRecordWithNullObjectIdDoesNotReportMissingReference(bool binary)
 	{
-		CadDocument document = new CadDocument(ACadVersion.AC1032);
-		Layer layer = new Layer("target");
-		document.Layers.Add(layer);
-		XRecord record = new XRecord("nullable-pointer");
-		record.CreateEntry(1, "before");
-		record.CreateEntry(340, 0UL);
-		record.CreateEntry(90, 7);
-		record.CreateEntry(340, layer);
-		document.RootDictionary.Add(record);
-
+		SingleCaseGenerator data = SingleCaseGenerator.XRecordPreservesNullObjectId();
+		data.Document.Header.Version = ACadVersion.AC1032;
 		using MemoryStream output = new MemoryStream();
-		DxfWriter.Write(output, document, binary);
+		DxfWriter.Write(output, data.Document, binary);
 
 		using MemoryStream input = new MemoryStream(output.ToArray());
 		List<string> notifications = new List<string>();
-		CadDocument written = DxfReader.Read(input, (_, e) => notifications.Add(e.Message));
-		var entries = written.GetCadObject<XRecord>(record.Handle).Entries.ToArray();
-
-		Assert.Equal(new[] { 1, 340, 90, 340 }, entries.Select(entry => entry.Code));
-		Assert.Equal(0UL, Assert.IsType<ulong>(entries[1].Value));
-		Assert.Same(written.Layers[layer.Name], entries[3].Value);
+		DxfReader.Read(input, (_, e) => notifications.Add(e.Message));
 		Assert.DoesNotContain(notifications, message => message.Contains("reference with handle 0 not found"));
 	}
 
-	protected virtual void writeDxfFile(SingleCaseGenerator data, ACadVersion version)
+	protected virtual void writeDxfFile(SingleCaseGenerator data, ACadVersion version, bool binary = false)
 	{
 		Assert.True(data.HasExecuted, $"The writer has failed during it's execution.");
 
-		string path = this.getPath(data.Name, "dxf", version);
+		string path = this.getPath(binary ? $"{data.Name}_Binary" : data.Name, "dxf", version);
 		data.Document.Header.Version = version;
 
 		if (TestVariables.SaveOutputInStream)
 		{
 			MemoryStream ms = new MemoryStream();
-			DxfWriter.Write(ms, data.Document, false, notification: this.onNotification);
+			DxfWriter.Write(ms, data.Document, binary, notification: this.onNotification);
 			data.Stream = new MemoryStream(ms.ToArray());
 		}
 		else
 		{
-			DxfWriter.Write(path, data.Document, false, notification: this.onNotification);
+			DxfWriter.Write(path, data.Document, binary, notification: this.onNotification);
 		}
 
 		if (TestVariables.SelfCheckOutput)
