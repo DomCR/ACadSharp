@@ -1238,6 +1238,32 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			};
 		}
 
+		public static SingleCaseGenerator LineTypeTextAtLimit(ACadVersion version)
+		{
+			SingleCaseGenerator data = new(nameof(LineTypeTextAtLimit));
+			data.Document.Header.CodePage = "ANSI_1252";
+			LineType lineType = new LineType("text-pattern");
+			LineType.Segment first = new LineType.Segment
+			{
+				Length = -3,
+				IsText = true,
+				Style = data.Document.TextStyles[TextStyle.DefaultName],
+				Text = new string('A', version == ACadVersion.AC1014 ? 252 : 253)
+			};
+			lineType.AddSegment(first);
+			lineType.AddSegment(new LineType.Segment { Length = -3, IsText = true, Style = first.Style, Text = "B" });
+			data.Document.LineTypes.Add(lineType);
+
+			data.AssertRoundtrip = doc =>
+			{
+				var segments = doc.LineTypes[lineType.Name].Segments.ToArray();
+				Assert.Equal(first.Text, segments[0].Text);
+				Assert.Equal("B", segments[1].Text);
+			};
+			data.HasExecuted = true;
+			return data;
+		}
+
 		public void Deserialize(IXunitSerializationInfo info)
 		{
 			this.Name = info.GetValue<string>(nameof(this.Name));

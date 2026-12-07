@@ -55,35 +55,35 @@ public class DwgWriterSingleObjectTests : WriterSingleObjectTests
 	}
 
 	[Theory]
+	[InlineData(ACadVersion.AC1014)]
+	[InlineData(ACadVersion.AC1015)]
 	[InlineData(ACadVersion.AC1018)]
+	[InlineData(ACadVersion.AC1021)]
+	[InlineData(ACadVersion.AC1024)]
+	[InlineData(ACadVersion.AC1027)]
 	[InlineData(ACadVersion.AC1032)]
 	public void WriteLineTypeRejectsTextAreaOverflow(ACadVersion version)
 	{
-		CadDocument document = new CadDocument(version);
-		document.Header.CodePage = "ANSI_1252";
-		LineType lineType = new LineType("text-pattern");
-		LineType.Segment first = new LineType.Segment
-		{
-			Length = -3,
-			IsText = true,
-			Style = document.TextStyles[TextStyle.DefaultName],
-			Text = new string('A', 253)
-		};
-		lineType.AddSegment(first);
-		lineType.AddSegment(new LineType.Segment { Length = -3, IsText = true, Style = first.Style, Text = "B" });
-		document.LineTypes.Add(lineType);
-
-		using MemoryStream atLimit = new MemoryStream();
-		DwgWriter.Write(atLimit, document);
-		using MemoryStream input = new MemoryStream(atLimit.ToArray());
-		var segments = DwgReader.Read(input).LineTypes[lineType.Name].Segments.ToArray();
-		Assert.Equal(first.Text, segments[0].Text);
-		Assert.Equal("B", segments[1].Text);
-
-		first.Text += "A";
+		var data = SingleCaseGenerator.LineTypeTextAtLimit(version);
+		data.Document.Header.Version = version;
+		LineType lineType = data.Document.LineTypes["text-pattern"];
+		lineType.Segments.First().Text += "A";
 		using MemoryStream overLimit = new MemoryStream();
-		var exception = Assert.Throws<InvalidOperationException>(() => DwgWriter.Write(overLimit, document));
+		var exception = Assert.Throws<InvalidOperationException>(() => DwgWriter.Write(overLimit, data.Document));
 		Assert.Contains(lineType.Name, exception.Message);
+	}
+
+	[Theory]
+	[InlineData(ACadVersion.AC1014)]
+	[InlineData(ACadVersion.AC1015)]
+	[InlineData(ACadVersion.AC1018)]
+	[InlineData(ACadVersion.AC1021)]
+	[InlineData(ACadVersion.AC1024)]
+	[InlineData(ACadVersion.AC1027)]
+	[InlineData(ACadVersion.AC1032)]
+	public void WriteLineTypeTextAtLimit(ACadVersion version)
+	{
+		this.writeDwgFile(SingleCaseGenerator.LineTypeTextAtLimit(version), version);
 	}
 
 	protected virtual void writeDwgFile(SingleCaseGenerator data, ACadVersion version)
