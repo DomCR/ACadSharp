@@ -2841,6 +2841,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			mleader.ContextData.BasePoint = new XYZ(0, 0, 0);
 			mleader.ContextData.TextLabel = "This is my test MLEader";
 			mleader.ContextData.HasTextContents = true;
+			mleader.ContextData.TextRotation = MathHelper.DegToRad(15);
 
 			var root = new MultiLeaderObjectContextData.LeaderRoot
 			{
@@ -2865,6 +2866,10 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				Assert.NotNull(result);
 				EntityComparator.IsEqual(mleader, result);
 				Assert.Equal(mleader.ContextData.TextLabel, result.ContextData.TextLabel);
+				if (this.Format == CadFileFormat.DXF && doc.Header.Version >= ACadVersion.AC1021)
+				{
+					Assert.Equal(mleader.ContextData.TextRotation, result.ContextData.TextRotation, 12);
+				}
 				Assert.Equal(mleader.ContextData.LeaderRoots.Count, result.ContextData.LeaderRoots.Count);
 			};
 		}
