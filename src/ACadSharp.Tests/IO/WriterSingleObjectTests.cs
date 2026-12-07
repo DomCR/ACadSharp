@@ -46,6 +46,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data.Add(new(nameof(SingleCaseGenerator.CurrentEntityByIndex)));
 		Data.Add(new(nameof(SingleCaseGenerator.CurrentEntityByLayer)));
 		Data.Add(new(nameof(SingleCaseGenerator.CurrentEntityByBlock)));
+		Data.Add(new(nameof(SingleCaseGenerator.CurrentEntityLineWeight)));
 		Data.Add(new(nameof(SingleCaseGenerator.DefaultLayer)));
 		Data.Add(new(nameof(SingleCaseGenerator.LayerTrueColor)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleMTextCases)));
@@ -1223,14 +1224,14 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			};
 		}
 
-		public static SingleCaseGenerator CurrentEntityLineWeight(LineWeightType weight, bool displayLineWeight)
+		/// <summary>
+		/// 验证保存并重新读取图纸后，图纸头部保留非默认的当前实体线宽。
+		/// </summary>
+		public void CurrentEntityLineWeight()
 		{
-			SingleCaseGenerator data = new($"CurrentEntityLineWeight_{weight}_{displayLineWeight}");
-			data.Document.Header.CurrentEntityLineWeight = weight;
-			data.Document.Header.DisplayLineWeight = displayLineWeight;
-			data.AssertRoundtrip = doc => Assert.Equal(weight, doc.Header.CurrentEntityLineWeight);
-			data.HasExecuted = true;
-			return data;
+			// W100 的枚举值与 DWG 线宽索引不同，可捕获直接写入枚举值的回归。
+			this.Document.Header.CurrentEntityLineWeight = LineWeightType.W100;
+			this.AssertRoundtrip = doc => Assert.Equal(LineWeightType.W100, doc.Header.CurrentEntityLineWeight);
 		}
 
 		public void DefaultLayer()
