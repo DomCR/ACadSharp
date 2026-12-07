@@ -51,6 +51,18 @@ public class DwgWriterSingleObjectTests : WriterSingleObjectTests
 		this.writeDwgFile(data, ACadVersion.AC1032);
 	}
 
+	[Theory]
+	[InlineData(ACadVersion.AC1015)]
+	[InlineData(ACadVersion.AC1018)]
+	[InlineData(ACadVersion.AC1021)]
+	[InlineData(ACadVersion.AC1024)]
+	[InlineData(ACadVersion.AC1027)]
+	[InlineData(ACadVersion.AC1032)]
+	public void WritePlotSettingsDictionary(ACadVersion version)
+	{
+		this.writeDwgFile(SingleCaseGenerator.PlotSettingsDictionary(), version);
+	}
+
 	protected virtual void writeDwgFile(SingleCaseGenerator data, ACadVersion version)
 	{
 		Assert.True(data.HasExecuted, $"The writer has failed during it's execution.");

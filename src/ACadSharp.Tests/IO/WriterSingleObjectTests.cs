@@ -1238,6 +1238,22 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			};
 		}
 
+		public static SingleCaseGenerator PlotSettingsDictionary()
+		{
+			SingleCaseGenerator data = new(nameof(PlotSettingsDictionary));
+			CadDictionary dictionary = data.Document.RootDictionary.GetEntry<CadDictionary>(CadDictionary.AcadPlotSettings);
+			dictionary.Add(new PlotSettings("OriginProbe"));
+
+			data.AssertRoundtrip = doc =>
+			{
+				CadDictionary written = doc.RootDictionary.GetEntry<CadDictionary>(CadDictionary.AcadPlotSettings);
+				Assert.Equal(dictionary.Handle, written.Handle);
+				Assert.Equal("OriginProbe", written.GetEntry<PlotSettings>("OriginProbe").Name);
+			};
+			data.HasExecuted = true;
+			return data;
+		}
+
 		public void Deserialize(IXunitSerializationInfo info)
 		{
 			this.Name = info.GetValue<string>(nameof(this.Name));
