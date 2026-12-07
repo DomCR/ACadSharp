@@ -2,6 +2,7 @@
 using ACadSharp.Entities;
 using ACadSharp.Entities.ProxyGraphics;
 using ACadSharp.Extensions;
+using ACadSharp.Header;
 using ACadSharp.IO;
 using ACadSharp.Objects;
 using ACadSharp.Tables;
@@ -1236,6 +1237,24 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				Assert.NotNull(result);
 				Assert.Equal(layer.Name, result.Name);
 			};
+		}
+
+		public static SingleCaseGenerator DisplayLineWeight(bool display, bool otherFlags)
+		{
+			SingleCaseGenerator data = new($"{nameof(DisplayLineWeight)}_{display}_{otherFlags}");
+			data.Document.Header.DisplayLineWeight = display;
+			data.Document.Header.XEdit = !otherFlags;
+			data.Document.Header.ExtendedNames = otherFlags;
+			data.Document.Header.LoadOLEObject = otherFlags;
+			data.Document.Header.PlotStyleMode = otherFlags ? PlotStyleMode.ColorDependent : PlotStyleMode.Named;
+
+			data.AssertRoundtrip = doc =>
+			{
+				Assert.Equal(display, doc.Header.DisplayLineWeight);
+				Assert.Equal(otherFlags ? PlotStyleMode.ColorDependent : PlotStyleMode.Named, doc.Header.PlotStyleMode);
+			};
+			data.HasExecuted = true;
+			return data;
 		}
 
 		public void Deserialize(IXunitSerializationInfo info)
