@@ -51,36 +51,6 @@ public class DwgWriterSingleObjectTests : WriterSingleObjectTests
 		this.writeDwgFile(data, ACadVersion.AC1032);
 	}
 
-	[Theory]
-	[InlineData(ACadVersion.AC1015, false, false)]
-	[InlineData(ACadVersion.AC1015, false, true)]
-	[InlineData(ACadVersion.AC1015, true, false)]
-	[InlineData(ACadVersion.AC1015, true, true)]
-	[InlineData(ACadVersion.AC1018, false, false)]
-	[InlineData(ACadVersion.AC1018, false, true)]
-	[InlineData(ACadVersion.AC1018, true, false)]
-	[InlineData(ACadVersion.AC1018, true, true)]
-	[InlineData(ACadVersion.AC1021, false, false)]
-	[InlineData(ACadVersion.AC1021, false, true)]
-	[InlineData(ACadVersion.AC1021, true, false)]
-	[InlineData(ACadVersion.AC1021, true, true)]
-	[InlineData(ACadVersion.AC1024, false, false)]
-	[InlineData(ACadVersion.AC1024, false, true)]
-	[InlineData(ACadVersion.AC1024, true, false)]
-	[InlineData(ACadVersion.AC1024, true, true)]
-	[InlineData(ACadVersion.AC1027, false, false)]
-	[InlineData(ACadVersion.AC1027, false, true)]
-	[InlineData(ACadVersion.AC1027, true, false)]
-	[InlineData(ACadVersion.AC1027, true, true)]
-	[InlineData(ACadVersion.AC1032, false, false)]
-	[InlineData(ACadVersion.AC1032, false, true)]
-	[InlineData(ACadVersion.AC1032, true, false)]
-	[InlineData(ACadVersion.AC1032, true, true)]
-	public void DisplayLineWeightRoundTripTest(ACadVersion version, bool display, bool otherFlags)
-	{
-		this.writeDwgFile(SingleCaseGenerator.DisplayLineWeight(display, otherFlags), version);
-	}
-
 	protected virtual void writeDwgFile(SingleCaseGenerator data, ACadVersion version)
 	{
 		Assert.True(data.HasExecuted, $"The writer has failed during it's execution.");

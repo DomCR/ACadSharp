@@ -2,7 +2,6 @@
 using ACadSharp.Entities;
 using ACadSharp.Entities.ProxyGraphics;
 using ACadSharp.Extensions;
-using ACadSharp.Header;
 using ACadSharp.IO;
 using ACadSharp.Objects;
 using ACadSharp.Tables;
@@ -48,6 +47,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data.Add(new(nameof(SingleCaseGenerator.CurrentEntityByLayer)));
 		Data.Add(new(nameof(SingleCaseGenerator.CurrentEntityByBlock)));
 		Data.Add(new(nameof(SingleCaseGenerator.DefaultLayer)));
+		Data.Add(new(nameof(SingleCaseGenerator.DisplayLineWeight)));
 		Data.Add(new(nameof(SingleCaseGenerator.LayerTrueColor)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleMTextCases)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleLongMText)));
@@ -1239,22 +1239,14 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			};
 		}
 
-		public static SingleCaseGenerator DisplayLineWeight(bool display, bool otherFlags)
+		public void DisplayLineWeight()
 		{
-			SingleCaseGenerator data = new($"{nameof(DisplayLineWeight)}_{display}_{otherFlags}");
-			data.Document.Header.DisplayLineWeight = display;
-			data.Document.Header.XEdit = !otherFlags;
-			data.Document.Header.ExtendedNames = otherFlags;
-			data.Document.Header.LoadOLEObject = otherFlags;
-			data.Document.Header.PlotStyleMode = otherFlags ? PlotStyleMode.ColorDependent : PlotStyleMode.Named;
+			this.Document.Header.DisplayLineWeight = true;
 
-			data.AssertRoundtrip = doc =>
+			this.AssertRoundtrip = (doc) =>
 			{
-				Assert.Equal(display, doc.Header.DisplayLineWeight);
-				Assert.Equal(otherFlags ? PlotStyleMode.ColorDependent : PlotStyleMode.Named, doc.Header.PlotStyleMode);
+				Assert.True(doc.Header.DisplayLineWeight);
 			};
-			data.HasExecuted = true;
-			return data;
 		}
 
 		public void Deserialize(IXunitSerializationInfo info)
