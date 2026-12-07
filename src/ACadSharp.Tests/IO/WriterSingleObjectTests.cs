@@ -719,6 +719,12 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				EntityComparator.IsEqual(pline, result);
 				Assert.Equal(pline.IsClosed, result.IsClosed);
 				Assert.Equal(pline.Vertices.Count(), result.Vertices.Count());
+				if (this.Format == CadFileFormat.DXF)
+				{
+					Seqend seqend = result.Vertices.Seqend;
+					Assert.Same(doc, seqend.Document);
+					Assert.Same(seqend, doc.GetCadObject<Seqend>(seqend.Handle));
+				}
 			};
 		}
 
