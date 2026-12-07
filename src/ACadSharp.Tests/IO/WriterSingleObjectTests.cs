@@ -1238,6 +1238,30 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			};
 		}
 
+		public static SingleCaseGenerator PreservesXDataLayerReference()
+		{
+			SingleCaseGenerator data = new(nameof(PreservesXDataLayerReference));
+			string path = Path.Combine(TestVariables.SamplesFolder, "sample_AC1032_ascii.dxf");
+			CadDocument source = DxfReader.Read(path);
+			Entity entity = (Entity)source.GetCadObject<Entity>(0x91B).Clone();
+			entity.ExtendedData.Clear();
+
+			Layer layer = new Layer("app_layer");
+			data.Document.Layers.Add(layer);
+			entity.ExtendedData.Add("LAYER_APP", new ExtendedData(new[] { new ExtendedDataLayer(layer.Handle) }));
+			data.Document.Entities.Add(entity);
+
+			data.AssertRoundtrip = doc =>
+			{
+				Entity result = Assert.Single(doc.Entities);
+				Assert.True(result.ExtendedData.TryGet("LAYER_APP", out ExtendedData data));
+				ExtendedDataLayer reference = Assert.IsType<ExtendedDataLayer>(Assert.Single(data.Records));
+				Assert.Equal("app_layer", reference.ResolveReference(doc).Name, ignoreCase: true);
+			};
+			data.HasExecuted = true;
+			return data;
+		}
+
 		public void Deserialize(IXunitSerializationInfo info)
 		{
 			this.Name = info.GetValue<string>(nameof(this.Name));

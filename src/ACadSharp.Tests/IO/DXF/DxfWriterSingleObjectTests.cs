@@ -107,22 +107,44 @@ public class DxfWriterSingleObjectTests : WriterSingleObjectTests
 		Assert.False(ellipse.CounterClockWise);
 	}
 
-	protected virtual void writeDxfFile(SingleCaseGenerator data, ACadVersion version)
+	[Theory]
+	[InlineData(ACadVersion.AC1012, false)]
+	[InlineData(ACadVersion.AC1012, true)]
+	[InlineData(ACadVersion.AC1014, false)]
+	[InlineData(ACadVersion.AC1014, true)]
+	[InlineData(ACadVersion.AC1015, false)]
+	[InlineData(ACadVersion.AC1015, true)]
+	[InlineData(ACadVersion.AC1018, false)]
+	[InlineData(ACadVersion.AC1018, true)]
+	[InlineData(ACadVersion.AC1021, false)]
+	[InlineData(ACadVersion.AC1021, true)]
+	[InlineData(ACadVersion.AC1024, false)]
+	[InlineData(ACadVersion.AC1024, true)]
+	[InlineData(ACadVersion.AC1027, false)]
+	[InlineData(ACadVersion.AC1027, true)]
+	[InlineData(ACadVersion.AC1032, false)]
+	[InlineData(ACadVersion.AC1032, true)]
+	public void WriteDxfPreservesXDataLayerReference(ACadVersion version, bool binary)
+	{
+		this.writeDxfFile(SingleCaseGenerator.PreservesXDataLayerReference(), version, binary);
+	}
+
+	protected virtual void writeDxfFile(SingleCaseGenerator data, ACadVersion version, bool binary = false)
 	{
 		Assert.True(data.HasExecuted, $"The writer has failed during it's execution.");
 
-		string path = this.getPath(data.Name, "dxf", version);
+		string path = this.getPath(binary ? $"{data.Name}_Binary" : data.Name, "dxf", version);
 		data.Document.Header.Version = version;
 
 		if (TestVariables.SaveOutputInStream)
 		{
 			MemoryStream ms = new MemoryStream();
-			DxfWriter.Write(ms, data.Document, false, notification: this.onNotification);
+			DxfWriter.Write(ms, data.Document, binary, notification: this.onNotification);
 			data.Stream = new MemoryStream(ms.ToArray());
 		}
 		else
 		{
-			DxfWriter.Write(path, data.Document, false, notification: this.onNotification);
+			DxfWriter.Write(path, data.Document, binary, notification: this.onNotification);
 		}
 
 		if (TestVariables.SelfCheckOutput)
