@@ -1238,6 +1238,26 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			};
 		}
 
+		public static SingleCaseGenerator SeqendPreservesItsXData()
+		{
+			SingleCaseGenerator data = new(nameof(SeqendPreservesItsXData));
+			const string appName = "SEQEND_TEST";
+			Polyline2D polyline = new Polyline2D(new[] { new Vertex2D(XYZ.Zero), new Vertex2D(XYZ.AxisX) }, false);
+			data.Document.Entities.Add(polyline);
+			polyline.Vertices.Seqend.ExtendedData.Add(appName, new ExtendedData(new[] { new ExtendedDataString("seqend") }));
+
+			data.AssertRoundtrip = doc =>
+			{
+				Polyline2D written = Assert.Single(doc.Entities.OfType<Polyline2D>());
+				Assert.Empty(written.ExtendedData);
+				Assert.All(written.Vertices, vertex => Assert.Empty(vertex.ExtendedData));
+				Assert.True(written.Vertices.Seqend.ExtendedData.TryGet(appName, out ExtendedData data));
+				Assert.Equal("seqend", Assert.IsType<ExtendedDataString>(Assert.Single(data.Records)).Value);
+			};
+			data.HasExecuted = true;
+			return data;
+		}
+
 		public void Deserialize(IXunitSerializationInfo info)
 		{
 			this.Name = info.GetValue<string>(nameof(this.Name));

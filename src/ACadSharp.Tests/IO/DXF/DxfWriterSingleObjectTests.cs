@@ -1,6 +1,5 @@
 ﻿using ACadSharp.Entities;
 using ACadSharp.IO;
-using ACadSharp.XData;
 using CSMath;
 using System.IO;
 using System.Linq;
@@ -109,43 +108,43 @@ public class DxfWriterSingleObjectTests : WriterSingleObjectTests
 	}
 
 	[Theory]
-	[InlineData(false)]
-	[InlineData(true)]
-	public void WriteSeqendPreservesItsXData(bool binary)
+	[InlineData(ACadVersion.AC1012, false)]
+	[InlineData(ACadVersion.AC1012, true)]
+	[InlineData(ACadVersion.AC1014, false)]
+	[InlineData(ACadVersion.AC1014, true)]
+	[InlineData(ACadVersion.AC1015, false)]
+	[InlineData(ACadVersion.AC1015, true)]
+	[InlineData(ACadVersion.AC1018, false)]
+	[InlineData(ACadVersion.AC1018, true)]
+	[InlineData(ACadVersion.AC1021, false)]
+	[InlineData(ACadVersion.AC1021, true)]
+	[InlineData(ACadVersion.AC1024, false)]
+	[InlineData(ACadVersion.AC1024, true)]
+	[InlineData(ACadVersion.AC1027, false)]
+	[InlineData(ACadVersion.AC1027, true)]
+	[InlineData(ACadVersion.AC1032, false)]
+	[InlineData(ACadVersion.AC1032, true)]
+	public void WriteSeqendPreservesItsXData(ACadVersion version, bool binary)
 	{
-		const string appName = "SEQEND_TEST";
-		CadDocument document = new CadDocument(ACadVersion.AC1032);
-		Polyline2D polyline = new Polyline2D(new[] { new Vertex2D(XYZ.Zero), new Vertex2D(XYZ.AxisX) }, false);
-		document.Entities.Add(polyline);
-		polyline.Vertices.Seqend.ExtendedData.Add(appName, new ExtendedData(new[] { new ExtendedDataString("seqend") }));
-
-		using MemoryStream output = new MemoryStream();
-		DxfWriter.Write(output, document, binary);
-
-		using MemoryStream input = new MemoryStream(output.ToArray());
-		Polyline2D written = Assert.Single(DxfReader.Read(input).Entities.OfType<Polyline2D>());
-		Assert.Empty(written.ExtendedData);
-		Assert.All(written.Vertices, vertex => Assert.Empty(vertex.ExtendedData));
-		Assert.True(written.Vertices.Seqend.ExtendedData.TryGet(appName, out ExtendedData data));
-		Assert.Equal("seqend", Assert.IsType<ExtendedDataString>(Assert.Single(data.Records)).Value);
+		this.writeDxfFile(SingleCaseGenerator.SeqendPreservesItsXData(), version, binary);
 	}
 
-	protected virtual void writeDxfFile(SingleCaseGenerator data, ACadVersion version)
+	protected virtual void writeDxfFile(SingleCaseGenerator data, ACadVersion version, bool binary = false)
 	{
 		Assert.True(data.HasExecuted, $"The writer has failed during it's execution.");
 
-		string path = this.getPath(data.Name, "dxf", version);
+		string path = this.getPath(binary ? $"{data.Name}_Binary" : data.Name, "dxf", version);
 		data.Document.Header.Version = version;
 
 		if (TestVariables.SaveOutputInStream)
 		{
 			MemoryStream ms = new MemoryStream();
-			DxfWriter.Write(ms, data.Document, false, notification: this.onNotification);
+			DxfWriter.Write(ms, data.Document, binary, notification: this.onNotification);
 			data.Stream = new MemoryStream(ms.ToArray());
 		}
 		else
 		{
-			DxfWriter.Write(path, data.Document, false, notification: this.onNotification);
+			DxfWriter.Write(path, data.Document, binary, notification: this.onNotification);
 		}
 
 		if (TestVariables.SelfCheckOutput)
