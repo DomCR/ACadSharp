@@ -1,7 +1,5 @@
-﻿using ACadSharp.Entities;
-using ACadSharp.IO;
+﻿using ACadSharp.IO;
 using System.IO;
-using System.Linq;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -56,33 +54,7 @@ public class DwgWriterSingleObjectTests : WriterSingleObjectTests
 	[Fact]
 	public void ReadMTextPreservesAutoHeightColumnCount()
 	{
-		CadDocument document = new CadDocument(ACadVersion.AC1032);
-		MText text = new MText
-		{
-			Value = "Dynamic columns",
-			IsAnnotative = false
-		};
-		text.ColumnData.ColumnType = ColumnType.DynamicColumns;
-		text.ColumnData.AutoHeight = true;
-		text.ColumnData.Width = 80;
-		text.ColumnData.Gutter = 12;
-		// The writer takes the count from this list but omits the heights for auto-height columns.
-		text.ColumnData.Heights.AddRange(new[] { 20d, 30d, 40d });
-		document.Entities.Add(text);
-
-		for (int pass = 0; pass < 2; pass++)
-		{
-			using MemoryStream output = new MemoryStream();
-			DwgWriter.Write(output, document);
-
-			using MemoryStream input = new MemoryStream(output.ToArray());
-			document = DwgReader.Read(input);
-			MText written = Assert.Single(document.Entities.OfType<MText>());
-			Assert.Equal(ColumnType.DynamicColumns, written.ColumnData.ColumnType);
-			Assert.True(written.ColumnData.AutoHeight);
-			Assert.Empty(written.ColumnData.Heights);
-			Assert.Equal(3, written.ColumnData.ColumnCount);
-		}
+		this.writeDwgFile(SingleCaseGenerator.MTextAutoHeightColumns(), ACadVersion.AC1032);
 	}
 
 	protected virtual void writeDwgFile(SingleCaseGenerator data, ACadVersion version)
