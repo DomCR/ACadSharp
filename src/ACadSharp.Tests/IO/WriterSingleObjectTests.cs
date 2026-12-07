@@ -6,6 +6,7 @@ using ACadSharp.IO;
 using ACadSharp.Objects;
 using ACadSharp.Tables;
 using ACadSharp.Tests.Common;
+using ACadSharp.Types.Units;
 using ACadSharp.XData;
 using CSMath;
 using System;
@@ -1236,6 +1237,27 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				Assert.NotNull(result);
 				Assert.Equal(layer.Name, result.Name);
 			};
+		}
+
+		public static SingleCaseGenerator RasterVariablesPreservesImageUnits()
+		{
+			SingleCaseGenerator data = new(nameof(RasterVariablesPreservesImageUnits));
+			const string key = "ACAD_IMAGE_VARS";
+			data.Document.RootDictionary.Add(key, new RasterVariables
+			{
+				DisplayQuality = ImageDisplayQuality.High,
+				Units = ImageUnits.Inches
+			});
+
+			data.AssertRoundtrip = doc =>
+			{
+				RasterVariables written = doc.RootDictionary.GetEntry<RasterVariables>(key);
+				Assert.NotNull(written);
+				Assert.Equal(ImageDisplayQuality.High, written.DisplayQuality);
+				Assert.Equal(ImageUnits.Inches, written.Units);
+			};
+			data.HasExecuted = true;
+			return data;
 		}
 
 		public void Deserialize(IXunitSerializationInfo info)
