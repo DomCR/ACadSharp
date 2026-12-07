@@ -1238,6 +1238,27 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			};
 		}
 
+		public static SingleCaseGenerator DimensionPreservesHorizontalDirection()
+		{
+			SingleCaseGenerator data = new(nameof(DimensionPreservesHorizontalDirection));
+			double direction = MathHelper.DegToRad(-30);
+			data.Document.Entities.Add(new DimensionOrdinate
+			{
+				FeatureLocation = new XYZ(4, 2, 0),
+				LeaderEndpoint = new XYZ(4, 5, 0),
+				HorizontalDirection = direction,
+				IsOrdinateTypeX = true
+			});
+
+			data.AssertRoundtrip = doc =>
+			{
+				DimensionOrdinate written = Assert.Single(doc.Entities.OfType<DimensionOrdinate>());
+				Assert.Equal(direction, written.HorizontalDirection, 12);
+			};
+			data.HasExecuted = true;
+			return data;
+		}
+
 		public void Deserialize(IXunitSerializationInfo info)
 		{
 			this.Name = info.GetValue<string>(nameof(this.Name));
