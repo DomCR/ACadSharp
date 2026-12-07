@@ -3337,7 +3337,10 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 
 				Assert.NotNull(result);
 				Assert.Equal(record.Name, result.Name);
-				Assert.Equal(record.IsUnloaded, result.IsUnloaded);
+				if (doc.Header.Version >= ACadVersion.AC1015)
+				{
+					Assert.Equal(record.IsUnloaded, result.IsUnloaded);
+				}
 				Assert.Equal(this.Document.ModelSpace.Entities.Count, doc.ModelSpace.Entities.Count);
 			};
 		}
