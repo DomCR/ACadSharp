@@ -2311,6 +2311,10 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 
 				Assert.NotNull(result1);
 				Assert.NotNull(result2);
+				if (this.Format == CadFileFormat.DWG && doc.Header.Version >= ACadVersion.AC1021)
+				{
+					Assert.Equal("信", Assert.Single(doc.LineTypes["degrees"].Segments.Where(segment => segment.IsText)).Text);
+				}
 				Assert.Equal(lt1.Segments.Count(), result1.Segments.Count());
 				Assert.Equal(lt2.Segments.Count(), result2.Segments.Count());
 				Assert.NotNull(doc.GetCadObject<TextStyle>(style.Handle));
