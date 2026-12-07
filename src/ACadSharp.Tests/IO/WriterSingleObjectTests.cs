@@ -1223,6 +1223,16 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			};
 		}
 
+		public static SingleCaseGenerator CurrentEntityLineWeight(LineWeightType weight, bool displayLineWeight)
+		{
+			SingleCaseGenerator data = new($"CurrentEntityLineWeight_{weight}_{displayLineWeight}");
+			data.Document.Header.CurrentEntityLineWeight = weight;
+			data.Document.Header.DisplayLineWeight = displayLineWeight;
+			data.AssertRoundtrip = doc => Assert.Equal(weight, doc.Header.CurrentEntityLineWeight);
+			data.HasExecuted = true;
+			return data;
+		}
+
 		public void DefaultLayer()
 		{
 			Layer layer = new Layer("default_layer");

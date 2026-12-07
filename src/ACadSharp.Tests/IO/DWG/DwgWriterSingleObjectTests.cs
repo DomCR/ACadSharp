@@ -1,4 +1,5 @@
 ﻿using ACadSharp.IO;
+using System;
 using System.IO;
 using Xunit;
 using Xunit.Abstractions;
@@ -8,6 +9,41 @@ namespace ACadSharp.Tests.IO.DWG;
 public class DwgWriterSingleObjectTests : WriterSingleObjectTests
 {
 	public DwgWriterSingleObjectTests(ITestOutputHelper output) : base(output) { }
+
+	public static TheoryData<LineWeightType, bool, ACadVersion> CurrentEntityLineWeights()
+	{
+		TheoryData<LineWeightType, bool, ACadVersion> data = new();
+		ACadVersion[] versions =
+		{
+			ACadVersion.AC1015,
+			ACadVersion.AC1018,
+			ACadVersion.AC1021,
+			ACadVersion.AC1024,
+			ACadVersion.AC1027,
+			ACadVersion.AC1032,
+		};
+
+		foreach (LineWeightType weight in Enum.GetValues(typeof(LineWeightType)))
+		{
+			if (weight == LineWeightType.ByDIPs)
+				continue;
+
+			foreach (ACadVersion version in versions)
+			{
+				data.Add(weight, false, version);
+				data.Add(weight, true, version);
+			}
+		}
+
+		return data;
+	}
+
+	[Theory()]
+	[MemberData(nameof(CurrentEntityLineWeights))]
+	public void CurrentEntityLineWeightRoundTrip(LineWeightType weight, bool displayLineWeight, ACadVersion version)
+	{
+		this.writeDwgFile(SingleCaseGenerator.CurrentEntityLineWeight(weight, displayLineWeight), version);
+	}
 
 	[Theory()]
 	[MemberData(nameof(Data))]
