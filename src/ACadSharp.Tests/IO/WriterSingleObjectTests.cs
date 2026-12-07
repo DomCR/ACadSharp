@@ -1238,6 +1238,47 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			};
 		}
 
+		public static SingleCaseGenerator InsertSeqendHandle(bool insideBlock, bool binary)
+		{
+			SingleCaseGenerator data = new($"{nameof(InsertSeqendHandle)}_{insideBlock}");
+			BlockRecord block = new BlockRecord("attributed");
+			data.Document.BlockRecords.Add(block);
+			BlockRecord owner = data.Document.ModelSpace;
+			if (insideBlock)
+			{
+				owner = new BlockRecord("container");
+				data.Document.BlockRecords.Add(owner);
+			}
+
+			Insert insert = new Insert(block);
+			insert.Attributes.Add(new AttributeEntity { Tag = "NAME", Value = "example" });
+			owner.Entities.Add(insert);
+			ulong insertHandle = insert.Handle;
+			ulong seqendHandle = insert.Attributes.Seqend.Handle;
+
+			data.AssertRoundtrip = doc =>
+			{
+				void assertInsert(CadDocument document)
+				{
+					Insert reopened = document.GetCadObject<Insert>(insertHandle);
+					Assert.Equal("example", Assert.Single(reopened.Attributes).Value);
+					Seqend seqend = reopened.Attributes.Seqend;
+					Assert.Equal(seqendHandle, seqend.Handle);
+					Assert.Same(reopened, seqend.Owner);
+					Assert.Same(document, seqend.Document);
+					Assert.Same(seqend, document.GetCadObject<Seqend>(seqendHandle));
+				}
+
+				assertInsert(doc);
+				using MemoryStream output = new MemoryStream();
+				DxfWriter.Write(output, doc, binary);
+				using MemoryStream input = new MemoryStream(output.ToArray());
+				assertInsert(DxfReader.Read(input));
+			};
+			data.HasExecuted = true;
+			return data;
+		}
+
 		public void Deserialize(IXunitSerializationInfo info)
 		{
 			this.Name = info.GetValue<string>(nameof(this.Name));

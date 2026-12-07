@@ -1,6 +1,5 @@
 ﻿using ACadSharp.Entities;
 using ACadSharp.IO;
-using ACadSharp.Tables;
 using CSMath;
 using System.IO;
 using System.Linq;
@@ -109,59 +108,59 @@ public class DxfWriterSingleObjectTests : WriterSingleObjectTests
 	}
 
 	[Theory]
-	[InlineData(false)]
-	[InlineData(true)]
-	public void ReadDxfPreservesInsertSeqendHandle(bool insideBlock)
+	[InlineData(ACadVersion.AC1012, false, false)]
+	[InlineData(ACadVersion.AC1012, false, true)]
+	[InlineData(ACadVersion.AC1012, true, false)]
+	[InlineData(ACadVersion.AC1012, true, true)]
+	[InlineData(ACadVersion.AC1014, false, false)]
+	[InlineData(ACadVersion.AC1014, false, true)]
+	[InlineData(ACadVersion.AC1014, true, false)]
+	[InlineData(ACadVersion.AC1014, true, true)]
+	[InlineData(ACadVersion.AC1015, false, false)]
+	[InlineData(ACadVersion.AC1015, false, true)]
+	[InlineData(ACadVersion.AC1015, true, false)]
+	[InlineData(ACadVersion.AC1015, true, true)]
+	[InlineData(ACadVersion.AC1018, false, false)]
+	[InlineData(ACadVersion.AC1018, false, true)]
+	[InlineData(ACadVersion.AC1018, true, false)]
+	[InlineData(ACadVersion.AC1018, true, true)]
+	[InlineData(ACadVersion.AC1021, false, false)]
+	[InlineData(ACadVersion.AC1021, false, true)]
+	[InlineData(ACadVersion.AC1021, true, false)]
+	[InlineData(ACadVersion.AC1021, true, true)]
+	[InlineData(ACadVersion.AC1024, false, false)]
+	[InlineData(ACadVersion.AC1024, false, true)]
+	[InlineData(ACadVersion.AC1024, true, false)]
+	[InlineData(ACadVersion.AC1024, true, true)]
+	[InlineData(ACadVersion.AC1027, false, false)]
+	[InlineData(ACadVersion.AC1027, false, true)]
+	[InlineData(ACadVersion.AC1027, true, false)]
+	[InlineData(ACadVersion.AC1027, true, true)]
+	[InlineData(ACadVersion.AC1032, false, false)]
+	[InlineData(ACadVersion.AC1032, false, true)]
+	[InlineData(ACadVersion.AC1032, true, false)]
+	[InlineData(ACadVersion.AC1032, true, true)]
+	public void ReadDxfPreservesInsertSeqendHandle(ACadVersion version, bool insideBlock, bool binary)
 	{
-		CadDocument document = new CadDocument(ACadVersion.AC1032);
-		BlockRecord block = new BlockRecord("attributed");
-		document.BlockRecords.Add(block);
-		BlockRecord owner = document.ModelSpace;
-		if (insideBlock)
-		{
-			owner = new BlockRecord("container");
-			document.BlockRecords.Add(owner);
-		}
-
-		Insert insert = new Insert(block);
-		insert.Attributes.Add(new AttributeEntity { Tag = "NAME", Value = "example" });
-		owner.Entities.Add(insert);
-		ulong insertHandle = insert.Handle;
-		ulong seqendHandle = insert.Attributes.Seqend.Handle;
-
-		for (int pass = 0; pass < 2; pass++)
-		{
-			using MemoryStream output = new MemoryStream();
-			DxfWriter.Write(output, document);
-			using MemoryStream input = new MemoryStream(output.ToArray());
-			document = DxfReader.Read(input);
-
-			Insert reopened = document.GetCadObject<Insert>(insertHandle);
-			Assert.Equal("example", Assert.Single(reopened.Attributes).Value);
-			Seqend seqend = reopened.Attributes.Seqend;
-			Assert.Equal(seqendHandle, seqend.Handle);
-			Assert.Same(reopened, seqend.Owner);
-			Assert.Same(document, seqend.Document);
-			Assert.Same(seqend, document.GetCadObject<Seqend>(seqendHandle));
-		}
+		this.writeDxfFile(SingleCaseGenerator.InsertSeqendHandle(insideBlock, binary), version, binary);
 	}
 
-	protected virtual void writeDxfFile(SingleCaseGenerator data, ACadVersion version)
+	protected virtual void writeDxfFile(SingleCaseGenerator data, ACadVersion version, bool binary = false)
 	{
 		Assert.True(data.HasExecuted, $"The writer has failed during it's execution.");
 
-		string path = this.getPath(data.Name, "dxf", version);
+		string path = this.getPath(data.Name, binary ? "binary.dxf" : "dxf", version);
 		data.Document.Header.Version = version;
 
 		if (TestVariables.SaveOutputInStream)
 		{
 			MemoryStream ms = new MemoryStream();
-			DxfWriter.Write(ms, data.Document, false, notification: this.onNotification);
+			DxfWriter.Write(ms, data.Document, binary, notification: this.onNotification);
 			data.Stream = new MemoryStream(ms.ToArray());
 		}
 		else
 		{
-			DxfWriter.Write(path, data.Document, false, notification: this.onNotification);
+			DxfWriter.Write(path, data.Document, binary, notification: this.onNotification);
 		}
 
 		if (TestVariables.SelfCheckOutput)
