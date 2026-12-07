@@ -1391,9 +1391,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			DimensionLinear dim = new DimensionLinear
 			{
 				SecondPoint = new XYZ(10, 10, 0),
-				Offset = 0.5,
-				//DefinitionPoint = new XYZ(10, 1, 0),
-				//TextMiddlePoint = new XYZ(5, 1, 0)
+				DefinitionPoint = new XYZ(0, 5, 0)
 			};
 
 			DimensionLinear dim1 = new DimensionLinear
@@ -1419,6 +1417,8 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				EntityComparator.IsEqual(dim, result);
 				EntityComparator.IsEqual(dim1, result1);
 				Assert.Equal(dim.SecondPoint, result.SecondPoint);
+				Assert.Contains(result.Block.Entities.OfType<Line>(),
+					line => line.StartPoint == new XYZ(0, 5, 0) && line.EndPoint == new XYZ(10, 5, 0));
 			};
 		}
 
