@@ -1225,11 +1225,11 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		}
 
 		/// <summary>
-		/// 验证保存并重新读取图纸后，图纸头部保留非默认的当前实体线宽。
+		/// Verifies that the drawing header retains a non-default current entity lineweight after saving and reopening.
 		/// </summary>
 		public void CurrentEntityLineWeight()
 		{
-			// W100 的枚举值与 DWG 线宽索引不同，可捕获直接写入枚举值的回归。
+			// W100's enum value differs from its DWG lineweight index, so it catches accidental writes of the raw enum value.
 			this.Document.Header.CurrentEntityLineWeight = LineWeightType.W100;
 			this.AssertRoundtrip = doc => Assert.Equal(LineWeightType.W100, doc.Header.CurrentEntityLineWeight);
 		}
