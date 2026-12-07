@@ -9,6 +9,13 @@ public class DwgWriterSingleObjectTests : WriterSingleObjectTests
 {
 	public DwgWriterSingleObjectTests(ITestOutputHelper output) : base(output) { }
 
+	[Theory(Skip = "AC1014 not fully implemented.")]
+	[MemberData(nameof(Data))]
+	public void WriteCasesAC1014(SingleCaseGenerator data)
+	{
+		this.writeDwgFile(data, ACadVersion.AC1014);
+	}
+
 	[Theory()]
 	[MemberData(nameof(Data))]
 	public void WriteCasesAC1015(SingleCaseGenerator data)
