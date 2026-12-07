@@ -1238,6 +1238,28 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			};
 		}
 
+		public static SingleCaseGenerator ViewportPreservesOrthographicUcs()
+		{
+			SingleCaseGenerator data = new(nameof(ViewportPreservesOrthographicUcs));
+			Viewport viewport = new Viewport
+			{
+				Center = new XYZ(100, 100, 0),
+				Width = 50,
+				Height = 50,
+				UcsOrthographicType = OrthographicType.Right
+			};
+			data.Document.PaperSpace.Layout.AddViewport(viewport);
+
+			data.AssertRoundtrip = doc =>
+			{
+				Viewport written = doc.GetCadObject<Viewport>(viewport.Handle);
+				Assert.NotNull(written);
+				Assert.Equal(OrthographicType.Right, written.UcsOrthographicType);
+			};
+			data.HasExecuted = true;
+			return data;
+		}
+
 		public void Deserialize(IXunitSerializationInfo info)
 		{
 			this.Name = info.GetValue<string>(nameof(this.Name));
