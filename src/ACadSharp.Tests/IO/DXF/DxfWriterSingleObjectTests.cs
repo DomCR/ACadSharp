@@ -1,6 +1,5 @@
 ﻿using ACadSharp.Entities;
 using ACadSharp.IO;
-using ACadSharp.Objects;
 using CSMath;
 using System.IO;
 using System.Linq;
@@ -109,60 +108,51 @@ public class DxfWriterSingleObjectTests : WriterSingleObjectTests
 	}
 
 	[Theory]
-	[InlineData(false)]
-	[InlineData(true)]
-	public void RoundTripPreservesPaperImageOrigins(bool binary)
+	[InlineData(ACadVersion.AC1015, false, CadFileFormat.DXF)]
+	[InlineData(ACadVersion.AC1015, false, CadFileFormat.DWG)]
+	[InlineData(ACadVersion.AC1015, true, CadFileFormat.DXF)]
+	[InlineData(ACadVersion.AC1015, true, CadFileFormat.DWG)]
+	[InlineData(ACadVersion.AC1018, false, CadFileFormat.DXF)]
+	[InlineData(ACadVersion.AC1018, false, CadFileFormat.DWG)]
+	[InlineData(ACadVersion.AC1018, true, CadFileFormat.DXF)]
+	[InlineData(ACadVersion.AC1018, true, CadFileFormat.DWG)]
+	[InlineData(ACadVersion.AC1021, false, CadFileFormat.DXF)]
+	[InlineData(ACadVersion.AC1021, false, CadFileFormat.DWG)]
+	[InlineData(ACadVersion.AC1021, true, CadFileFormat.DXF)]
+	[InlineData(ACadVersion.AC1021, true, CadFileFormat.DWG)]
+	[InlineData(ACadVersion.AC1024, false, CadFileFormat.DXF)]
+	[InlineData(ACadVersion.AC1024, false, CadFileFormat.DWG)]
+	[InlineData(ACadVersion.AC1024, true, CadFileFormat.DXF)]
+	[InlineData(ACadVersion.AC1024, true, CadFileFormat.DWG)]
+	[InlineData(ACadVersion.AC1027, false, CadFileFormat.DXF)]
+	[InlineData(ACadVersion.AC1027, false, CadFileFormat.DWG)]
+	[InlineData(ACadVersion.AC1027, true, CadFileFormat.DXF)]
+	[InlineData(ACadVersion.AC1027, true, CadFileFormat.DWG)]
+	[InlineData(ACadVersion.AC1032, false, CadFileFormat.DXF)]
+	[InlineData(ACadVersion.AC1032, false, CadFileFormat.DWG)]
+	[InlineData(ACadVersion.AC1032, true, CadFileFormat.DXF)]
+	[InlineData(ACadVersion.AC1032, true, CadFileFormat.DWG)]
+	public void RoundTripPreservesPaperImageOrigins(ACadVersion version, bool binary, CadFileFormat outputFormat)
 	{
-		CadDocument document = new CadDocument(ACadVersion.AC1032);
-		PlotSettings pageSetup = new PlotSettings("OriginProbe") { PaperImageOrigin = new XY(6.5, 11.75) };
-		document.RootDictionary.GetEntry<CadDictionary>(CadDictionary.AcadPlotSettings).Add(pageSetup);
-		Layout layout = document.PaperSpace.Layout;
-		layout.PaperImageOrigin = new XY(3.5, 9.25);
-
-		using MemoryStream source = new MemoryStream();
-		DxfWriter.Write(source, document, binary);
-		using MemoryStream dxfInput = new MemoryStream(source.ToArray());
-		CadDocument imported = DxfReader.Read(dxfInput);
-
-		using MemoryStream dxfOutput = new MemoryStream();
-		DxfWriter.Write(dxfOutput, imported, binary);
-		using MemoryStream reopenedDxf = new MemoryStream(dxfOutput.ToArray());
-		assertPaperImageOrigins(DxfReader.Read(reopenedDxf), pageSetup.Handle, layout.Handle);
-
-		using MemoryStream dwgOutput = new MemoryStream();
-		DwgWriter.Write(dwgOutput, imported);
-		using MemoryStream reopenedDwg = new MemoryStream(dwgOutput.ToArray());
-		assertPaperImageOrigins(DwgReader.Read(reopenedDwg), pageSetup.Handle, layout.Handle);
+		this.writeDxfFile(SingleCaseGenerator.PaperImageOrigins(binary, outputFormat), version, binary);
 	}
 
-	private static void assertPaperImageOrigins(CadDocument document, ulong settingsHandle, ulong layoutHandle)
-	{
-		PlotSettings settings = document.GetCadObject<PlotSettings>(settingsHandle);
-		Layout layout = document.GetCadObject<Layout>(layoutHandle);
-		Assert.Equal(new XY(6.5, 11.75), settings.PaperImageOrigin);
-		Assert.Equal(6.5, settings.PaperImageOriginX);
-		Assert.Equal(11.75, settings.PaperImageOriginY);
-		Assert.Equal(new XY(3.5, 9.25), layout.PaperImageOrigin);
-		Assert.Equal(3.5, layout.PaperImageOriginX);
-		Assert.Equal(9.25, layout.PaperImageOriginY);
-	}
-
-	protected virtual void writeDxfFile(SingleCaseGenerator data, ACadVersion version)
+	protected virtual void writeDxfFile(SingleCaseGenerator data, ACadVersion version, bool binary = false)
 	{
 		Assert.True(data.HasExecuted, $"The writer has failed during it's execution.");
 
-		string path = this.getPath(data.Name, "dxf", version);
+		string path = this.getPath(data.Name, binary ? "binary.dxf" : "dxf", version);
 		data.Document.Header.Version = version;
 
 		if (TestVariables.SaveOutputInStream)
 		{
 			MemoryStream ms = new MemoryStream();
-			DxfWriter.Write(ms, data.Document, false, notification: this.onNotification);
+			DxfWriter.Write(ms, data.Document, binary, notification: this.onNotification);
 			data.Stream = new MemoryStream(ms.ToArray());
 		}
 		else
 		{
-			DxfWriter.Write(path, data.Document, false, notification: this.onNotification);
+			DxfWriter.Write(path, data.Document, binary, notification: this.onNotification);
 		}
 
 		if (TestVariables.SelfCheckOutput)
