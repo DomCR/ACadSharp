@@ -1341,6 +1341,13 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				TextMiddlePoint = new XYZ(8, 8, 0),
 				StartAngle = 0.0,
 				EndAngle = Math.PI / 2.0,
+				Style = new DimensionStyle("arc-length")
+				{
+					LinearScaleFactor = 2,
+					LinearUnitFormat = ACadSharp.Types.Units.LinearUnitFormat.Decimal,
+					DecimalPlaces = 2,
+					DecimalSeparator = '.'
+				},
 			};
 
 			this.Document.Entities.Add(dim);
@@ -1352,6 +1359,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				Assert.NotNull(result);
 				EntityComparator.IsEqual(dim, result);
 				Assert.Equal(dim.Center, result.Center);
+				Assert.Equal("31.42", result.GetMeasurementText());
 			};
 		}
 
