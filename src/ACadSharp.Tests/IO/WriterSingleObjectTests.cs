@@ -1224,12 +1224,8 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			};
 		}
 
-		/// <summary>
-		/// Verifies that the drawing header retains a non-default current entity lineweight after saving and reopening.
-		/// </summary>
 		public void CurrentEntityLineWeight()
 		{
-			// W100's enum value differs from its DWG lineweight index, so it catches accidental writes of the raw enum value.
 			this.Document.Header.CurrentEntityLineWeight = LineWeightType.W100;
 			this.AssertRoundtrip = doc => Assert.Equal(LineWeightType.W100, doc.Header.CurrentEntityLineWeight);
 		}
