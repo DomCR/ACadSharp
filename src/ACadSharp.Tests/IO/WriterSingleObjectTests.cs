@@ -1238,6 +1238,29 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			};
 		}
 
+		public static SingleCaseGenerator ClonedTextStyleFontData()
+		{
+			SingleCaseGenerator data = new(nameof(ClonedTextStyleFontData));
+			string path = Path.Combine(TestVariables.SamplesFolder, "sample_AC1032_ascii.dxf");
+			CadDocument source = DxfReader.Read(path);
+			TextStyle original = source.TextStyles["custom_text_style"];
+			TextStyle clone = (TextStyle)original.Clone();
+			clone.Name = "cloned_style";
+			data.Document.TextStyles.Add(clone);
+
+			data.AssertRoundtrip = doc =>
+			{
+				TextStyle reopened = doc.TextStyles[clone.Name];
+
+				Assert.Equal(original.Filename, reopened.Filename);
+				Assert.True(reopened.ExtendedData.TryGet(AppId.DefaultName, out ExtendedData fontData));
+				Assert.Equal("Consolas", Assert.IsType<ExtendedDataString>(fontData.Records[0]).Value);
+				Assert.Equal(49, Assert.IsType<ExtendedDataInteger32>(fontData.Records[1]).Value);
+			};
+			data.HasExecuted = true;
+			return data;
+		}
+
 		public void Deserialize(IXunitSerializationInfo info)
 		{
 			this.Name = info.GetValue<string>(nameof(this.Name));

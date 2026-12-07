@@ -1,35 +1,12 @@
 using ACadSharp.Entities;
-using ACadSharp.IO;
 using ACadSharp.Tables;
 using ACadSharp.XData;
-using System.IO;
 using Xunit;
 
 namespace ACadSharp.Tests.Tables;
 
 public class TextStyleTests
 {
-	[Fact]
-	public void ClonePreservesFontDataFromDxf()
-	{
-		string path = Path.Combine(TestVariables.SamplesFolder, "sample_AC1032_ascii.dxf");
-		CadDocument source = DxfReader.Read(path);
-		TextStyle original = source.TextStyles["custom_text_style"];
-		TextStyle clone = (TextStyle)original.Clone();
-		clone.Name = "cloned_style";
-		source.TextStyles.Add(clone);
-
-		using MemoryStream output = new MemoryStream();
-		DxfWriter.Write(output, source);
-		using MemoryStream input = new MemoryStream(output.ToArray());
-		TextStyle reopened = DxfReader.Read(input).TextStyles[clone.Name];
-
-		Assert.Equal(original.Filename, reopened.Filename);
-		Assert.True(reopened.ExtendedData.TryGet(AppId.DefaultName, out ExtendedData data));
-		Assert.Equal("Consolas", Assert.IsType<ExtendedDataString>(data.Records[0]).Value);
-		Assert.Equal(49, Assert.IsType<ExtendedDataInteger32>(data.Records[1]).Value);
-	}
-
 	[Fact]
 	public void CloneKeepsFontRecordsIndependent()
 	{
