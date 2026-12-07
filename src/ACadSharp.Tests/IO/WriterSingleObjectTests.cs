@@ -1238,6 +1238,34 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			};
 		}
 
+		public static SingleCaseGenerator Polyline2DPreservesThicknessAndDefaultWidths()
+		{
+			SingleCaseGenerator data = new(nameof(Polyline2DPreservesThicknessAndDefaultWidths));
+			Polyline2D polyline = new Polyline2D(new[]
+			{
+				new Vertex2D { Location = XYZ.Zero, StartWidth = 2, EndWidth = 3 },
+				new Vertex2D { Location = new XYZ(10, 0, 0) }
+			}, false)
+			{
+				Thickness = -1.5,
+				StartWidth = 4,
+				EndWidth = 5
+			};
+			data.Document.Entities.Add(polyline);
+
+			data.AssertRoundtrip = doc =>
+			{
+				Polyline2D written = Assert.Single(doc.Entities.OfType<Polyline2D>());
+				Assert.Equal(-1.5, written.Thickness);
+				Assert.Equal(4, written.StartWidth);
+				Assert.Equal(5, written.EndWidth);
+				Assert.Equal(2, written.Vertices.First().StartWidth);
+				Assert.Equal(3, written.Vertices.First().EndWidth);
+			};
+			data.HasExecuted = true;
+			return data;
+		}
+
 		public void Deserialize(IXunitSerializationInfo info)
 		{
 			this.Name = info.GetValue<string>(nameof(this.Name));
