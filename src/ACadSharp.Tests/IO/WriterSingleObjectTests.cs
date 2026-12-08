@@ -1627,6 +1627,12 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 
 			this.AssertRoundtrip = (doc) =>
 			{
+				if(doc.Header.Version < ACadVersion.AC1015)
+				{
+					//Not supported in R2000 and earlier, will be converted to default lineweight
+					return;
+				}
+
 				Assert.True(doc.Header.DisplayLineWeight);
 			};
 		}
