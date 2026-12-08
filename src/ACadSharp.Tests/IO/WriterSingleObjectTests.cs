@@ -1227,7 +1227,16 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		public void CurrentEntityLineWeight()
 		{
 			this.Document.Header.CurrentEntityLineWeight = LineWeightType.W100;
-			this.AssertRoundtrip = doc => Assert.Equal(LineWeightType.W100, doc.Header.CurrentEntityLineWeight);
+			this.AssertRoundtrip = doc =>
+			{
+				if(this.Document.Header.Version < ACadVersion.AC1015)
+				{
+					//Not supported in R2000 and earlier, will be converted to default lineweight
+					return; 
+				}
+
+				Assert.Equal(LineWeightType.W100, doc.Header.CurrentEntityLineWeight);
+			};
 		}
 
 		public void DefaultLayer()
@@ -1242,16 +1251,6 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 
 				Assert.NotNull(result);
 				Assert.Equal(layer.Name, result.Name);
-			};
-		}
-
-		public void DisplayLineWeight()
-		{
-			this.Document.Header.DisplayLineWeight = true;
-
-			this.AssertRoundtrip = (doc) =>
-			{
-				Assert.True(doc.Header.DisplayLineWeight);
 			};
 		}
 
@@ -1619,6 +1618,16 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				EntityComparator.IsEqual(dim, result);
 				Assert.NotNull(doc.GetCadObject<LineType>(linetype.Handle));
 				Assert.NotNull(doc.GetCadObject<DimensionStyle>(style.Handle));
+			};
+		}
+
+		public void DisplayLineWeight()
+		{
+			this.Document.Header.DisplayLineWeight = true;
+
+			this.AssertRoundtrip = (doc) =>
+			{
+				Assert.True(doc.Header.DisplayLineWeight);
 			};
 		}
 
