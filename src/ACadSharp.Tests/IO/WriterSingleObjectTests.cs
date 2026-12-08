@@ -679,7 +679,11 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 
 			lwPline.IsClosed = true;
 
+			lwPline.Vertices[0].Id = 17;
+			lwPline.Vertices[2].Id = 214;
 			lwPline.Vertices[2].Bulge = -0.5;
+			lwPline.Vertices[1].StartWidth = 2;
+			lwPline.Vertices[1].EndWidth = 3;
 			this.Document.Entities.Add(lwPline);
 
 			this.AssertRoundtrip = (doc) =>
@@ -690,6 +694,10 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				EntityComparator.IsEqual(lwPline, result);
 				Assert.Equal(lwPline.IsClosed, result.IsClosed);
 				Assert.Equal(lwPline.Vertices.Count, result.Vertices.Count);
+				Assert.Equal(doc.Header.Version >= ACadVersion.AC1024 ? lwPline.Vertices.Select(v => v.Id) : lwPline.Vertices.Select(v => 0), result.Vertices.Select(v => v.Id));
+				Assert.Equal(lwPline.Vertices[2].Bulge, result.Vertices[2].Bulge);
+				Assert.Equal(lwPline.Vertices[1].StartWidth, result.Vertices[1].StartWidth);
+				Assert.Equal(lwPline.Vertices[1].EndWidth, result.Vertices[1].EndWidth);
 			};
 		}
 
@@ -707,6 +715,8 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			var pline = new Polyline2D();
 			pline.Vertices.AddRange(vector2d);
 			pline.IsClosed = true;
+			pline.Vertices.ElementAt(0).Id = 17;
+			pline.Vertices.ElementAt(1).Id = 214;
 			pline.Vertices.ElementAt(3).Bulge = 1;
 
 			this.Document.Entities.Add(pline);
@@ -719,6 +729,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				EntityComparator.IsEqual(pline, result);
 				Assert.Equal(pline.IsClosed, result.IsClosed);
 				Assert.Equal(pline.Vertices.Count(), result.Vertices.Count());
+				Assert.Equal(doc.Header.Version >= ACadVersion.AC1024 ? pline.Vertices.Select(v => v.Id) : pline.Vertices.Select(v => 0), result.Vertices.Select(v => v.Id));
 			};
 		}
 

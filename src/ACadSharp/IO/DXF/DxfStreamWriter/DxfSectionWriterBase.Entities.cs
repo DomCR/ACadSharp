@@ -1011,9 +1011,14 @@ internal abstract partial class DxfSectionWriterBase
 		this._writer.Write(38, polyline.Elevation);
 		this._writer.Write(39, polyline.Thickness);
 
+		bool writeIds = this.Version >= ACadVersion.AC1024 && polyline.Vertices.Any(vertex => vertex.Id != 0);
 		foreach (LwPolyline.Vertex v in polyline.Vertices)
 		{
 			this._writer.Write(10, v.Location);
+			if (writeIds)
+			{
+				this._writer.Write(91, v.Id);
+			}
 			this._writer.Write(40, v.StartWidth);
 			this._writer.Write(41, v.EndWidth);
 			this._writer.Write(42, v.Bulge);
@@ -1912,6 +1917,11 @@ internal abstract partial class DxfSectionWriterBase
 		this._writer.Write(70, v.Flags, map);
 
 		this._writer.Write(50, v.CurveTangent, map);
+
+		if (v is Vertex2D && this.Version >= ACadVersion.AC1024)
+		{
+			this._writer.WriteIfNotDefault(91, v.Id, 0);
+		}
 
 		if (v is VertexFaceRecord faceRecord)
 		{
