@@ -6681,6 +6681,12 @@ references:
   commentId: F:ACadSharp.DxfSubclassMarker.BlockRepresentationData
   fullName: ACadSharp.DxfSubclassMarker.BlockRepresentationData
   nameWithType: DxfSubclassMarker.BlockRepresentationData
+- uid: ACadSharp.DxfSubclassMarker.BlockRotateAction
+  name: BlockRotateAction
+  href: api/ACadSharp.DxfSubclassMarker.html#ACadSharp_DxfSubclassMarker_BlockRotateAction
+  commentId: F:ACadSharp.DxfSubclassMarker.BlockRotateAction
+  fullName: ACadSharp.DxfSubclassMarker.BlockRotateAction
+  nameWithType: DxfSubclassMarker.BlockRotateAction
 - uid: ACadSharp.DxfSubclassMarker.BlockRotationAction
   name: BlockRotationAction
   href: api/ACadSharp.DxfSubclassMarker.html#ACadSharp_DxfSubclassMarker_BlockRotationAction
