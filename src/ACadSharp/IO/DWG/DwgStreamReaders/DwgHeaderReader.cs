@@ -910,7 +910,7 @@ namespace ACadSharp.IO.DWG
 				//JOINSTYLE Flags & 0x0180
 				_header.JoinStyle = (short)(flags & 0x180);
 				//LWDISPLAY!(Flags & 0x0200)
-				_header.DisplayLineWeight = (flags & 0x200) == 1;
+				_header.DisplayLineWeight = (flags & 0x200) == 0;
 				//XEDIT!(Flags & 0x0400)
 				_header.XEdit = (short)(flags & 0x400) == 1;
 				//EXTNAMES Flags & 0x0800
