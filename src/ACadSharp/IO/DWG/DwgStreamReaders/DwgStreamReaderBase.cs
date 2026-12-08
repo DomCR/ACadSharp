@@ -1010,39 +1010,39 @@ internal abstract class DwgStreamReaderBase : StreamIO, IDwgStreamReader
 
 	private ulong readHandle(int length)
 	{
-		byte[] raw = new byte[length];
-		byte[] arr = new byte[8];
+		if (length > 8)
+			throw new DwgException($"[HandleReference] invalid handle length: {length}");
 
-		if (this.Stream.Read(raw, 0, length) < length)
-			throw new EndOfStreamException();
+		Stream stream = this.Stream;
+		int bitShift = this.BitShift;
+		int shift = 8 - bitShift;
+		byte last = this._lastByte;
+		ulong result = 0;
 
-		if (this.BitShift == 0)
+		//The first byte read is the most significant one
+		for (int i = 0; i < length; ++i)
 		{
-			//Set the array backwards
-			for (int i = 0; i < length; ++i)
-				arr[length - 1 - i] = raw[i];
-		}
-		else
-		{
-			int shift = 8 - this.BitShift;
-			for (int i = 0; i < length; ++i)
+			int read = stream.ReadByte();
+			if (read < 0)
 			{
-				//Get the last byte value
-				byte lastByteValue = (byte)((uint)this._lastByte << this.BitShift);
-				//Save the last byte
-				this._lastByte = raw[i];
-				//Add the value of the next byte to the current
-				byte value = (byte)(lastByteValue | (uint)(byte)((uint)this._lastByte >> shift));
-				//Save the value into the array
-				arr[length - 1 - i] = value;
+				this._lastByte = last;
+				throw new EndOfStreamException();
+			}
+
+			if (bitShift == 0)
+			{
+				result = (result << 8) | (byte)read;
+			}
+			else
+			{
+				result = (result << 8) | (byte)((last << bitShift) | (read >> shift));
+				last = (byte)read;
 			}
 		}
 
-		//Set the left bytes to 0
-		for (int index = length; index < 8; ++index)
-			arr[index] = 0;
+		this._lastByte = last;
 
-		return LittleEndianConverter.Instance.ToUInt64(arr);
+		return result;
 	}
 
 	#endregion Handle reference

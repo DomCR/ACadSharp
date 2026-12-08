@@ -39,7 +39,7 @@ namespace ACadSharp.Entities
 				var v1 = this.FirstPoint - this.AngleVertex;
 				var v2 = this.SecondPoint - this.AngleVertex;
 
-				if (v1.Equals(v2))
+				if (v1.IsZero() || v2.IsZero() || v1.Equals(v2))
 				{
 					return 0.0;
 				}

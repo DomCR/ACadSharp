@@ -1,7 +1,10 @@
 ﻿using ACadSharp.Entities;
+using ACadSharp.IO;
 using ACadSharp.Tests.Common;
 using CSMath;
 using CSMath.Extensions;
+using System.IO;
+using System.Linq;
 using Xunit;
 
 namespace ACadSharp.Tests.Entities;
@@ -78,8 +81,42 @@ public class DimensionAngular2LineTests : CommonDimensionTests<DimensionAngular2
 		Assert.Equal(MathHelper.HalfPI * 1.5f, dim.Measurement);
 	}
 
+	[Fact]
+	public void MeasurementTest_ZeroLengthVector()
+	{
+		var dim = new DimensionAngular2Line();
+
+		Assert.Equal(0.0, dim.Measurement);
+
+		dim = this.createDim();
+		dim.SecondPoint = dim.FirstPoint;
+
+		Assert.Equal(0.0, dim.Measurement);
+
+		dim = this.createDim();
+		dim.DefinitionPoint = dim.AngleVertex;
+
+		Assert.Equal(0.0, dim.Measurement);
+	}
+
 	public override void UpdateBlockTests()
 	{
+	}
+
+	[Fact]
+	public void WriteDwgZeroLengthVectorTest()
+	{
+		CadDocument doc = new CadDocument();
+		doc.Entities.Add(new DimensionAngular2Line());
+
+		MemoryStream ms = new MemoryStream();
+		DwgWriter.Write(ms, doc);
+		using MemoryStream readStream = new MemoryStream(ms.ToArray());
+		CadDocument rt = DwgReader.Read(readStream);
+
+		DimensionAngular2Line result = rt.Entities.OfType<DimensionAngular2Line>().Single();
+
+		Assert.Equal(0.0, result.Measurement);
 	}
 
 	protected override DimensionAngular2Line createDim()

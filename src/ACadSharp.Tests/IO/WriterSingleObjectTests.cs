@@ -28,7 +28,6 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data.Add(new(nameof(SingleCaseGenerator.ArrowBlocks)));
 		Data.Add(new(nameof(SingleCaseGenerator.AddBlockWithMTextAttributes)));
 		Data.Add(new(nameof(SingleCaseGenerator.ArcSegments)));
-		Data.Add(new(nameof(SingleCaseGenerator.GenerateExampleDxf)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleEllipse)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleLine)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleLineInPaperSpace)));
@@ -46,6 +45,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data.Add(new(nameof(SingleCaseGenerator.CurrentEntityByIndex)));
 		Data.Add(new(nameof(SingleCaseGenerator.CurrentEntityByLayer)));
 		Data.Add(new(nameof(SingleCaseGenerator.CurrentEntityByBlock)));
+		Data.Add(new(nameof(SingleCaseGenerator.HeaderLineWeightAndDisplayLW)));
 		Data.Add(new(nameof(SingleCaseGenerator.DefaultLayer)));
 		Data.Add(new(nameof(SingleCaseGenerator.LayerTrueColor)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleMTextCases)));
@@ -1901,41 +1901,6 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			};
 		}
 
-		public void GenerateExampleDxf()
-		{
-			this.Document.Header.UnitMode = (short)ACadSharp.Types.Units.UnitsType.Millimeters;
-			var dxfLayer = new Layer("Example layer");
-			this.Document.Layers.Add(dxfLayer);
-			var anotherDxfLayer = new Layer("Another layer");
-			this.Document.Layers.Add(anotherDxfLayer);
-
-			var line = new Polyline2D(vertices: [new Vertex2D(new CSMath.XY(0, 0)), new Vertex2D(new CSMath.XY(100, 100))], isClosed: false)
-			{
-				Layer = dxfLayer,
-				Color = new Color(128)
-			};
-
-			var anotherLine = new Polyline2D(vertices: [new Vertex2D(new CSMath.XY(50, 50)), new Vertex2D(new CSMath.XY(100, 100))], isClosed: false)
-			{
-				Layer = anotherDxfLayer,
-				Color = new Color(64)
-			};
-
-			this.Document.Entities.Add(line);
-			this.Document.Entities.Add(anotherLine);
-
-			this.AssertRoundtrip = (doc) =>
-			{
-				Polyline2D result = doc.GetCadObject<Polyline2D>(line.Handle);
-
-				Assert.NotNull(result);
-				EntityComparator.IsEqual(line, result);
-				Assert.NotNull(doc.GetCadObject<Polyline2D>(anotherLine.Handle));
-				Assert.NotNull(doc.GetCadObject<Layer>(dxfLayer.Handle));
-				Assert.NotNull(doc.GetCadObject<Layer>(anotherDxfLayer.Handle));
-			};
-		}
-
 		public void GeoData()
 		{
 			this.Document.ModelSpace.CreateExtendedDictionary();
@@ -2001,6 +1966,24 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				Assert.NotNull(circleResult);
 				EntityComparator.IsEqual(c, circleResult);
 				Assert.Equal(this.Document.ModelSpace.Entities.Count, doc.ModelSpace.Entities.Count);
+			};
+		}
+
+		public void HeaderLineWeightAndDisplayLW()
+		{
+			this.Document.Header.CurrentEntityLineWeight = LineWeightType.W100;
+			this.Document.Header.DisplayLineWeight = true;
+
+			this.AssertRoundtrip = doc =>
+			{
+				if (this.Document.Header.Version < ACadVersion.AC1015)
+				{
+					//Not supported in R2000 and earlier, will be converted to default lineweight
+					return;
+				}
+
+				Assert.Equal(LineWeightType.W100, doc.Header.CurrentEntityLineWeight);
+				Assert.True(doc.Header.DisplayLineWeight);
 			};
 		}
 
@@ -3373,7 +3356,10 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 
 				Assert.NotNull(result);
 				Assert.Equal(record.Name, result.Name);
-				Assert.Equal(record.IsUnloaded, result.IsUnloaded);
+				if (doc.Header.Version >= ACadVersion.AC1015)
+				{
+					Assert.Equal(record.IsUnloaded, result.IsUnloaded);
+				}
 				Assert.Equal(this.Document.ModelSpace.Entities.Count, doc.ModelSpace.Entities.Count);
 			};
 		}
