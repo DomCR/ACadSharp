@@ -45,9 +45,8 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data.Add(new(nameof(SingleCaseGenerator.CurrentEntityByIndex)));
 		Data.Add(new(nameof(SingleCaseGenerator.CurrentEntityByLayer)));
 		Data.Add(new(nameof(SingleCaseGenerator.CurrentEntityByBlock)));
-		Data.Add(new(nameof(SingleCaseGenerator.CurrentEntityLineWeight)));
+		Data.Add(new(nameof(SingleCaseGenerator.HeaderLineWeightAndDisplayLW)));
 		Data.Add(new(nameof(SingleCaseGenerator.DefaultLayer)));
-		Data.Add(new(nameof(SingleCaseGenerator.DisplayLineWeight)));
 		Data.Add(new(nameof(SingleCaseGenerator.LayerTrueColor)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleMTextCases)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleLongMText)));
@@ -1224,21 +1223,6 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			};
 		}
 
-		public void CurrentEntityLineWeight()
-		{
-			this.Document.Header.CurrentEntityLineWeight = LineWeightType.W100;
-			this.AssertRoundtrip = doc =>
-			{
-				if(this.Document.Header.Version < ACadVersion.AC1015)
-				{
-					//Not supported in R2000 and earlier, will be converted to default lineweight
-					return; 
-				}
-
-				Assert.Equal(LineWeightType.W100, doc.Header.CurrentEntityLineWeight);
-			};
-		}
-
 		public void DefaultLayer()
 		{
 			Layer layer = new Layer("default_layer");
@@ -1621,22 +1605,6 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			};
 		}
 
-		public void DisplayLineWeight()
-		{
-			this.Document.Header.DisplayLineWeight = true;
-
-			this.AssertRoundtrip = (doc) =>
-			{
-				if(doc.Header.Version < ACadVersion.AC1015)
-				{
-					//Not supported in R2000 and earlier, will be converted to default lineweight
-					return;
-				}
-
-				Assert.True(doc.Header.DisplayLineWeight);
-			};
-		}
-
 		public void DrawBoundingBox()
 		{
 			Line l = new Line(XYZ.Zero, new XYZ(10, 10, 0));
@@ -1998,6 +1966,24 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				Assert.NotNull(circleResult);
 				EntityComparator.IsEqual(c, circleResult);
 				Assert.Equal(this.Document.ModelSpace.Entities.Count, doc.ModelSpace.Entities.Count);
+			};
+		}
+
+		public void HeaderLineWeightAndDisplayLW()
+		{
+			this.Document.Header.CurrentEntityLineWeight = LineWeightType.W100;
+			this.Document.Header.DisplayLineWeight = true;
+
+			this.AssertRoundtrip = doc =>
+			{
+				if (this.Document.Header.Version < ACadVersion.AC1015)
+				{
+					//Not supported in R2000 and earlier, will be converted to default lineweight
+					return;
+				}
+
+				Assert.Equal(LineWeightType.W100, doc.Header.CurrentEntityLineWeight);
+				Assert.True(doc.Header.DisplayLineWeight);
 			};
 		}
 
