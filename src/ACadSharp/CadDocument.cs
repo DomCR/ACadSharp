@@ -374,6 +374,17 @@ public class CadDocument : IHandledCadObject
 	}
 
 	/// <summary>
+	/// Gets every object of a type in the document, including those no collection holds.
+	/// </summary>
+	/// <typeparam name="T">Type of the objects.</typeparam>
+	/// <returns>The objects of the type, in no particular order.</returns>
+	public IEnumerable<T> GetCadObjects<T>()
+		where T : CadObject
+	{
+		return this._cadObjects.Values.OfType<T>().ToArray();
+	}
+
+	/// <summary>
 	/// Gets the number of instances of a specific DXF object type in the document.
 	/// </summary>
 	/// <param name="dxfName">The name of the DXF object type.</param>
@@ -577,6 +588,16 @@ public class CadDocument : IHandledCadObject
 	/// <param name="reset">Resets the list and clears any unnecessary classes.</param>
 	public void UpdateDxfClasses(bool reset)
 	{
+		this.UpdateDxfClasses(reset, false);
+	}
+
+	/// <summary>
+	/// Updates the <see cref="DxfClass"/> in the document and their instance count.
+	/// </summary>
+	/// <param name="reset">Resets the list and clears any unnecessary classes.</param>
+	/// <param name="rawObjects">Count the objects kept as read that a DWG file of the document's version carries.</param>
+	internal void UpdateDxfClasses(bool reset, bool rawObjects)
+	{
 		if (reset)
 		{
 			this.Classes.Clear();
@@ -589,6 +610,15 @@ public class CadDocument : IHandledCadObject
 		foreach (IDxfClassDefined item in this._cadObjects.Values.OfType<IDxfClassDefined>())
 		{
 			this.Classes.IncreaseInstanceCount(item.GetDxfClass());
+		}
+
+		//Objects kept as read are written to a file of their own version
+		foreach (UnknownNonGraphicalObject item in this._cadObjects.Values.OfType<UnknownNonGraphicalObject>())
+		{
+			if (rawObjects && item.DxfClass != null && item.RawData != null && item.RawData.Version == this.Header.Version)
+			{
+				this.Classes.IncreaseInstanceCount(item.DxfClass);
+			}
 		}
 
 		this.Classes.ResetClassNumbers();

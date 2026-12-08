@@ -3665,7 +3665,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			//H 333 Shadeplot ID(soft pointer)
 			this._writer.HandleReference(DwgReferenceType.SoftPointer, null);
 			//H 361 Sun(hard owner)
-			this._writer.HandleReference(DwgReferenceType.HardOwnership, null);
+			this._writer.HandleReference(DwgReferenceType.HardOwnership, this.rawSunHandle(viewport));
 		}
 	}
 

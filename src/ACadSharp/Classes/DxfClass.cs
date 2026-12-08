@@ -17,6 +17,11 @@ public class DxfClass
 	public short ClassNumber { get; set; } = 500;
 
 	/// <summary>
+	/// The class number was read from a DWG file, where objects stored as read refer to it.
+	/// </summary>
+	internal bool IsNumberFromFile { get; set; }
+
+	/// <summary>
 	/// C++ class name.
 	/// Used to bind with software that defines object class behavior; always unique.
 	/// </summary>
