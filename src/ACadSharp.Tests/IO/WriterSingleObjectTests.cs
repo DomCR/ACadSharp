@@ -47,6 +47,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data.Add(new(nameof(SingleCaseGenerator.CurrentEntityByBlock)));
 		Data.Add(new(nameof(SingleCaseGenerator.CurrentEntityLineWeight)));
 		Data.Add(new(nameof(SingleCaseGenerator.DefaultLayer)));
+		Data.Add(new(nameof(SingleCaseGenerator.DisplayLineWeight)));
 		Data.Add(new(nameof(SingleCaseGenerator.LayerTrueColor)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleMTextCases)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleLongMText)));
@@ -1241,6 +1242,16 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 
 				Assert.NotNull(result);
 				Assert.Equal(layer.Name, result.Name);
+			};
+		}
+
+		public void DisplayLineWeight()
+		{
+			this.Document.Header.DisplayLineWeight = true;
+
+			this.AssertRoundtrip = (doc) =>
+			{
+				Assert.True(doc.Header.DisplayLineWeight);
 			};
 		}
 
