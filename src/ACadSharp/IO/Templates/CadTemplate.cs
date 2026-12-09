@@ -82,37 +82,11 @@ internal abstract class CadTemplate : ICadObjectTemplate
 		return $"{this.CadObject?.ToString()}";
 	}
 
-	private bool canOwnXDictionary(CadDocumentBuilder builder, CadDictionary cadDictionary)
-	{
-		if (cadDictionary.Owner != null)
-		{
-			return false;
-		}
-
-		if (builder.TryGetObjectTemplate(cadDictionary.Handle, out CadTemplate dictionaryTemplate)
-			&& dictionaryTemplate.OwnerHandle.HasValue
-			&& dictionaryTemplate.OwnerHandle != this.CadObject.Handle
-			&& builder.TryGetObjectTemplate(dictionaryTemplate.OwnerHandle, out CadTemplate declaredOwner)
-			&& declaredOwner.XDictHandle == cadDictionary.Handle)
-		{
-			return false;
-		}
-
-		return true;
-	}
-
 	protected virtual void build(CadDocumentBuilder builder)
 	{
 		if (builder.TryGetCadObject(this.XDictHandle, out CadDictionary cadDictionary))
 		{
-			if (this.canOwnXDictionary(builder, cadDictionary))
-			{
-				this.CadObject.XDictionary = cadDictionary;
-			}
-			else
-			{
-				builder.Notify($"Extended dictionary with handle {cadDictionary.Handle} is owned by another object, ignored for {this.CadObject}", NotificationType.Warning);
-			}
+			this.CadObject.XDictionary = cadDictionary;
 		}
 
 		foreach (ulong handle in this.ReactorsHandles)
