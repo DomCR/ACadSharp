@@ -57,7 +57,7 @@ internal abstract partial class DxfSectionWriterBase
 				break;
 			case Insert insert:
 				this.writeInsert(insert);
-				break;
+				return;
 			case Leader leader:
 				this.writeLeader(leader);
 				break;
@@ -106,7 +106,7 @@ internal abstract partial class DxfSectionWriterBase
 					default:
 						throw new NotImplementedException($"Polyline not implemented {polyline.GetType().FullName}");
 				}
-				break;
+				return;
 			case ProxyEntity proxyEntity:
 				this.writeProxyEntity(proxyEntity);
 				break;
@@ -171,22 +171,7 @@ internal abstract partial class DxfSectionWriterBase
 				throw new NotImplementedException($"Entity not implemented {entity.GetType().FullName}");
 		}
 
-		if (!writesOwnExtendedData(entity))
-		{
-			this.writeExtendedData(entity.ExtendedData);
-		}
-	}
-
-	/// <summary>
-	/// An entity followed by its own sub-entities (a heavy polyline's VERTEX and SEQEND, an insert's ATTRIB and SEQEND)
-	/// writes its extended data with its own header, before them: a reader attaches the 1001 groups to the last entity
-	/// it opened, so extended data written after the SEQEND would belong to the SEQEND.
-	/// </summary>
-	private static bool writesOwnExtendedData(Entity entity)
-	{
-		//Not IPolyline: an LWPOLYLINE is one too, and has no sub-entities (its vertices are groups of its own)
-		return entity is Polyline2D or Polyline3D or PolyfaceMesh or PolygonMesh
-			|| entity is Insert { HasAttributes: true };
+		this.writeExtendedData(entity.ExtendedData);
 	}
 
 	private bool isEntitySupported(Entity entity)
@@ -202,7 +187,7 @@ internal abstract partial class DxfSectionWriterBase
 			case Seqend://Manually assign at the end of the collections
 			case UnknownEntity:
 			case MechanicalEntity:
-			case Wall:
+			case AecEntity:
 			case Surface when this.Version < ACadVersion.AC1021:
 			case Solid3D when this.Version < ACadVersion.AC1014:
 			case CadBody when this.Version < ACadVersion.AC1014:
@@ -862,12 +847,11 @@ internal abstract partial class DxfSectionWriterBase
 
 		this._writer.Write(210, insert.Normal, map);
 
+		this.writeExtendedData(insert.ExtendedData);
+
 		if (insert.HasAttributes)
 		{
 			this._writer.Write(66, 1);
-
-			//Extended data goes before the attributes (see writesOwnExtendedData)
-			this.writeExtendedData(insert.ExtendedData);
 
 			foreach (var att in insert.Attributes)
 			{
