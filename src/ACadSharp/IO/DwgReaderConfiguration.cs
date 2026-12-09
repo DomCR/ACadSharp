@@ -18,6 +18,14 @@ public class DwgReaderConfiguration : CadReaderConfiguration
 	public bool CrcCheck { get; set; } = false;
 
 	/// <summary>
+	/// Create the defaults at the end of the reading operation.
+	/// </summary>
+	/// <value>
+	/// default: false
+	/// </value>
+	public bool CreateDefaults { get; set; } = false;
+
+	/// <summary>
 	/// If set to false the reader will skip the summary info section.
 	/// </summary>
 	/// <value>

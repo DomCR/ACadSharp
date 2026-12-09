@@ -50,6 +50,12 @@ public class DwgReaderTests : CadReaderTestsBase<DwgReader>
 
 		CadDocument doc = DwgReader.Read(test.Path, configuration);
 
+		if (doc.Header.Version < ACadVersion.AC1012)
+		{
+			//Older version do not keep the handles for tables and other objects like block_records
+			return;
+		}
+
 		this._docIntegrity.AssertDocumentTree(doc);
 	}
 
@@ -98,6 +104,13 @@ public class DwgReaderTests : CadReaderTestsBase<DwgReader>
 		DwgPreview preview = null;
 		using (DwgReader reader = new DwgReader(test.Path, this.onNotification))
 		{
+			if (reader.ReadHeader().Version < ACadVersion.AC1012)
+			{
+				//Older versions do not have a preview
+				Assert.Null(reader.ReadPreview());
+				return;
+			}
+
 			preview = reader.ReadPreview();
 		}
 
