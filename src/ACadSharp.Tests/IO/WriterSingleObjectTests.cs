@@ -60,6 +60,8 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data.Add(new(nameof(SingleCaseGenerator.SinglePoint)));
 		Data.Add(new(nameof(SingleCaseGenerator.PolylineVertexLayer)));
 		Data.Add(new(nameof(SingleCaseGenerator.ClosedLwPolyline)));
+		Data.Add(new(nameof(SingleCaseGenerator.PolylineWithXData)));
+		Data.Add(new(nameof(SingleCaseGenerator.InsertWithXData)));
 		Data.Add(new(nameof(SingleCaseGenerator.ClosedPolyline2DTest)));
 		Data.Add(new(nameof(SingleCaseGenerator.ClosedPolyline3DTest)));
 		Data.Add(new(nameof(SingleCaseGenerator.SinglePdfUnderlay)));
@@ -2055,6 +2057,38 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			};
 		}
 
+		public void InsertWithXData()
+		{
+			AppId app = new AppId("my_app");
+			this.Document.AppIds.Add(app);
+
+			string blockName = "my_block";
+			var blockRecord = new BlockRecord(blockName);
+			var insert = new Insert(blockRecord);
+			blockRecord.Entities.Add(new Line(new XYZ(0, 0, 0), new XYZ(10, 10, 0)));
+			this.Document.Entities.Add(insert);
+
+			List<ExtendedDataRecord> records = new();
+			records.Add(new ExtendedDataControlString(false));
+			records.Add(new ExtendedDataString("my extended data string"));
+			records.Add(new ExtendedDataControlString(true));
+
+			insert.ExtendedData.Add(app, records);
+
+			this.AssertRoundtrip = (doc) =>
+			{
+				Insert result = doc.GetCadObject<Insert>(insert.Handle);
+
+				Assert.NotNull(result);
+				EntityComparator.IsEqual(insert, result);
+
+				Assert.True(result.ExtendedData.TryGet(app.Name, out ExtendedData resultRecords));
+				var resultRecord = resultRecords.Records[1] as ExtendedDataString;
+				Assert.NotNull(resultRecord);
+				Assert.Equal("my extended data string", resultRecord.Value);
+			};
+		}
+
 		public void InvalidEntities()
 		{
 			Ellipse e = new Ellipse();
@@ -2453,6 +2487,47 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				EntityComparator.IsEqual(line, result);
 				Assert.Equal(dxfLayer.Name, result.Layer.Name);
 				Assert.NotNull(doc.GetCadObject<Polyline2D>(anotherLine.Handle));
+			};
+		}
+
+		public void PolylineWithXData()
+		{
+			AppId app = new AppId("my_app");
+			this.Document.AppIds.Add(app);
+
+			List<Vertex2D> vector2d = new()
+			{
+				new Vertex2D() { Location = new XYZ(0, 0, 0) },
+				new Vertex2D() { Location = new XYZ(1, 0, 0) },
+				new Vertex2D() { Location = new XYZ(2, 1, 0) },
+				new Vertex2D() { Location = new XYZ(3, 1, 0) },
+				new Vertex2D() { Location = new XYZ(4, 4, 0) }
+			};
+
+			var pline = new Polyline2D();
+			pline.Vertices.AddRange(vector2d);
+			pline.IsClosed = true;
+
+			List<ExtendedDataRecord> records = new();
+			records.Add(new ExtendedDataControlString(false));
+			records.Add(new ExtendedDataString("my extended data string"));
+			records.Add(new ExtendedDataControlString(true));
+
+			pline.ExtendedData.Add(app, records);
+
+			this.Document.Entities.Add(pline);
+
+			this.AssertRoundtrip = (doc) =>
+			{
+				Polyline2D result = doc.GetCadObject<Polyline2D>(pline.Handle);
+
+				Assert.NotNull(result);
+				EntityComparator.IsEqual(pline, result);
+
+				Assert.True(result.ExtendedData.TryGet(app.Name, out ExtendedData resultRecords));
+				var resultRecord = resultRecords.Records[1] as ExtendedDataString;
+				Assert.NotNull(resultRecord);
+				Assert.Equal("my extended data string", resultRecord.Value);
 			};
 		}
 
