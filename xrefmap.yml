@@ -35227,19 +35227,6 @@ references:
   isSpec: "True"
   fullName: ACadSharp.IO.CadReaderConfiguration.Failsafe
   nameWithType: CadReaderConfiguration.Failsafe
-- uid: ACadSharp.IO.CadReaderConfiguration.IgnoreProxyGraphics
-  name: IgnoreProxyGraphics
-  href: api/ACadSharp.IO.CadReaderConfiguration.html#ACadSharp_IO_CadReaderConfiguration_IgnoreProxyGraphics
-  commentId: P:ACadSharp.IO.CadReaderConfiguration.IgnoreProxyGraphics
-  fullName: ACadSharp.IO.CadReaderConfiguration.IgnoreProxyGraphics
-  nameWithType: CadReaderConfiguration.IgnoreProxyGraphics
-- uid: ACadSharp.IO.CadReaderConfiguration.IgnoreProxyGraphics*
-  name: IgnoreProxyGraphics
-  href: api/ACadSharp.IO.CadReaderConfiguration.html#ACadSharp_IO_CadReaderConfiguration_IgnoreProxyGraphics_
-  commentId: Overload:ACadSharp.IO.CadReaderConfiguration.IgnoreProxyGraphics
-  isSpec: "True"
-  fullName: ACadSharp.IO.CadReaderConfiguration.IgnoreProxyGraphics
-  nameWithType: CadReaderConfiguration.IgnoreProxyGraphics
 - uid: ACadSharp.IO.CadReaderConfiguration.KeepUnknownEntities
   name: KeepUnknownEntities
   href: api/ACadSharp.IO.CadReaderConfiguration.html#ACadSharp_IO_CadReaderConfiguration_KeepUnknownEntities
@@ -35705,19 +35692,6 @@ references:
   commentId: T:ACadSharp.IO.DwgReaderConfiguration
   fullName: ACadSharp.IO.DwgReaderConfiguration
   nameWithType: DwgReaderConfiguration
-- uid: ACadSharp.IO.DwgReaderConfiguration.CrcCheck
-  name: CrcCheck
-  href: api/ACadSharp.IO.DwgReaderConfiguration.html#ACadSharp_IO_DwgReaderConfiguration_CrcCheck
-  commentId: P:ACadSharp.IO.DwgReaderConfiguration.CrcCheck
-  fullName: ACadSharp.IO.DwgReaderConfiguration.CrcCheck
-  nameWithType: DwgReaderConfiguration.CrcCheck
-- uid: ACadSharp.IO.DwgReaderConfiguration.CrcCheck*
-  name: CrcCheck
-  href: api/ACadSharp.IO.DwgReaderConfiguration.html#ACadSharp_IO_DwgReaderConfiguration_CrcCheck_
-  commentId: Overload:ACadSharp.IO.DwgReaderConfiguration.CrcCheck
-  isSpec: "True"
-  fullName: ACadSharp.IO.DwgReaderConfiguration.CrcCheck
-  nameWithType: DwgReaderConfiguration.CrcCheck
 - uid: ACadSharp.IO.DwgReaderConfiguration.ReadSummaryInfo
   name: ReadSummaryInfo
   href: api/ACadSharp.IO.DwgReaderConfiguration.html#ACadSharp_IO_DwgReaderConfiguration_ReadSummaryInfo
