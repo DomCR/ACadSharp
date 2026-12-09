@@ -87,7 +87,6 @@ public class DwgWriterSingleObjectTests : WriterSingleObjectTests
 
 			DwgReaderConfiguration readConfiguration = new DwgReaderConfiguration()
 			{
-				IgnoreProxyGraphics = false
 			};
 
 			CadDocument doc = null;

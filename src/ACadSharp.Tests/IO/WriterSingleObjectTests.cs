@@ -79,6 +79,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data.Add(new(nameof(SingleCaseGenerator.CreateHatchFullSweeps)));
 		Data.Add(new(nameof(SingleCaseGenerator.CreateHatchSplineEdge)));
 		Data.Add(new(nameof(SingleCaseGenerator.HatchWithEntities)));
+		Data.Add(new(nameof(SingleCaseGenerator.HatchNormalizesBoundaryAngles)));
 		Data.Add(new(nameof(SingleCaseGenerator.ChangedEncoding)));
 		Data.Add(new(nameof(SingleCaseGenerator.AddBlockWithAttributes)));
 		Data.Add(new(nameof(SingleCaseGenerator.AddCustomScale)));
@@ -1999,6 +2000,88 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				Assert.NotNull(circleResult);
 				EntityComparator.IsEqual(c, circleResult);
 				Assert.Equal(this.Document.ModelSpace.Entities.Count, doc.ModelSpace.Entities.Count);
+			};
+		}
+
+		public void HatchNormalizesBoundaryAngles()
+		{
+			// start, end, expected start, expected end (degrees)
+			(double, double, double, double)[] cases =
+			[
+				(-90, 270, -90, 270),
+				(180, 540, -180, 180),
+				(-540, -180, -180, 180),
+				(540, 180, 180, -180),
+				(-180, -540, 180, -180),
+				(0, 360, 0, 360),
+				(0, -360, 0, -360),
+				(360, 720, 0, 360),
+				(90, 90, 90, 90),
+				(0, 90, 0, 90),
+				(450, 540, 90, 180),
+				(-540, -450, -180, -90),
+			];
+
+			Hatch hatch = new Hatch { IsSolid = true };
+			hatch.SeedPoints.Add(XY.Zero);
+
+			for (int i = 0; i < cases.Length; i++)
+			{
+				Hatch.BoundaryPath path = new Hatch.BoundaryPath();
+				path.Edges.Add(new Hatch.BoundaryPath.Arc
+				{
+					Center = new XY(i * 10, 0),
+					Radius = 2,
+					StartAngle = MathHelper.DegToRad(cases[i].Item1),
+					EndAngle = MathHelper.DegToRad(cases[i].Item2),
+					CounterClockWise = true,
+				});
+				path.Edges.Add(new Hatch.BoundaryPath.Ellipse
+				{
+					Center = new XY(i * 10, 5),
+					MajorAxisEndPoint = new XY(2, 0),
+					RadiusRatio = 0.5,
+					StartAngle = MathHelper.DegToRad(cases[i].Item1),
+					EndAngle = MathHelper.DegToRad(cases[i].Item2),
+					CounterClockWise = false,
+				});
+				hatch.Paths.Add(path);
+			}
+
+			this.Document.Entities.Add(hatch);
+
+			this.AssertRoundtrip = (doc) =>
+			{
+				Hatch result = doc.GetCadObject<Hatch>(hatch.Handle);
+
+				Assert.NotNull(result);
+				Assert.Equal(cases.Length, result.Paths.Count);
+
+				if (this.Format != CadFileFormat.DXF)
+				{
+					return;
+				}
+
+				for (int i = 0; i < cases.Length; i++)
+				{
+					var edges = result.Paths[i].Edges;
+					Hatch.BoundaryPath.Arc arc = Assert.Single(edges.OfType<Hatch.BoundaryPath.Arc>());
+					Hatch.BoundaryPath.Ellipse ellipse = Assert.Single(edges.OfType<Hatch.BoundaryPath.Ellipse>());
+
+					double expectedStart = MathHelper.DegToRad(cases[i].Item3);
+					double expectedEnd = MathHelper.DegToRad(cases[i].Item4);
+
+					Assert.Equal(expectedStart, arc.StartAngle, 12);
+					Assert.Equal(expectedEnd, arc.EndAngle, 12);
+					Assert.Equal(expectedStart, ellipse.StartAngle, 12);
+					Assert.Equal(expectedEnd, ellipse.EndAngle, 12);
+					Assert.InRange(arc.StartAngle, -MathHelper.TwoPI, MathHelper.TwoPI);
+					Assert.InRange(arc.EndAngle, -MathHelper.TwoPI, MathHelper.TwoPI);
+					Assert.InRange(ellipse.StartAngle, -MathHelper.TwoPI, MathHelper.TwoPI);
+					Assert.InRange(ellipse.EndAngle, -MathHelper.TwoPI, MathHelper.TwoPI);
+					Assert.True(arc.CounterClockWise);
+					Assert.False(ellipse.CounterClockWise);
+				}
 			};
 		}
 
