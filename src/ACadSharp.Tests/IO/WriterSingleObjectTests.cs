@@ -46,6 +46,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data.Add(new(nameof(SingleCaseGenerator.CurrentEntityByLayer)));
 		Data.Add(new(nameof(SingleCaseGenerator.CurrentEntityByBlock)));
 		Data.Add(new(nameof(SingleCaseGenerator.HeaderLineWeightAndDisplayLW)));
+		Data.Add(new(nameof(SingleCaseGenerator.ByEntityColor)));
 		Data.Add(new(nameof(SingleCaseGenerator.DefaultLayer)));
 		Data.Add(new(nameof(SingleCaseGenerator.LayerTrueColor)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleMTextCases)));
@@ -643,6 +644,25 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				Assert.NotNull(result);
 				EntityComparator.IsEqual(dim1, result);
 				Assert.Equal(this.Document.ModelSpace.Entities.Count, doc.ModelSpace.Entities.Count);
+			};
+		}
+
+		public void ByEntityColor()
+		{
+			this.Document.Header.CurrentEntityColor = Color.ByEntity;
+
+			Line l = new Line
+			{
+				StartPoint = XYZ.Zero,
+				EndPoint = new XYZ(10, 10, 0),
+				Color = Color.ByEntity
+			};
+			this.Document.Entities.Add(l);
+
+			this.AssertRoundtrip = doc =>
+			{
+				Assert.Equal(l.Color, doc.GetCadObject<Line>(l.Handle).Color);
+				Assert.Equal(Color.ByEntity, doc.Header.CurrentEntityColor);
 			};
 		}
 
