@@ -1505,7 +1505,6 @@ internal abstract partial class DxfSectionWriterBase
 
 		this._writer.Write(210, polyline.Normal, map);
 
-		//Extended data goes before the vertices (see writesOwnExtendedData)
 		this.writeExtendedData(polyline.ExtendedData);
 
 		if (polyline.Vertices.Any())
