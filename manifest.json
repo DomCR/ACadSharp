@@ -7905,7 +7905,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "ACadSharp.XData.ExtendedDataBinaryChunk",
-      "Summary": null
+      "Summary": "<p sourcefile=\"api/ACadSharp.XData.ExtendedDataBinaryChunk.yml\" sourcestartlinenumber=\"1\">Represents a binary data chunk in an extended data record.</p>\n"
     },
     {
       "type": "ManagedReference",

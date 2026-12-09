@@ -62787,6 +62787,19 @@ references:
   isSpec: "True"
   fullName: ACadSharp.XData.ExtendedData.AddControlStrings
   nameWithType: ExtendedData.AddControlStrings
+- uid: ACadSharp.XData.ExtendedData.Clone
+  name: Clone()
+  href: api/ACadSharp.XData.ExtendedData.html#ACadSharp_XData_ExtendedData_Clone
+  commentId: M:ACadSharp.XData.ExtendedData.Clone
+  fullName: ACadSharp.XData.ExtendedData.Clone()
+  nameWithType: ExtendedData.Clone()
+- uid: ACadSharp.XData.ExtendedData.Clone*
+  name: Clone
+  href: api/ACadSharp.XData.ExtendedData.html#ACadSharp_XData_ExtendedData_Clone_
+  commentId: Overload:ACadSharp.XData.ExtendedData.Clone
+  isSpec: "True"
+  fullName: ACadSharp.XData.ExtendedData.Clone
+  nameWithType: ExtendedData.Clone
 - uid: ACadSharp.XData.ExtendedData.Records
   name: Records
   href: api/ACadSharp.XData.ExtendedData.html#ACadSharp_XData_ExtendedData_Records
@@ -62825,6 +62838,19 @@ references:
   fullName.vb: ACadSharp.XData.ExtendedDataBinaryChunk.New
   nameWithType: ExtendedDataBinaryChunk.ExtendedDataBinaryChunk
   nameWithType.vb: ExtendedDataBinaryChunk.New
+- uid: ACadSharp.XData.ExtendedDataBinaryChunk.Clone
+  name: Clone()
+  href: api/ACadSharp.XData.ExtendedDataBinaryChunk.html#ACadSharp_XData_ExtendedDataBinaryChunk_Clone
+  commentId: M:ACadSharp.XData.ExtendedDataBinaryChunk.Clone
+  fullName: ACadSharp.XData.ExtendedDataBinaryChunk.Clone()
+  nameWithType: ExtendedDataBinaryChunk.Clone()
+- uid: ACadSharp.XData.ExtendedDataBinaryChunk.Clone*
+  name: Clone
+  href: api/ACadSharp.XData.ExtendedDataBinaryChunk.html#ACadSharp_XData_ExtendedDataBinaryChunk_Clone_
+  commentId: Overload:ACadSharp.XData.ExtendedDataBinaryChunk.Clone
+  isSpec: "True"
+  fullName: ACadSharp.XData.ExtendedDataBinaryChunk.Clone
+  nameWithType: ExtendedDataBinaryChunk.Clone
 - uid: ACadSharp.XData.ExtendedDataControlString
   name: ExtendedDataControlString
   href: api/ACadSharp.XData.ExtendedDataControlString.html
@@ -63380,6 +63406,19 @@ references:
   fullName.vb: ACadSharp.XData.ExtendedDataRecord.New
   nameWithType: ExtendedDataRecord.ExtendedDataRecord
   nameWithType.vb: ExtendedDataRecord.New
+- uid: ACadSharp.XData.ExtendedDataRecord.Clone
+  name: Clone()
+  href: api/ACadSharp.XData.ExtendedDataRecord.html#ACadSharp_XData_ExtendedDataRecord_Clone
+  commentId: M:ACadSharp.XData.ExtendedDataRecord.Clone
+  fullName: ACadSharp.XData.ExtendedDataRecord.Clone()
+  nameWithType: ExtendedDataRecord.Clone()
+- uid: ACadSharp.XData.ExtendedDataRecord.Clone*
+  name: Clone
+  href: api/ACadSharp.XData.ExtendedDataRecord.html#ACadSharp_XData_ExtendedDataRecord_Clone_
+  commentId: Overload:ACadSharp.XData.ExtendedDataRecord.Clone
+  isSpec: "True"
+  fullName: ACadSharp.XData.ExtendedDataRecord.Clone
+  nameWithType: ExtendedDataRecord.Clone
 - uid: ACadSharp.XData.ExtendedDataRecord.Code
   name: Code
   href: api/ACadSharp.XData.ExtendedDataRecord.html#ACadSharp_XData_ExtendedDataRecord_Code
