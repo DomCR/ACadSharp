@@ -742,12 +742,16 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			pline.Vertices.ElementAt(1).Id = 214;
 			pline.Vertices.ElementAt(3).Bulge = 1;
 
+			Seqend seqend = pline.Vertices.Seqend;
+
 			this.Document.Entities.Add(pline);
 
 			this.AssertRoundtrip = (doc) =>
 			{
 				Polyline2D result = doc.GetCadObject<Polyline2D>(pline.Handle);
+				Seqend s = doc.GetCadObject<Seqend>(seqend.Handle);
 
+				Assert.NotNull(s);
 				Assert.NotNull(result);
 				EntityComparator.IsEqual(pline, result);
 				Assert.Equal(pline.IsClosed, result.IsClosed);

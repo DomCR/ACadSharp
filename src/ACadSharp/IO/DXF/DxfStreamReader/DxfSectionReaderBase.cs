@@ -1991,7 +1991,7 @@ internal abstract class DxfSectionReaderBase
 				seqendTemplate.OwnerHandle = template.CadObject.Handle;
 			}
 
-			template.OwnedObjectsHandlers.Add(seqendTemplate.CadObject.Handle);
+			template.SeqendHandle = seqendTemplate.CadObject.Handle;
 			_builder.AddTemplate(seqendTemplate);
 		}
 
