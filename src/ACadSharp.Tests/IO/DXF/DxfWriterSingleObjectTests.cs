@@ -131,7 +131,6 @@ public class DxfWriterSingleObjectTests : WriterSingleObjectTests
 
 			DxfReaderConfiguration readConfiguration = new DxfReaderConfiguration()
 			{
-				IgnoreProxyGraphics = false
 			};
 
 			CadDocument doc = null;
