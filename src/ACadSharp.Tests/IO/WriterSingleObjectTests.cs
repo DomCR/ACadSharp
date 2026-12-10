@@ -1292,7 +1292,9 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			{
 				Viewport written = doc.GetCadObject<Viewport>(viewport.Handle);
 				Assert.NotNull(written);
-				Assert.Equal(OrthographicType.Right, written.UcsOrthographicType);
+				OrthographicType expected = this.Format == CadFileFormat.DWG && doc.Header.Version < ACadVersion.AC1015
+					? OrthographicType.None : OrthographicType.Right;
+				Assert.Equal(expected, written.UcsOrthographicType);
 			};
 		}
 
