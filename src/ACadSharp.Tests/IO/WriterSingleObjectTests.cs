@@ -1325,7 +1325,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			DimensionAligned dim1 = new DimensionAligned
 			{
 				SecondPoint = new XYZ(10, 0, 0),
-				Offset = 2,
+				Offset = -2,
 				TextMiddlePoint = new XYZ(5, 1, 0)
 			};
 
@@ -1342,6 +1342,8 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				Assert.NotNull(result);
 				EntityComparator.IsEqual(dim1, result);
 				Assert.Equal(dim1.SecondPoint, result.SecondPoint);
+				Assert.Equal(new[] { new XYZ(0, -2, 0), new XYZ(10, -2, 0) },
+					result.Block.Entities.OfType<Solid>().Select(arrow => arrow.FirstCorner));
 			};
 		}
 
