@@ -6,26 +6,17 @@ namespace ACadSharp.IO.DWG;
 
 internal class DwgDocumentBuilder : CadDocumentBuilder
 {
-	public DwgReaderConfiguration Configuration { get; }
+	public List<CadBlockRecordTemplate> BlockRecordTemplates { get; set; } = new();
 
 	public DwgHeaderHandlesCollection HeaderHandles { get; set; } = new();
 
-	public List<CadBlockRecordTemplate> BlockRecordTemplates { get; set; } = new();
+	public List<Entity> ModelSpaceEntities { get; } = new();
 
 	public List<Entity> PaperSpaceEntities { get; } = new();
 
-	public List<Entity> ModelSpaceEntities { get; } = new();
-
-	public override bool KeepUnknownEntities => this.Configuration.KeepUnknownEntities;
-
-	public override bool KeepUnknownNonGraphicalObjects => this.Configuration.KeepUnknownNonGraphicalObjects;
-
-	public override bool IgnoreProxyGraphics => this.Configuration.IgnoreProxyGraphics;
-
 	public DwgDocumentBuilder(ACadVersion version, CadDocument document, DwgReaderConfiguration configuration)
-		: base(version, document)
+		: base(version, document, configuration)
 	{
-		this.Configuration = configuration;
 	}
 
 	public override void BuildDocument()
