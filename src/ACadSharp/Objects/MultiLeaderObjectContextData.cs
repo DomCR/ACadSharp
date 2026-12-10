@@ -465,7 +465,7 @@ public partial class MultiLeaderObjectContextData : AnnotScaleObjectContextData,
 	/// <value>
 	/// The rotation angle in radians.
 	/// </value>
-	[DxfCodeValue(DxfReferenceType.IsAngle, 42)]
+	[DxfCodeValue(42)]
 	public double TextRotation { get; set; }
 
 	/// <summary>
