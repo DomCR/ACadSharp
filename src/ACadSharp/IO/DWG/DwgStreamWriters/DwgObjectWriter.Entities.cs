@@ -1380,6 +1380,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 	{
 		bool nbulges = false;
 		bool ndiffwidth = false;
+		bool writeIds = this.R2010Plus && lwPolyline.Vertices.Any(vertex => vertex.Id != 0);
 		foreach (LwPolyline.Vertex item in lwPolyline.Vertices)
 		{
 			if (!nbulges && item.Bulge != 0.0)
@@ -1428,7 +1429,10 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		{
 			flags = (short)(flags | 0x10);
 		}
-		//Skip ids, not necessary
+		if (writeIds)
+		{
+			flags |= 0x400;
+		}
 		if (ndiffwidth)
 		{
 			flags = (short)(flags | 0x20);
@@ -1463,6 +1467,11 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			this._writer.WriteBitLong(lwPolyline.Vertices.Count);
 		}
 
+		if (writeIds)
+		{
+			this._writer.WriteBitLong(lwPolyline.Vertices.Count);
+		}
+
 		if (ndiffwidth)
 		{
 			this._writer.WriteBitLong(lwPolyline.Vertices.Count);
@@ -1493,6 +1502,14 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			for (int k = 0; k < lwPolyline.Vertices.Count; k++)
 			{
 				this._writer.WriteBitDouble(lwPolyline.Vertices[k].Bulge);
+			}
+		}
+
+		if (writeIds)
+		{
+			foreach (LwPolyline.Vertex vertex in lwPolyline.Vertices)
+			{
+				this._writer.WriteBitLong(vertex.Id);
 			}
 		}
 
@@ -2305,7 +2322,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 
 		//Common:
 		//H SEQEND(hard owner)
-		this._writer.HandleReference(DwgReferenceType.SoftPointer, fm.Vertices.Seqend);
+		this._writer.HandleReference(DwgReferenceType.HardOwnership, fm.Vertices.Seqend);
 	}
 
 	private void writePolygonMesh(PolygonMesh pline)

@@ -74,16 +74,6 @@ public class DwgReaderTests : CadReaderTestsBase<DwgReader>
 		base.OnProgressTest(test);
 	}
 
-	[Theory(Skip = "Long time test")]
-	[MemberData(nameof(DwgFilePaths))]
-	public void ReadCrcEnabledTest(FileModel test)
-	{
-		DwgReaderConfiguration configuration = new DwgReaderConfiguration();
-		configuration.CrcCheck = true;
-
-		CadDocument doc = DwgReader.Read(test.Path, configuration, this.onNotification);
-	}
-
 	[Theory]
 	[MemberData(nameof(DwgFilePaths))]
 	public override void ReadHeaderTest(FileModel test)

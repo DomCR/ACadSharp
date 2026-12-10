@@ -13,6 +13,9 @@ namespace ACadSharp.XData;
 /// </summary>
 public class ExtendedDataDictionary : IEnumerable<KeyValuePair<AppId, ExtendedData>>
 {
+	/// <summary>
+	/// Gets the document associated with this object, or null if it has no owner.
+	/// </summary>
 	public CadDocument Document { get { return this.Owner?.Document; } }
 
 	/// <summary>
