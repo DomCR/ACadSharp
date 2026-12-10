@@ -89,6 +89,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data.Add(new(nameof(SingleCaseGenerator.DimensionLinear)));
 		Data.Add(new(nameof(SingleCaseGenerator.DimensionOrdinate)));
 		Data.Add(new(nameof(SingleCaseGenerator.DimensionAngular2Line)));
+		Data.Add(new(nameof(SingleCaseGenerator.TiltedAngularDimension)));
 		Data.Add(new(nameof(SingleCaseGenerator.DimensionAngular3Pt)));
 		Data.Add(new(nameof(SingleCaseGenerator.DimensionArc)));
 		Data.Add(new(nameof(SingleCaseGenerator.DimensionDiameter)));
@@ -1344,6 +1345,28 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				EntityComparator.IsEqual(dim, result);
 				Assert.Equal(dim.FirstPoint, result.FirstPoint);
 				Assert.Equal(dim.SecondPoint, result.SecondPoint);
+			};
+		}
+
+		public void TiltedAngularDimension()
+		{
+			XYZ center = new XYZ(60, 25, 70);
+			DimensionAngular2Line dimension = new DimensionAngular2Line
+			{
+				FirstPoint = center,
+				SecondPoint = center + 10 * XYZ.AxisX,
+				AngleVertex = center,
+				DefinitionPoint = center + new XYZ(5, 0, 5 * Math.Sqrt(3)),
+				Normal = -XYZ.AxisY,
+				DimensionArc = new XYZ(60 + 6 * Math.Sqrt(3), 76, -25),
+				InsertionPoint = new XYZ(0, 0, -25)
+			};
+			this.Document.Entities.Add(dimension);
+
+			this.AssertRoundtrip = doc =>
+			{
+				DimensionAngular2Line reopened = doc.GetCadObject<DimensionAngular2Line>(dimension.Handle);
+				Assert.Equal(Math.PI / 3, reopened.Measurement, 10);
 			};
 		}
 
