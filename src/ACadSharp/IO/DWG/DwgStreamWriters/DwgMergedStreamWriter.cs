@@ -192,6 +192,10 @@ internal class DwgMergedStreamWriter : IDwgStreamWriter
 		{
 			arr[3] = 0b11000000;
 		}
+		else if (value.Index == 257)
+		{
+			arr[3] = 0b1100_1000;
+		}
 		else
 		{
 			arr[3] = 0b1100_0011;

@@ -247,9 +247,9 @@ public class CadDictionary : NonGraphicalObject, IObservableCadCollection<NonGra
 		clone.OnRemove = null;
 
 		clone._entries = new Dictionary<string, NonGraphicalObject>();
-		foreach (NonGraphicalObject item in this._entries.Values)
+		foreach (var item in this._entries)
 		{
-			clone.Add(item.CloneTyped());
+			clone.Add(item.Key, item.Value.CloneTyped());
 		}
 
 		return clone;
