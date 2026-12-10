@@ -69,7 +69,7 @@ public class DimensionArc : Dimension, IDxfClassDefined
 
 			double radius = v1.GetLength();
 
-			if (v1.Equals(v2))
+			if (v1.IsZero() || v2.IsZero() || v1.Equals(v2))
 			{
 				return 0.0;
 			}
