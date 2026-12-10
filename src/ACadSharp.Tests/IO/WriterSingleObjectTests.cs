@@ -24,6 +24,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 	static WriterSingleObjectTests()
 	{
 		Data = new();
+		Data.Add(new(nameof(SingleCaseGenerator.LayoutPreservesOrthographicUcs)));
 		Data.Add(new(nameof(SingleCaseGenerator.ViewportPreservesOrthographicUcs)));
 		Data.Add(new(nameof(SingleCaseGenerator.Empty)));
 		Data.Add(new(nameof(SingleCaseGenerator.ArrowBlocks)));
@@ -1277,6 +1278,22 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			};
 		}
 
+		public void LayoutPreservesOrthographicUcs()
+		{
+			Layout layout = new Layout("Orthographic")
+			{
+				UcsOrthographicType = OrthographicType.Left
+			};
+			this.Document.Layouts.Add(layout);
+
+			this.AssertRoundtrip = doc =>
+			{
+				Layout written = doc.GetCadObject<Layout>(layout.Handle);
+				Assert.NotNull(written);
+				Assert.Equal(OrthographicType.Left, written.UcsOrthographicType);
+     	};
+		}
+    
 		public void ViewportPreservesOrthographicUcs()
 		{
 			Viewport viewport = new Viewport
