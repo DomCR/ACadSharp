@@ -18,7 +18,18 @@ public partial class TableStyle : NonGraphicalObject, IDxfClassDefined
 	/// <summary>
 	/// Gets the default TableStyle.
 	/// </summary>
-	public static TableStyle Default { get { return new TableStyle(DefaultName); } }
+	public static TableStyle Default
+	{
+		get
+		{
+			var def = new TableStyle(DefaultName)
+			{
+				Description = DefaultName,
+			};
+			return def;
+		}
+	}
+
 
 	/// <summary>
 	/// Gets the collection of cell styles applied to the table entity.
