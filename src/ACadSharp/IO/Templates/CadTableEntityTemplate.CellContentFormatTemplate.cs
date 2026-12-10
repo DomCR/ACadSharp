@@ -27,7 +27,7 @@ internal partial class CadTableStyleTemplate
 			}
 			else if ((this.TextStyleHandle != null && this.TextStyleHandle != 0) || !string.IsNullOrEmpty(this.TextStyleName))
 			{
-				builder.Notify($"{typeof(TextStyle).FullName} table reference with handle: {this.TextStyleName} | name: {this.TextStyleName} not found for {this.Format.GetType().FullName}", NotificationType.Warning);
+				builder.Notify($"{typeof(TextStyle).FullName} table reference with handle: {this.TextStyleHandle} | name: {this.TextStyleName} not found for {this.Format.GetType().FullName}", NotificationType.Warning);
 			}
 		}
 	}

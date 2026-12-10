@@ -20,19 +20,15 @@ internal abstract class CadDocumentBuilder
 
 	public BlockRecordsTable BlockRecords { get; set; } = new BlockRecordsTable();
 
+	public CadReaderConfiguration Configuration { get; }
+
 	public CadFileDataStorage DataStorage { get; set; }
 
 	public DimensionStylesTable DimensionStyles { get; set; } = new DimensionStylesTable();
 
 	public CadDocument DocumentToBuild { get; }
 
-	public abstract bool IgnoreProxyGraphics { get; }
-
 	public ulong InitialHandSeed { get; set; } = 0;
-
-	public abstract bool KeepUnknownEntities { get; }
-
-	public abstract bool KeepUnknownNonGraphicalObjects { get; }
 
 	public LayersTable Layers { get; set; } = new LayersTable();
 
@@ -62,10 +58,11 @@ internal abstract class CadDocumentBuilder
 
 	protected List<ICadObjectTemplate> unassignedObjects = new();
 
-	public CadDocumentBuilder(ACadVersion version, CadDocument document)
+	public CadDocumentBuilder(ACadVersion version, CadDocument document, CadReaderConfiguration configuration)
 	{
 		this.Version = version;
 		this.DocumentToBuild = document;
+		this.Configuration = configuration;
 	}
 
 	public void AddTemplate(ICadObjectTemplate template)
@@ -213,13 +210,13 @@ internal abstract class CadDocumentBuilder
 
 		if (this.cadObjects.TryGetValue(handle.Value, out CadObject obj))
 		{
-			if (obj is UnknownEntity && !this.KeepUnknownEntities)
+			if (obj is UnknownEntity && !this.Configuration.KeepUnknownEntities)
 			{
 				value = null;
 				return false;
 			}
 
-			if (obj is UnknownNonGraphicalObject && !this.KeepUnknownNonGraphicalObjects)
+			if (obj is UnknownNonGraphicalObject && !this.Configuration.KeepUnknownNonGraphicalObjects)
 			{
 				value = null;
 				return false;
