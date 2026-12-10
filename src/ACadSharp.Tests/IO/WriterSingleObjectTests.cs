@@ -2488,6 +2488,8 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				Assert.Equal(lt1.Segments.Count(), result1.Segments.Count());
 				Assert.Equal(lt2.Segments.Count(), result2.Segments.Count());
 				Assert.NotNull(doc.GetCadObject<TextStyle>(style.Handle));
+				Assert.Equal(TextStyle.DefaultName, result1.Segments.Single(s => s.IsText).Style?.Name);
+				Assert.Equal(style.Name, result2.Segments.Single(s => s.IsText).Style?.Name);
 			};
 		}
 
