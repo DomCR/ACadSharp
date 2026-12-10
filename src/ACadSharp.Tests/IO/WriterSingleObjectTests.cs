@@ -6,6 +6,7 @@ using ACadSharp.IO;
 using ACadSharp.Objects;
 using ACadSharp.Tables;
 using ACadSharp.Tests.Common;
+using ACadSharp.Types.Units;
 using ACadSharp.XData;
 using CSMath;
 using System;
@@ -66,6 +67,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data.Add(new(nameof(SingleCaseGenerator.ClosedPolyline3DTest)));
 		Data.Add(new(nameof(SingleCaseGenerator.SinglePdfUnderlay)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleRasterImage)));
+		Data.Add(new(nameof(SingleCaseGenerator.RasterVariablesPreservesImageUnits)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleWipeout)));
 		Data.Add(new(nameof(SingleCaseGenerator.CreateLayout)));
 		Data.Add(new(nameof(SingleCaseGenerator.EntityTransparency)));
@@ -3230,6 +3232,25 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 
 				Assert.NotNull(result);
 				EntityComparator.IsEqual(point, result);
+			};
+		}
+
+		public void RasterVariablesPreservesImageUnits()
+		{
+			const string key = "ACAD_IMAGE_VARS";
+			RasterVariables variables = new RasterVariables
+			{
+				DisplayQuality = ImageDisplayQuality.High,
+				Units = ImageUnits.Inches
+			};
+			this.Document.RootDictionary.Add(key, variables);
+
+			this.AssertRoundtrip = (doc) =>
+			{
+				RasterVariables result = doc.RootDictionary.GetEntry<RasterVariables>(key);
+				Assert.NotNull(result);
+				Assert.Equal(variables.DisplayQuality, result.DisplayQuality);
+				Assert.Equal(variables.Units, result.Units);
 			};
 		}
 
