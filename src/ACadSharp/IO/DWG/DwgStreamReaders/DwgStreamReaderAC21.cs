@@ -1,4 +1,5 @@
-﻿using CSUtilities.Converters;
+﻿using ACadSharp.IO.DWG.DwgStreamReaders;
+using CSUtilities.Converters;
 using System.IO;
 using System.Text;
 
