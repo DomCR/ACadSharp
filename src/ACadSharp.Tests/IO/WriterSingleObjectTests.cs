@@ -26,6 +26,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data = new();
 		Data.Add(new(nameof(SingleCaseGenerator.LayoutPreservesOrthographicUcs)));
 		Data.Add(new(nameof(SingleCaseGenerator.ViewportPreservesOrthographicUcs)));
+		Data.Add(new(nameof(SingleCaseGenerator.PaperImageOrigins)));
 		Data.Add(new(nameof(SingleCaseGenerator.Empty)));
 		Data.Add(new(nameof(SingleCaseGenerator.ArrowBlocks)));
 		Data.Add(new(nameof(SingleCaseGenerator.AddBlockWithMTextAttributes)));
@@ -1312,6 +1313,44 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				OrthographicType expected = this.Format == CadFileFormat.DWG && doc.Header.Version < ACadVersion.AC1015
 					? OrthographicType.None : OrthographicType.Right;
 				Assert.Equal(expected, written.UcsOrthographicType);
+			};
+		}
+
+		public void PaperImageOrigins()
+		{
+			PlotSettings pageSetup = new PlotSettings("OriginProbe") { PaperImageOrigin = new XY(6.5, 11.75) };
+			this.Document.RootDictionary.GetEntry<CadDictionary>(CadDictionary.AcadPlotSettings).Add(pageSetup);
+			Layout layout = this.Document.PaperSpace.Layout;
+			layout.PaperImageOrigin = new XY(3.5, 9.25);
+
+			this.AssertRoundtrip = doc =>
+			{
+				void assertPaperImageOrigins(CadDocument document, ulong settingsHandle, ulong layoutHandle)
+				{
+					PlotSettings settings = document.GetCadObject<PlotSettings>(settingsHandle);
+					Layout layout = document.GetCadObject<Layout>(layoutHandle);
+					Assert.Equal(new XY(6.5, 11.75), settings.PaperImageOrigin);
+					Assert.Equal(6.5, settings.PaperImageOriginX);
+					Assert.Equal(11.75, settings.PaperImageOriginY);
+					Assert.Equal(new XY(3.5, 9.25), layout.PaperImageOrigin);
+					Assert.Equal(3.5, layout.PaperImageOriginX);
+					Assert.Equal(9.25, layout.PaperImageOriginY);
+				}
+
+				assertPaperImageOrigins(doc, pageSetup.Handle, layout.Handle);
+
+				if (this.Format == CadFileFormat.DXF)
+				{
+					using MemoryStream dxfOutput = new MemoryStream();
+					DxfWriter.Write(dxfOutput, doc, true);
+					using MemoryStream reopenedDxf = new MemoryStream(dxfOutput.ToArray());
+					assertPaperImageOrigins(DxfReader.Read(reopenedDxf), pageSetup.Handle, layout.Handle);
+
+					using MemoryStream dwgOutput = new MemoryStream();
+					DwgWriter.Write(dwgOutput, doc);
+					using MemoryStream reopenedDwg = new MemoryStream(dwgOutput.ToArray());
+					assertPaperImageOrigins(DwgReader.Read(reopenedDwg), pageSetup.Handle, layout.Handle);
+				}
 			};
 		}
 
