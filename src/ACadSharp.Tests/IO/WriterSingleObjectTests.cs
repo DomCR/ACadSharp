@@ -24,6 +24,8 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 	static WriterSingleObjectTests()
 	{
 		Data = new();
+		Data.Add(new(nameof(SingleCaseGenerator.LayoutPreservesOrthographicUcs)));
+		Data.Add(new(nameof(SingleCaseGenerator.ViewportPreservesOrthographicUcs)));
 		Data.Add(new(nameof(SingleCaseGenerator.PreservesXDataLayerReference)));
 		Data.Add(new(nameof(SingleCaseGenerator.Empty)));
 		Data.Add(new(nameof(SingleCaseGenerator.ArrowBlocks)));
@@ -1274,6 +1276,43 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 
 				Assert.NotNull(result);
 				Assert.Equal(layer.Name, result.Name);
+			};
+		}
+
+		public void LayoutPreservesOrthographicUcs()
+		{
+			Layout layout = new Layout("Orthographic")
+			{
+				UcsOrthographicType = OrthographicType.Left
+			};
+			this.Document.Layouts.Add(layout);
+
+			this.AssertRoundtrip = doc =>
+			{
+				Layout written = doc.GetCadObject<Layout>(layout.Handle);
+				Assert.NotNull(written);
+				Assert.Equal(OrthographicType.Left, written.UcsOrthographicType);
+     	};
+		}
+    
+		public void ViewportPreservesOrthographicUcs()
+		{
+			Viewport viewport = new Viewport
+			{
+				Center = new XYZ(100, 100, 0),
+				Width = 50,
+				Height = 50,
+				UcsOrthographicType = OrthographicType.Right
+			};
+			this.Document.PaperSpace.Layout.AddViewport(viewport);
+
+			this.AssertRoundtrip = doc =>
+			{
+				Viewport written = doc.GetCadObject<Viewport>(viewport.Handle);
+				Assert.NotNull(written);
+				OrthographicType expected = this.Format == CadFileFormat.DWG && doc.Header.Version < ACadVersion.AC1015
+					? OrthographicType.None : OrthographicType.Right;
+				Assert.Equal(expected, written.UcsOrthographicType);
 			};
 		}
 
