@@ -1333,36 +1333,35 @@ internal partial class DwgObjectWriter : DwgSectionIO
 
 		foreach (LineType.Segment segment in ltype.Segments)
 		{
+			short shapeNumber = segment.ShapeNumber;
 			if (segment.Flags.HasFlag(LineTypeShapeFlags.Text))
 			{
 				if (textArea == null || string.IsNullOrEmpty(segment.Text))
 				{
-					segment.ShapeNumber = 0;
+					shapeNumber = 0;
 				}
 				else
 				{
 					byte[] textBytes = textEncoding.GetBytes(segment.Text);
 					int required = textBytes.Length + textTerminator.Length;
 
-					if (textCursor + required <= textArea.Length)
+					if (required > textArea.Length - textCursor)
 					{
-						segment.ShapeNumber = (short)textCursor;
-						Buffer.BlockCopy(textBytes, 0, textArea, textCursor, textBytes.Length);
-						textCursor += textBytes.Length;
-						Buffer.BlockCopy(textTerminator, 0, textArea, textCursor, textTerminator.Length);
-						textCursor += textTerminator.Length;
+						throw new InvalidOperationException($"Linetype '{ltype.Name}' text exceeds the {textArea.Length}-byte DWG string area.");
 					}
-					else
-					{
-						segment.ShapeNumber = 0;
-					}
+
+					shapeNumber = (short)textCursor;
+					Buffer.BlockCopy(textBytes, 0, textArea, textCursor, textBytes.Length);
+					textCursor += textBytes.Length;
+					Buffer.BlockCopy(textTerminator, 0, textArea, textCursor, textTerminator.Length);
+					textCursor += textTerminator.Length;
 				}
 			}
 
 			//Dash length BD 49 Dash or dot specifier.
 			this._writer.WriteBitDouble(segment.Length);
 			//Complex shapecode BS 75 Shape number if shapeflag is 2, or index into the string area if shapeflag is 4.
-			this._writer.WriteBitShort(segment.ShapeNumber);
+			this._writer.WriteBitShort(shapeNumber);
 
 			//X - offset RD 44 (0.0 for a simple dash.)
 			//Y - offset RD 45(0.0 for a simple dash.)
