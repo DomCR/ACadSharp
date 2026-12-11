@@ -121,6 +121,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data.Add(new(nameof(SingleCaseGenerator.AnonymousBlockWithShortName)));
 		Data.Add(new(nameof(SingleCaseGenerator.LongTableEntryNames)));
 		Data.Add(new(nameof(SingleCaseGenerator.FieldCadValues)));
+		Data.Add(new(nameof(SingleCaseGenerator.SingleSurface)));
 	}
 
 	public WriterSingleObjectTests(ITestOutputHelper output) : base(output)
@@ -3300,6 +3301,69 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				EntityComparator.IsEqual(raster, result);
 				Assert.NotNull(result.Definition);
 				Assert.Equal(definition.Name, result.Definition.Name);
+			};
+		}
+
+		public void SingleSurface()
+		{
+			Surface surface = new Surface();
+			surface.SetAcisText(string.Join("\n",
+				"400 42 1 0",
+				"16 Autodesk AutoCAD 20 ASM 230.7.0.65535 NT 24 Tue Dec  2 10:27:20 2025",
+				"25.39999999999999858 9.999999999999999547e-07 1.000000000000000036e-10",
+				"body $-1 $1 $-1 $2 #",
+				"lump $-1 $-1 $3 $0 #",
+				"transform $-1 1 0 0 0 1 0 0 0 1 15.27672546982375934 -223.3501226607159253 0 1 no_rotate no_reflect no_shear #",
+				"shell $-1 $-1 $-1 $4 $-1 $1 #",
+				"face $-1 $-1 $5 $3 $-1 $6 forward double out #",
+				"loop $-1 $-1 $7 $4 #",
+				"plane-surface $-1 9.750740636698070674 2.966094623831469157 0 0 0 1 1 0 0 forward_v I I I I #",
+				"coedge $-1 $8 $9 $-1 $10 forward $5 $-1 #",
+				"coedge $-1 $11 $7 $-1 $12 forward $5 $-1 #",
+				"coedge $-1 $7 $13 $-1 $14 forward $5 $-1 #",
+				"edge $-1 $15 $16 $7 $17 forward #",
+				"coedge $-1 $18 $8 $-1 $19 forward $5 $-1 #",
+				"edge $-1 $16 $20 $8 $21 forward #",
+				"coedge $-1 $9 $22 $-1 $23 forward $5 $-1 #",
+				"edge $-1 $24 $15 $9 $25 forward #",
+				"vertex $-1 $10 $26 #",
+				"vertex $-1 $10 $27 #",
+				"straight-curve $-1 8.457383344332725983 4.380771426791326917 0 -0.5020843707428912506 -0.8648186426388568826 0 F 0 F 3.907787419987343469 #",
+				"coedge $-1 $22 $11 $-1 $28 forward $5 $-1 #",
+				"edge $-1 $20 $29 $11 $30 forward #",
+				"vertex $-1 $12 $31 #",
+				"straight-curve $-1 6.495344356571393973 1.001244014516672109 0 0.9073447653561567128 -0.4203872937908338381 0 F 0 F 3.430007711688748628 #",
+				"coedge $-1 $13 $18 $-1 $32 forward $5 $-1 #",
+				"edge $-1 $33 $24 $13 $34 forward #",
+				"vertex $-1 $23 $35 #",
+				"straight-curve $-1 10.12624389251496382 3.299322661464401563 0 -0.8392035002933501131 0.5438175108392420132 0 F 0 F 1.988624389196273157 #",
+				"point $-1 8.457383344332725983 4.380771426791326917 0 #",
+				"point $-1 6.495344356571393973 1.001244014516672109 0 #",
+				"edge $-1 $29 $36 $18 $37 forward #",
+				"vertex $-1 $19 $38 #",
+				"straight-curve $-1 9.607543898903429636 -0.4406876450818515423 0 0.7621231915421829983 0.6474320357485849886 0 F 0 F 4.349912713704284783 #",
+				"point $-1 9.607543898903429636 -0.4406876450818515423 0 #",
+				"edge $-1 $36 $33 $22 $39 forward #",
+				"vertex $-1 $32 $40 #",
+				"straight-curve $-1 8.885874506662787553 6.340897283004323981 0 0.3776126258984738859 -0.9259636627654775909 0 F 0 F 3.284766718011345787 #",
+				"point $-1 10.12624389251496382 3.299322661464401563 0 #",
+				"vertex $-1 $28 $41 #",
+				"straight-curve $-1 12.92271325920165737 2.375585198480365534 0 -0.3381567970133081968 0.9410897835136137202 0 F 0 F 2.801041304824904987 #",
+				"point $-1 12.92271325920165737 2.37558519848036509 0 #",
+				"straight-curve $-1 11.97552210326009003 5.011616553650725336 0 -0.9185901620222288733 0.3952114803949595689 0 F 0 F 3.363466891258232838 #",
+				"point $-1 8.885874506662787553 6.340897283004323981 0 #",
+				"point $-1 11.97552210326009003 5.011616553650725336 0 #",
+				"End-of-ACIS-data"));
+
+			this.Document.Entities.Add(surface);
+
+			this.AssertRoundtrip = (doc) =>
+			{
+				Surface result = doc.GetCadObject<Surface>(surface.Handle);
+
+				Assert.NotNull(result);
+				EntityComparator.IsEqual(surface, result);
+				Assert.Equal(surface.GetAcisText().TrimEnd(), result.GetAcisText().TrimEnd());
 			};
 		}
 
