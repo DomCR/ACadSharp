@@ -1315,6 +1315,36 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			};
 		}
 
+		public static SingleCaseGenerator DimStylePreservesTextArrowFit()
+		{
+			SingleCaseGenerator data = new(nameof(DimStylePreservesTextArrowFit));
+			const TextArrowFitType headerFit = TextArrowFitType.TextFirst;
+			data.Document.Header.DimensionDimensionTextArrowFit = headerFit;
+			TextArrowFitType[] fits =
+			{
+				TextArrowFitType.Both,
+				TextArrowFitType.ArrowsFirst,
+				TextArrowFitType.TextFirst,
+				TextArrowFitType.BestFit
+			};
+
+			foreach (TextArrowFitType fit in fits)
+			{
+				data.Document.DimensionStyles.Add(new DimensionStyle(fit.ToString()) { DimensionTextArrowFit = fit });
+			}
+
+			data.AssertRoundtrip = doc =>
+			{
+				Assert.Equal(headerFit, doc.Header.DimensionDimensionTextArrowFit);
+				foreach (TextArrowFitType fit in fits)
+				{
+					Assert.Equal(fit, doc.DimensionStyles[fit.ToString()].DimensionTextArrowFit);
+				}
+			};
+			data.HasExecuted = true;
+			return data;
+		}
+
 		public void Deserialize(IXunitSerializationInfo info)
 		{
 			this.Name = info.GetValue<string>(nameof(this.Name));
