@@ -1994,6 +1994,8 @@ internal abstract partial class DxfSectionWriterBase
 		this._writer.Write(111, vp.UcsXAxis, map);
 
 		this._writer.Write(112, vp.UcsYAxis, map);
+
+		this._writer.Write(79, (short)vp.UcsOrthographicType, map);
 	}
 
 	private void writeXLine(XLine xline)
