@@ -26,6 +26,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data = new();
 		Data.Add(new(nameof(SingleCaseGenerator.LayoutPreservesOrthographicUcs)));
 		Data.Add(new(nameof(SingleCaseGenerator.ViewportPreservesOrthographicUcs)));
+		Data.Add(new(nameof(SingleCaseGenerator.Polyline2DPreservesThicknessAndDefaultWidths)));
 		Data.Add(new(nameof(SingleCaseGenerator.Empty)));
 		Data.Add(new(nameof(SingleCaseGenerator.ArrowBlocks)));
 		Data.Add(new(nameof(SingleCaseGenerator.AddBlockWithMTextAttributes)));
@@ -1312,6 +1313,31 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				OrthographicType expected = this.Format == CadFileFormat.DWG && doc.Header.Version < ACadVersion.AC1015
 					? OrthographicType.None : OrthographicType.Right;
 				Assert.Equal(expected, written.UcsOrthographicType);
+			};
+		}
+
+		public void Polyline2DPreservesThicknessAndDefaultWidths()
+		{
+			Polyline2D polyline = new Polyline2D(new[]
+			{
+				new Vertex2D { Location = XYZ.Zero, StartWidth = 2, EndWidth = 3 },
+				new Vertex2D { Location = new XYZ(10, 0, 0) }
+			}, false)
+			{
+				Thickness = -1.5,
+				StartWidth = 4,
+				EndWidth = 5
+			};
+			this.Document.Entities.Add(polyline);
+
+			this.AssertRoundtrip = doc =>
+			{
+				Polyline2D written = Assert.Single(doc.Entities.OfType<Polyline2D>());
+				Assert.Equal(-1.5, written.Thickness);
+				Assert.Equal(4, written.StartWidth);
+				Assert.Equal(5, written.EndWidth);
+				Assert.Equal(2, written.Vertices.First().StartWidth);
+				Assert.Equal(3, written.Vertices.First().EndWidth);
 			};
 		}
 
