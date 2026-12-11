@@ -403,6 +403,8 @@ internal abstract partial class DxfSectionWriterBase
 		this._writer.Write(11, dim.TextMiddlePoint, map);
 		this._writer.Write(12, dim.InsertionPoint, map);
 
+		double horizontalDirection = MathHelper.RadToDeg(dim.HorizontalDirection, normalize: false);
+		this._writer.WriteIfNotDefault(51, horizontalDirection, 0.0);
 		this._writer.Write(53, dim.TextRotation, map);
 		this._writer.Write(70, (short)dim.Flags, map);
 		this._writer.Write(71, (short)dim.AttachmentPoint, map);

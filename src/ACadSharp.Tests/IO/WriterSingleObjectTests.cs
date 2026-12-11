@@ -26,6 +26,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data = new();
 		Data.Add(new(nameof(SingleCaseGenerator.LayoutPreservesOrthographicUcs)));
 		Data.Add(new(nameof(SingleCaseGenerator.ViewportPreservesOrthographicUcs)));
+		Data.Add(new(nameof(SingleCaseGenerator.DimensionPreservesHorizontalDirection)));
 		Data.Add(new(nameof(SingleCaseGenerator.Empty)));
 		Data.Add(new(nameof(SingleCaseGenerator.ArrowBlocks)));
 		Data.Add(new(nameof(SingleCaseGenerator.AddBlockWithMTextAttributes)));
@@ -1312,6 +1313,24 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				OrthographicType expected = this.Format == CadFileFormat.DWG && doc.Header.Version < ACadVersion.AC1015
 					? OrthographicType.None : OrthographicType.Right;
 				Assert.Equal(expected, written.UcsOrthographicType);
+			};
+		}
+
+		public void DimensionPreservesHorizontalDirection()
+		{
+			double direction = MathHelper.DegToRad(-30);
+			this.Document.Entities.Add(new DimensionOrdinate
+			{
+				FeatureLocation = new XYZ(4, 2, 0),
+				LeaderEndpoint = new XYZ(4, 5, 0),
+				HorizontalDirection = direction,
+				IsOrdinateTypeX = true
+			});
+
+			this.AssertRoundtrip = doc =>
+			{
+				DimensionOrdinate written = Assert.Single(doc.Entities.OfType<DimensionOrdinate>());
+				Assert.Equal(direction, written.HorizontalDirection, 12);
 			};
 		}
 
