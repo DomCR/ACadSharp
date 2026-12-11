@@ -119,7 +119,7 @@ public partial class TableStyle
 		/// Gets or sets the value data type.
 		/// </summary>
 		[DxfCodeValue(92)]
-		public int ValueDataType { get; set; } = 512;
+		public int ValueDataType { get; set; }
 
 		/// <summary>
 		/// Gets or sets the value format string.

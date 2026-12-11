@@ -26,7 +26,8 @@ public partial class TableStyle
 					StyleClass = CellStyleClass.Label,
 					Id = 3,
 					HasData = true,
-					Alignment = 2
+					Alignment = 2,
+					CellAlignment = CellAlignmentType.TopCenter,
 				};
 
 				return data;
@@ -47,7 +48,8 @@ public partial class TableStyle
 					Id = 2,
 					HasData = true,
 					TextHeight = 0.25d,
-					Alignment = 5
+					Alignment = 5,
+					CellAlignment = CellAlignmentType.MiddleCenter,
 				};
 
 				return data;
@@ -67,7 +69,8 @@ public partial class TableStyle
 					StyleClass = CellStyleClass.Label,
 					Id = 4,
 					HasData = true,
-					Alignment = 1
+					Alignment = 1,
+					CellAlignment = CellAlignmentType.MiddleCenter,
 				};
 
 				return data;
@@ -87,7 +90,8 @@ public partial class TableStyle
 					StyleClass = CellStyleClass.Data,
 					Id = 1,
 					HasData = true,
-					Alignment = 5
+					Alignment = 5,
+					CellAlignment = CellAlignmentType.MiddleCenter,
 				};
 
 				return data;
@@ -99,7 +103,7 @@ public partial class TableStyle
 		/// Override applied at the cell level.
 		/// </summary>
 		[DxfCodeValue(63)]
-		public Color BackgroundColor { get; set; } = Color.ByEntity;
+		public Color BackgroundColor { get; set; } = Color.ByLayer;
 
 		/// <summary>
 		/// Gets or sets the bottom border style of the cell.
@@ -146,7 +150,7 @@ public partial class TableStyle
 		/// Override applied at the cell level.
 		/// </summary>
 		[DxfCodeValue(283)]
-		public bool IsFillColorOn { get; set; }
+		public bool IsFillColorOn { get; set; } = false;
 
 		/// <summary>
 		/// Gets or sets the left border style of the cell.
