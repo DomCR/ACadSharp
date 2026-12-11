@@ -26,6 +26,8 @@ public partial class TableStyle
 					StyleClass = CellStyleClass.Label,
 					Id = 3,
 					HasData = true,
+					Alignment = 2,
+					CellAlignment = CellAlignmentType.TopCenter,
 				};
 
 				return data;
@@ -45,6 +47,9 @@ public partial class TableStyle
 					StyleClass = CellStyleClass.Data,
 					Id = 2,
 					HasData = true,
+					TextHeight = 0.25d,
+					Alignment = 5,
+					CellAlignment = CellAlignmentType.MiddleCenter,
 				};
 
 				return data;
@@ -64,6 +69,8 @@ public partial class TableStyle
 					StyleClass = CellStyleClass.Label,
 					Id = 4,
 					HasData = true,
+					Alignment = 1,
+					CellAlignment = CellAlignmentType.MiddleCenter,
 				};
 
 				return data;
@@ -83,6 +90,8 @@ public partial class TableStyle
 					StyleClass = CellStyleClass.Data,
 					Id = 1,
 					HasData = true,
+					Alignment = 5,
+					CellAlignment = CellAlignmentType.MiddleCenter,
 				};
 
 				return data;
@@ -94,7 +103,7 @@ public partial class TableStyle
 		/// Override applied at the cell level.
 		/// </summary>
 		[DxfCodeValue(63)]
-		public Color BackgroundColor { get; set; }
+		public Color BackgroundColor { get; set; } = Color.ByLayer;
 
 		/// <summary>
 		/// Gets or sets the bottom border style of the cell.
@@ -104,7 +113,7 @@ public partial class TableStyle
 		/// <summary>
 		/// Gets or sets the bottom margin of the cell.
 		/// </summary>
-		public double BottomMargin { get; set; }
+		public double BottomMargin { get; set; } = 0.06d;
 
 		/// <summary>
 		/// Gets or sets the alignment of the content within a cell.
@@ -122,7 +131,7 @@ public partial class TableStyle
 		/// <summary>
 		/// Gets or sets the layout flags that control how content is arranged within the cell.
 		/// </summary>
-		public CellContentLayoutFlags ContentLayoutFlags { get; set; }
+		public CellContentLayoutFlags ContentLayoutFlags { get; set; } = CellContentLayoutFlags.Flow;
 
 		public CellOverrideFlags OverrideFlags { get; set; }
 
@@ -141,7 +150,7 @@ public partial class TableStyle
 		/// Override applied at the cell level.
 		/// </summary>
 		[DxfCodeValue(283)]
-		public bool IsFillColorOn { get; set; }
+		public bool IsFillColorOn { get; set; } = false;
 
 		/// <summary>
 		/// Gets or sets the left border style of the cell.
@@ -151,18 +160,18 @@ public partial class TableStyle
 		/// <summary>
 		/// Gets or sets the horizontal spacing between cell margins.
 		/// </summary>
-		public double MarginHorizontalSpacing { get; set; }
+		public double MarginHorizontalSpacing { get; set; } = 0.18d;
 
 		/// <summary>
 		/// Gets or sets the flags that indicate which margin overrides are applied.
 		/// </summary>
 		[DxfCodeValue(171)]
-		public MarginFlags MarginOverrideFlags { get; set; }
+		public MarginFlags MarginOverrideFlags { get; set; } = MarginFlags.Override;
 
 		/// <summary>
 		/// Gets or sets the vertical spacing between cell margins.
 		/// </summary>
-		public double MarginVerticalSpacing { get; set; }
+		public double MarginVerticalSpacing { get; set; } = 0.18d;
 
 		/// <summary>
 		/// Gets or sets the name of the cell style.
@@ -200,7 +209,7 @@ public partial class TableStyle
 		/// <summary>
 		/// Gets or sets the right margin of the cell.
 		/// </summary>
-		public double RightMargin { get; set; }
+		public double RightMargin { get; set; } = 0.06d;
 
 		/// <summary>
 		/// Gets or sets the class of the cell style, which categorizes the style type.
@@ -229,7 +238,7 @@ public partial class TableStyle
 		/// Gets or sets the type of the cell style.
 		/// </summary>
 		[DxfCodeValue(90)]
-		public CellStyleType Type { get; set; }
+		public CellStyleType Type { get; set; } = CellStyleType.Table;
 
 		/// <summary>
 		/// Gets or sets the vertical inside border style of the cell.
@@ -294,7 +303,7 @@ public partial class TableStyle
 		public CellOverrideFlags GetOverrideFlags()
 		{
 			CellOverrideFlags flags = CellOverrideFlags.None;
-			
+
 
 
 			return flags;

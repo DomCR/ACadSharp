@@ -72,13 +72,13 @@ public partial class TableStyle
 		/// Gets or sets the scale applied to the content.
 		/// </summary>
 		[DxfCodeValue(144)]
-		public double Scale { get; set; }
+		public double Scale { get; set; } = 1.0d;
 
 		/// <summary>
 		/// Gets or sets the text height for the content.
 		/// </summary>
 		[DxfCodeValue(140)]
-		public double TextHeight { get; set; }
+		public double TextHeight { get; set; } = 0.18;
 
 		/// <summary>
 		/// Gets or sets the text style used by the content.
@@ -125,7 +125,7 @@ public partial class TableStyle
 		/// Gets or sets the value format string.
 		/// </summary>
 		[DxfCodeValue(300)]
-		public string ValueFormatString { get; set; }
+		public string ValueFormatString { get; set; } = string.Empty;
 
 		/// <summary>
 		/// Gets or sets the value unit type.
@@ -135,7 +135,7 @@ public partial class TableStyle
 
 		private CadObject _owner;
 
-		private TextStyle _textStyle = null;
+		private TextStyle _textStyle = TextStyle.Default;
 
 		/// <summary>
 		/// Creates a copy of the current <see cref="ContentFormat"/> instance.
