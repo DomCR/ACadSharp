@@ -26,6 +26,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data = new();
 		Data.Add(new(nameof(SingleCaseGenerator.LayoutPreservesOrthographicUcs)));
 		Data.Add(new(nameof(SingleCaseGenerator.ViewportPreservesOrthographicUcs)));
+		Data.Add(new(nameof(SingleCaseGenerator.PreservesXDataLayerReference)));
 		Data.Add(new(nameof(SingleCaseGenerator.Empty)));
 		Data.Add(new(nameof(SingleCaseGenerator.ArrowBlocks)));
 		Data.Add(new(nameof(SingleCaseGenerator.AddBlockWithMTextAttributes)));
@@ -1312,6 +1313,26 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				OrthographicType expected = this.Format == CadFileFormat.DWG && doc.Header.Version < ACadVersion.AC1015
 					? OrthographicType.None : OrthographicType.Right;
 				Assert.Equal(expected, written.UcsOrthographicType);
+			};
+		}
+
+		public void PreservesXDataLayerReference()
+		{
+			Line entity = new Line(XYZ.Zero, XYZ.AxisX);
+			AppId app = new AppId("LAYER_APP");
+			this.Document.AppIds.Add(app);
+
+			Layer layer = new Layer("app_layer");
+			this.Document.Layers.Add(layer);
+			entity.ExtendedData.Add(app, new[] { new ExtendedDataLayer(layer.Handle) });
+			this.Document.Entities.Add(entity);
+
+			this.AssertRoundtrip = doc =>
+			{
+				Entity result = Assert.Single(doc.Entities);
+				Assert.True(result.ExtendedData.TryGet("LAYER_APP", out ExtendedData data));
+				ExtendedDataLayer reference = Assert.IsType<ExtendedDataLayer>(Assert.Single(data.Records));
+				Assert.Equal("app_layer", reference.ResolveReference(doc).Name, ignoreCase: true);
 			};
 		}
 
