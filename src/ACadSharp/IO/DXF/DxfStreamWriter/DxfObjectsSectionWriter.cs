@@ -303,7 +303,7 @@ internal class DxfObjectsSectionWriter : DxfSectionWriterBase
 
 		this._writer.Write(146, layout.Elevation, map);
 
-		this._writer.Write(76, (short)0, map);
+		this._writer.Write(76, (short)layout.UcsOrthographicType, map);
 
 		this._writer.WriteHandle(330, layout.AssociatedBlock, map);
 	}
