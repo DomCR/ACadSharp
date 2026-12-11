@@ -1315,6 +1315,43 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			};
 		}
 
+		public static SingleCaseGenerator MTextAutoHeightColumns()
+		{
+			SingleCaseGenerator data = new(nameof(MTextAutoHeightColumns));
+			MText text = new MText
+			{
+				Value = "Dynamic columns",
+				IsAnnotative = false
+			};
+			text.ColumnData.ColumnType = ColumnType.DynamicColumns;
+			text.ColumnData.AutoHeight = true;
+			text.ColumnData.Width = 80;
+			text.ColumnData.Gutter = 12;
+			// The writer takes the count from this list but omits the heights for auto-height columns.
+			text.ColumnData.Heights.AddRange(new[] { 20d, 30d, 40d });
+			data.Document.Entities.Add(text);
+
+			data.AssertRoundtrip = doc =>
+			{
+				void assertColumns(CadDocument document)
+				{
+					MText written = Assert.Single(document.Entities.OfType<MText>());
+					Assert.Equal(ColumnType.DynamicColumns, written.ColumnData.ColumnType);
+					Assert.True(written.ColumnData.AutoHeight);
+					Assert.Empty(written.ColumnData.Heights);
+					Assert.Equal(3, written.ColumnData.ColumnCount);
+				}
+
+				assertColumns(doc);
+				using MemoryStream output = new MemoryStream();
+				DwgWriter.Write(output, doc);
+				using MemoryStream input = new MemoryStream(output.ToArray());
+				assertColumns(DwgReader.Read(input));
+			};
+			data.HasExecuted = true;
+			return data;
+		}
+
 		public void Deserialize(IXunitSerializationInfo info)
 		{
 			this.Name = info.GetValue<string>(nameof(this.Name));
