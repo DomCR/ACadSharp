@@ -37,7 +37,6 @@ public abstract class CadObject : IHandledCadObject
 
 			return this._extendedData;
 		}
-
 		private set
 		{
 			this._extendedData = value;
@@ -183,8 +182,16 @@ public abstract class CadObject : IHandledCadObject
 
 		//Collections
 		clone._reactors = null;
-		clone._extendedData = null;
 		clone.XDictionary = this._xdictionary?.CloneTyped();
+
+		if (this._extendedData != null)
+		{
+			clone._extendedData = new ExtendedDataDictionary(clone);
+			foreach (var item in this._extendedData)
+			{
+				clone.ExtendedData.Add(item.Key.Name, item.Value.Clone());
+			}
+		}
 
 		return clone;
 	}

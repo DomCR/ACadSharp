@@ -57,7 +57,7 @@ internal abstract partial class DxfSectionWriterBase
 				break;
 			case Insert insert:
 				this.writeInsert(insert);
-				break;
+				return;
 			case Leader leader:
 				this.writeLeader(leader);
 				break;
@@ -106,7 +106,7 @@ internal abstract partial class DxfSectionWriterBase
 					default:
 						throw new NotImplementedException($"Polyline not implemented {polyline.GetType().FullName}");
 				}
-				break;
+				return;
 			case ProxyEntity proxyEntity:
 				this.writeProxyEntity(proxyEntity);
 				break;
@@ -187,7 +187,7 @@ internal abstract partial class DxfSectionWriterBase
 			case Seqend://Manually assign at the end of the collections
 			case UnknownEntity:
 			case MechanicalEntity:
-			case Wall:
+			case AecEntity:
 			case Surface when this.Version < ACadVersion.AC1021:
 			case Solid3D when this.Version < ACadVersion.AC1014:
 			case CadBody when this.Version < ACadVersion.AC1014:
@@ -847,11 +847,11 @@ internal abstract partial class DxfSectionWriterBase
 
 		this._writer.Write(210, insert.Normal, map);
 
+		this.writeExtendedData(insert.ExtendedData);
+
 		if (insert.HasAttributes)
 		{
 			this._writer.Write(66, 1);
-
-			//WARNING: Write extended data before attributes
 
 			foreach (var att in insert.Attributes)
 			{
@@ -1011,9 +1011,14 @@ internal abstract partial class DxfSectionWriterBase
 		this._writer.Write(38, polyline.Elevation);
 		this._writer.Write(39, polyline.Thickness);
 
+		bool writeIds = this.Version >= ACadVersion.AC1024 && polyline.Vertices.Any(vertex => vertex.Id != 0);
 		foreach (LwPolyline.Vertex v in polyline.Vertices)
 		{
 			this._writer.Write(10, v.Location);
+			if (writeIds)
+			{
+				this._writer.Write(91, v.Id);
+			}
 			this._writer.Write(40, v.StartWidth);
 			this._writer.Write(41, v.EndWidth);
 			this._writer.Write(42, v.Bulge);
@@ -1500,6 +1505,8 @@ internal abstract partial class DxfSectionWriterBase
 
 		this._writer.Write(210, polyline.Normal, map);
 
+		this.writeExtendedData(polyline.ExtendedData);
+
 		if (polyline.Vertices.Any())
 		{
 			foreach (T v in polyline.Vertices)
@@ -1913,6 +1920,11 @@ internal abstract partial class DxfSectionWriterBase
 
 		this._writer.Write(50, v.CurveTangent, map);
 
+		if (v is Vertex2D && this.Version >= ACadVersion.AC1024)
+		{
+			this._writer.WriteIfNotDefault(91, v.Id, 0);
+		}
+
 		if (v is VertexFaceRecord faceRecord)
 		{
 			this._writer.Write(71, faceRecord.Index1, map);
@@ -1976,6 +1988,8 @@ internal abstract partial class DxfSectionWriterBase
 		this._writer.Write(111, vp.UcsXAxis, map);
 
 		this._writer.Write(112, vp.UcsYAxis, map);
+
+		this._writer.Write(79, (short)vp.UcsOrthographicType, map);
 	}
 
 	private void writeXLine(XLine xline)

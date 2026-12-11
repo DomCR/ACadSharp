@@ -14,6 +14,13 @@ public class DwgWriterSingleObjectTests : WriterSingleObjectTests
 
 	[Theory()]
 	[MemberData(nameof(Data))]
+	public void WriteCasesAC1014(SingleCaseGenerator data)
+	{
+		this.writeDwgFile(data, ACadVersion.AC1014);
+	}
+
+	[Theory()]
+	[MemberData(nameof(Data))]
 	public void WriteCasesAC1015(SingleCaseGenerator data)
 	{
 		this.writeDwgFile(data, ACadVersion.AC1015);
@@ -115,7 +122,6 @@ public class DwgWriterSingleObjectTests : WriterSingleObjectTests
 
 			DwgReaderConfiguration readConfiguration = new DwgReaderConfiguration()
 			{
-				IgnoreProxyGraphics = false
 			};
 
 			CadDocument doc = null;
