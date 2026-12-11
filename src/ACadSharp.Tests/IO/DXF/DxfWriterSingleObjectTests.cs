@@ -1,4 +1,5 @@
 ﻿using ACadSharp.IO;
+using System.Collections.Generic;
 using System.IO;
 using Xunit;
 using Xunit.Abstractions;
@@ -49,6 +50,23 @@ public class DxfWriterSingleObjectTests : WriterSingleObjectTests
 	public void WriteCasesAC1032(SingleCaseGenerator data)
 	{
 		this.writeDxfFile(data, ACadVersion.AC1032);
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void ReadXRecordWithNullObjectIdDoesNotReportMissingReference(bool binary)
+	{
+		SingleCaseGenerator data = new();
+		data.XRecordPreservesNullObjectId();
+		data.Document.Header.Version = ACadVersion.AC1032;
+		using MemoryStream output = new MemoryStream();
+		DxfWriter.Write(output, data.Document, binary);
+
+		using MemoryStream input = new MemoryStream(output.ToArray());
+		List<string> notifications = new List<string>();
+		DxfReader.Read(input, (_, e) => notifications.Add(e.Message));
+		Assert.DoesNotContain(notifications, message => message.Contains("reference with handle 0 not found"));
 	}
 
 	protected virtual void writeDxfFile(SingleCaseGenerator data, ACadVersion version)

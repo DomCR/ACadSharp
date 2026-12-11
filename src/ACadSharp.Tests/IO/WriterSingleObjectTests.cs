@@ -26,6 +26,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data = new();
 		Data.Add(new(nameof(SingleCaseGenerator.LayoutPreservesOrthographicUcs)));
 		Data.Add(new(nameof(SingleCaseGenerator.ViewportPreservesOrthographicUcs)));
+		Data.Add(new(nameof(SingleCaseGenerator.XRecordPreservesNullObjectId)));
 		Data.Add(new(nameof(SingleCaseGenerator.Empty)));
 		Data.Add(new(nameof(SingleCaseGenerator.ArrowBlocks)));
 		Data.Add(new(nameof(SingleCaseGenerator.AddBlockWithMTextAttributes)));
@@ -1312,6 +1313,27 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				OrthographicType expected = this.Format == CadFileFormat.DWG && doc.Header.Version < ACadVersion.AC1015
 					? OrthographicType.None : OrthographicType.Right;
 				Assert.Equal(expected, written.UcsOrthographicType);
+			};
+		}
+
+		public void XRecordPreservesNullObjectId()
+		{
+			Layer layer = new Layer("target");
+			this.Document.Layers.Add(layer);
+			XRecord record = new XRecord("nullable-pointer");
+			record.CreateEntry(1, "before");
+			record.CreateEntry(340, 0UL);
+			record.CreateEntry(90, 7);
+			record.CreateEntry(340, layer);
+			this.Document.RootDictionary.Add(record);
+
+			this.AssertRoundtrip = doc =>
+			{
+				var entries = doc.GetCadObject<XRecord>(record.Handle).Entries.ToArray();
+
+				Assert.Equal(new[] { 1, 340, 90, 340 }, entries.Select(entry => entry.Code));
+				Assert.Equal(0UL, Assert.IsType<ulong>(entries[1].Value));
+				Assert.Same(doc.Layers[layer.Name], entries[3].Value);
 			};
 		}
 
