@@ -50,10 +50,9 @@ internal class DxfObjectsSectionWriter : DxfSectionWriterBase
 				continue;
 			}
 
-			if (entry is CadDictionary dictionary && !dictionary.Any())
-			{
-				continue;
-			}
+			//Empty dictionaries are written: they are part of the drawing structure (ACAD_GROUP, layer states,
+			//the AcDsRecords dictionary of the 3D solid data storage...); a drawing that lost them is reported
+			//as damaged when it is saved again as DWG.
 
 			//TODO: Not compatible dictionaries
 			if (entryName == CadDictionary.AcadMaterial)
