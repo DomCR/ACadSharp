@@ -33,7 +33,7 @@ internal class DxfAcdsDataSectionReader : DxfSectionReaderBase
 					continue;
 				}
 
-				switch (this._reader.ValueAsString.ToUpper())
+				switch (this._reader.ValueAsString.ToUpperInvariant())
 				{
 					case SchemaToken:
 						this._builder.DataStorage.Schemes.Add(this.readAcdsSchema());

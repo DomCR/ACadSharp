@@ -74,7 +74,8 @@ namespace ACadSharp.IO
 #if !NET48
 				Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
 #endif
-				return Encoding.GetEncoding((int)code);
+				//Characters missing from the code page are written as \U+XXXX (AutoCAD convention) instead of "?" or a best-fit letter
+				return Encoding.GetEncoding((int)code, new CadUtils.UnicodeEscapeEncoderFallback(), DecoderFallback.ReplacementFallback);
 			}
 			catch (Exception ex)
 			{

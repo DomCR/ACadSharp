@@ -127,7 +127,7 @@ internal abstract class DxfStreamReaderBase : IDxfStreamReader
 			case GroupCodeValueType.String:
 			case GroupCodeValueType.Comment:
 			case GroupCodeValueType.ExtendedDataString:
-				return this.readStringLine();
+				return CadUtils.DecodeUnicodeEscapes(this.readStringLine());
 			case GroupCodeValueType.Point3D:
 			case GroupCodeValueType.Double:
 			case GroupCodeValueType.ExtendedDataDouble:

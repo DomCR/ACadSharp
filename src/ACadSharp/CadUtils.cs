@@ -8,7 +8,7 @@ using System.Text;
 
 namespace ACadSharp;
 
-internal static class CadUtils
+internal static partial class CadUtils
 {
 	private static readonly LineWeightType[] _indexedValue = new LineWeightType[]
 	{
@@ -252,7 +252,7 @@ internal static class CadUtils
 
 	public static CodePage GetCodePage(string value)
 	{
-		if (_dxfEncodingMap.TryGetValue(value.ToLower(), out CodePage code))
+		if (_dxfEncodingMap.TryGetValue(value.ToLowerInvariant(), out CodePage code))
 		{
 			return code;
 		}
@@ -308,7 +308,7 @@ internal static class CadUtils
 	public static ACadVersion GetVersionFromName(string name)
 	{
 		//Modify the format of the name
-		string vname = name.Replace('.', '_').ToUpper();
+		string vname = name.Replace('.', '_').ToUpperInvariant();
 
 		if (Enum.TryParse(vname, out ACadVersion version))
 			return version;

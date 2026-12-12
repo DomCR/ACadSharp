@@ -994,7 +994,7 @@ internal abstract class DwgStreamReaderBase : StreamIO, IDwgStreamReader
 		}
 		else
 		{
-			value = this.ReadString(textLength, this.getIndexedEncoding(encodingKey)).TrimEnd('\0');
+			value = CadUtils.DecodeUnicodeEscapes(this.ReadString(textLength, this.getIndexedEncoding(encodingKey)).TrimEnd('\0'));
 		}
 
 		return value;
@@ -1022,7 +1022,7 @@ internal abstract class DwgStreamReaderBase : StreamIO, IDwgStreamReader
 		string str;
 		if (length > 0)
 		{
-			str = this.ReadString(length, this.Encoding).Replace("\0", "");
+			str = CadUtils.DecodeUnicodeEscapes(this.ReadString(length, this.Encoding).Replace("\0", ""));
 		}
 		else
 			str = string.Empty;
