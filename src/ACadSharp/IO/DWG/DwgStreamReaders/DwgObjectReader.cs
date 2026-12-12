@@ -75,6 +75,9 @@ namespace ACadSharp.IO.DWG
 
 		private long _handleSectionOffset = -1;
 
+		//Start of the handle stream of the current object, in bits: where its data ends; -1 when it is not known
+		private long _handleStartBits = -1;
+
 		private IDwgStreamReader _mergedReaders;
 
 		private long _objectInitialPos = 0;
@@ -238,6 +241,7 @@ namespace ACadSharp.IO.DWG
 
 				//Find the handles offset
 				this._handleSectionOffset = (long)((ulong)this._crcReader.PositionInBits() + sizeInBits - handleSize);
+				this._handleStartBits = this._handleSectionOffset;
 
 				//Create a handler section reader
 				this._objectReader = DwgStreamReaderBase.GetStreamHandler(this._version, HugeMemoryStream.Clone(this._memoryStream), this._reader.Encoding);
@@ -259,6 +263,9 @@ namespace ACadSharp.IO.DWG
 			}
 			else
 			{
+				//Set when the size of the object data is read
+				this._handleStartBits = -1;
+
 				//Create a handler section reader
 				this._objectReader = DwgStreamReaderBase.GetStreamHandler(this._version, HugeMemoryStream.Clone(this._memoryStream), this._reader.Encoding);
 				this._objectReader.SetPositionInBits(this._crcReader.PositionInBits());
@@ -1401,7 +1408,72 @@ namespace ACadSharp.IO.DWG
 				template.FourthPointRef = this.readOsnapPointRef();
 			}
 
+			//The point references end where the object data ends; otherwise the layout is not the known one and the
+			//object is kept out of the output
+			bool unknown = new[] { template.FirstPointRef, template.SecondPointRef, template.ThirdPointRef, template.FourthPointRef }
+				.Any(r => r != null && r.Unknown);
+			long end = this.mainDataEndBits();
+			if (unknown || end >= 0 && this._objectReader.PositionInBits() != end)
+			{
+				association.IsIncomplete = true;
+				this._builder.Notify($"Dimension association {association.Handle:X} could not be read completely; it will not be written", NotificationType.Warning);
+			}
+
 			return template;
+		}
+
+		/// <summary>
+		/// Position where the data of the current object ends: the string stream (AutoCAD 2007 and later) or the handles
+		/// follow. -1 when it is not known.
+		/// </summary>
+		private long mainDataEndBits()
+		{
+			if (this._handleStartBits <= 0)
+			{
+				return -1;
+			}
+
+			if (!this.R2007Plus)
+			{
+				return this._handleStartBits;
+			}
+
+			if (this.stringStreamBounds(this._handleStartBits - 1, out long stringStart, out _))
+			{
+				return stringStart;
+			}
+
+			return this._handleStartBits - 1;
+		}
+
+		/// <summary>
+		/// Bounds of the string stream of the current object, from the flag bit before the handles (AutoCAD 2007 and later).
+		/// </summary>
+		private bool stringStreamBounds(long flagPos, out long start, out long end)
+		{
+			start = -1;
+			end = -1;
+
+			IDwgStreamReader probe = DwgStreamReaderBase.GetStreamHandler(this._version, HugeMemoryStream.Clone(this._memoryStream), this._reader.Encoding);
+			probe.SetPositionInBits(flagPos);
+			if (!probe.ReadBit())
+				return false;
+
+			long length = flagPos - 16;
+			probe.SetPositionInBits(length);
+			long size = probe.ReadByte() | ((long)probe.ReadByte() << 8);
+			if ((size & 0x8000) != 0)
+			{
+				length -= 16;
+				probe.SetPositionInBits(length);
+				size &= 0x7FFF;
+				long hiSize = probe.ReadByte() | ((long)probe.ReadByte() << 8);
+				size += hiSize << 15;
+			}
+
+			start = length - size;
+			end = length;
+			return start >= 0 && start <= end;
 		}
 
 		private CadTemplate readDimLine2pt()
@@ -4792,8 +4864,67 @@ namespace ACadSharp.IO.DWG
 			//72
 			osnap.ObjectOsnapType = (ObjectOsnapType)this._mergedReaders.ReadByte();
 
-			//331
-			template.ObjectHandle = this.handleReference();
+			//331: path to the object (block references first), sub-entity kind and index when there is one
+			int mainCount = this._mergedReaders.ReadBitLong();
+			for (int i = 0; i < mainCount; i++)
+			{
+				template.ObjectHandles.Add(this.handleReference());
+			}
+			if (mainCount > 0)
+			{
+				//73
+				osnap.SubentType = (SubentType)this._mergedReaders.ReadBitShort();
+				//91
+				osnap.GsMarker = this._mergedReaders.ReadBitLong();
+			}
+
+			//Count of a list that was always empty in the drawings studied (external reference path, 301): the layout of
+			//its items is not known
+			if (this._mergedReaders.ReadBitLong() != 0)
+			{
+				template.Unknown = true;
+				return template;
+			}
+
+			//40: parameter on the object
+			if (mainCount > 0)
+			{
+				osnap.GeometryParameter = this._mergedReaders.ReadBitDouble();
+			}
+
+			//10
+			osnap.OsnapPoint = this._mergedReaders.Read3BitDouble();
+
+			//332: the second object of an intersection, for the intersection snaps only
+			if (osnap.ObjectOsnapType == ObjectOsnapType.Intersection || osnap.ObjectOsnapType == ObjectOsnapType.ApparentIntersection)
+			{
+				int intersectionCount = this._mergedReaders.ReadBitLong();
+				for (int i = 0; i < intersectionCount; i++)
+				{
+					template.IntersectionHandles.Add(this.handleReference());
+				}
+				if (intersectionCount > 0)
+				{
+					//74
+					osnap.IntersectionSubType = (SubentType)this._mergedReaders.ReadBitShort();
+					//92
+					osnap.IntersectionGsMarker = this._mergedReaders.ReadBitLong();
+				}
+
+				if (this._mergedReaders.ReadBitLong() != 0)
+				{
+					template.Unknown = true;
+					return template;
+				}
+			}
+
+			//75: the point is based on another point reference, which follows
+			osnap.HasLastPointRef = this._mergedReaders.ReadBit();
+			if (osnap.HasLastPointRef)
+			{
+				template.LastPointRef = this.readOsnapPointRef();
+				template.Unknown |= template.LastPointRef.Unknown;
+			}
 
 			return template;
 		}
@@ -6841,6 +6972,8 @@ namespace ACadSharp.IO.DWG
 			//RL: Size of object data in bits (number of bits before the handles),
 			//or the "endbit" of the pre-handles section.
 			long size = this._objectReader.ReadRawLong();
+
+			this._handleStartBits = size + this._objectInitialPos;
 
 			//Set the position to the handle section
 			this._handlesReader.SetPositionInBits(size + this._objectInitialPos);

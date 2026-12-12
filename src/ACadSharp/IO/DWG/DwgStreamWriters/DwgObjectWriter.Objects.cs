@@ -49,7 +49,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			case AecWallStyle:
 			case AecCleanupGroup:
 			case AecBinRecord:
-			case DimensionAssociation:
+			case DimensionAssociation { IsIncomplete: true }:
 			case UnknownNonGraphicalObject:
 			case ProxyObject:
 				return true;
@@ -912,7 +912,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 
 	private void writeDimensionAssociation(DimensionAssociation association)
 	{
-		this._writer.HandleReference(DwgReferenceType.SoftPointer, association.Dimension);
+		this._writer.HandleReference(DwgReferenceType.SoftPointer, association.AssociatedObject);
 
 		//90
 		this._writer.WriteBitLong((int)association.AssociativityFlags);
@@ -1949,8 +1949,59 @@ internal partial class DwgObjectWriter : DwgSectionIO
 
 		//72
 		this._writer.WriteByte((byte)osnap.ObjectOsnapType);
-		//331
-		this._writer.HandleReference(DwgReferenceType.Undefined, osnap.Geometry);
+
+		//331: path to the object, sub-entity kind and index when there is one
+		this._writer.WriteBitLong(osnap.MainObjects.Count);
+		foreach (CadObject obj in osnap.MainObjects)
+		{
+			this._writer.HandleReference(DwgReferenceType.SoftPointer, obj);
+		}
+		if (osnap.MainObjects.Count > 0)
+		{
+			//73
+			this._writer.WriteBitShort((short)osnap.SubentType);
+			//91
+			this._writer.WriteBitLong(osnap.GsMarker);
+		}
+
+		//External reference path (301): not kept
+		this._writer.WriteBitLong(0);
+
+		//40
+		if (osnap.MainObjects.Count > 0)
+		{
+			this._writer.WriteBitDouble(osnap.GeometryParameter);
+		}
+
+		//10
+		this._writer.Write3BitDouble(osnap.OsnapPoint);
+
+		//332: for the intersection snaps
+		if (osnap.ObjectOsnapType == ObjectOsnapType.Intersection || osnap.ObjectOsnapType == ObjectOsnapType.ApparentIntersection)
+		{
+			this._writer.WriteBitLong(osnap.IntersectionObjects.Count);
+			foreach (CadObject obj in osnap.IntersectionObjects)
+			{
+				this._writer.HandleReference(DwgReferenceType.SoftPointer, obj);
+			}
+			if (osnap.IntersectionObjects.Count > 0)
+			{
+				//74
+				this._writer.WriteBitShort((short)osnap.IntersectionSubType);
+				//92
+				this._writer.WriteBitLong(osnap.IntersectionGsMarker);
+			}
+
+			//External reference path of the intersection object (302): not kept
+			this._writer.WriteBitLong(0);
+		}
+
+		//75
+		this._writer.WriteBit(osnap.LastPointRef != null);
+		if (osnap.LastPointRef != null)
+		{
+			this.writeOsnapPointRef(osnap.LastPointRef);
+		}
 	}
 
 	private void writeParameterValueSet(ParameterValueSet valueSet)

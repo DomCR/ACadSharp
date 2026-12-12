@@ -24,8 +24,17 @@ public partial class DimensionAssociation : NonGraphicalObject, IDxfClassDefined
 	/// <summary>
 	/// Gets or sets the associated dimension object.
 	/// </summary>
+	public Dimension Dimension
+	{
+		get { return this.AssociatedObject as Dimension; }
+		set { this.AssociatedObject = value; }
+	}
+
+	/// <summary>
+	/// The object whose points follow the referenced geometry: a dimension, or a leader / multileader.
+	/// </summary>
 	[DxfCodeValue(DxfReferenceType.Handle, 330)]
-	public Dimension Dimension { get; set; }
+	public Entity AssociatedObject { get; set; }
 
 	public OsnapPointRef FirstPointRef { get; set; }
 
@@ -57,6 +66,11 @@ public partial class DimensionAssociation : NonGraphicalObject, IDxfClassDefined
 	public OsnapPointRef ThirdPointRef { get; set; }
 
 	public const string OsnapPointRefClassName = "AcDbOsnapPointRef";
+
+	/// <summary>
+	/// The point references could not be read completely (a layout that is not known); the object is not written.
+	/// </summary>
+	public bool IsIncomplete { get; internal set; }
 
 	/// <inheritdoc/>
 	public DimensionAssociation() : base()

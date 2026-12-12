@@ -736,6 +736,9 @@ internal class DxfObjectsSectionWriter : DxfSectionWriterBase
 
 		switch (co)
 		{
+			//Written when its point references were read completely; the others fall to the case below
+			case DimensionAssociation { IsIncomplete: false }:
+				return true;
 			case UnknownNonGraphicalObject:
 			case EvaluationGraph when !this.Configuration.WriteDynamicBlockData:
 			case BlockRepresentationData when !this.Configuration.WriteDynamicBlockData:
@@ -1443,7 +1446,7 @@ internal class DxfObjectsSectionWriter : DxfSectionWriterBase
 
 		this._writer.Write(100, DxfSubclassMarker.DimensionAssociation);
 
-		this._writer.WriteHandle(330, dimAssociation.Dimension, map);
+		this._writer.WriteHandle(330, dimAssociation.AssociatedObject, map);
 		this._writer.Write(90, (int)dimAssociation.AssociativityFlags, map);
 		this._writer.Write(70, dimAssociation.IsTransSpace, map);
 		this._writer.Write(71, (short)dimAssociation.RotatedDimensionType, map);
@@ -1671,14 +1674,37 @@ internal class DxfObjectsSectionWriter : DxfSectionWriterBase
 		this._writer.Write(1, DimensionAssociation.OsnapPointRefClassName);
 
 		this._writer.Write(72, (short)osnapPoint.ObjectOsnapType);
-		this._writer.WriteHandle(331, osnapPoint.Geometry);
-		this._writer.Write(73, (short)osnapPoint.SubentType);
-		this._writer.Write(91, osnapPoint.GsMarker);
-		this._writer.Write(40, osnapPoint.GeometryParameter);
+
+		//Path to the object, block references first; sub-entity and parameter when there is an object
+		foreach (CadObject obj in osnapPoint.MainObjects)
+		{
+			this._writer.WriteHandle(331, obj);
+		}
+		if (osnapPoint.MainObjects.Count > 0)
+		{
+			this._writer.Write(73, (short)osnapPoint.SubentType);
+			this._writer.Write(91, osnapPoint.GsMarker);
+			this._writer.Write(40, osnapPoint.GeometryParameter);
+		}
 
 		this._writer.Write(10, osnapPoint.OsnapPoint);
 
-		this._writer.Write(75, (short)(osnapPoint.HasLastPointRef ? 1 : 0));
+		foreach (CadObject obj in osnapPoint.IntersectionObjects)
+		{
+			this._writer.WriteHandle(332, obj);
+		}
+		if (osnapPoint.IntersectionObjects.Count > 0)
+		{
+			this._writer.Write(74, (short)osnapPoint.IntersectionSubType);
+			this._writer.Write(92, osnapPoint.IntersectionGsMarker);
+		}
+
+		//The point reference this one is based on follows its flag
+		this._writer.Write(75, (short)(osnapPoint.LastPointRef != null ? 1 : 0));
+		if (osnapPoint.LastPointRef != null)
+		{
+			this.writeOsnapPointRef(osnapPoint.LastPointRef);
+		}
 	}
 
 	private void writeParameterValueSet(ParameterValueSet valueSet, int startCode, int typeCode, int valueCode, int countCode)

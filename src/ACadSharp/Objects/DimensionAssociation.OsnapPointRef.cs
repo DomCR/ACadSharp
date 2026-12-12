@@ -1,5 +1,7 @@
 ﻿using ACadSharp.Attributes;
 using CSMath;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace ACadSharp.Objects;
 
@@ -39,9 +41,6 @@ public partial class DimensionAssociation
 		[DxfCodeValue(91)]
 		public int GsMarker { get; set; }
 
-		//332
-		//ID of intersection object (geometry)
-
 		[DxfCodeValue(74)]
 		public SubentType IntersectionSubType { get; set; }
 
@@ -51,13 +50,43 @@ public partial class DimensionAssociation
 		//302
 		//Handle(string) of intersection Xref object
 
+		/// <summary>
+		/// The point is based on another point reference (<see cref="LastPointRef"/>).
+		/// </summary>
 		[DxfCodeValue(75)]
 		public bool HasLastPointRef { get; set; }
 
 		/// <summary>
 		/// Gets or sets the associated geometry object.
 		/// </summary>
+		/// <remarks>The last element of <see cref="MainObjects"/>; setting it replaces the path with this object.</remarks>
 		[DxfCodeValue(DxfReferenceType.Handle, 331)]
-		public CadObject Geometry { get; set; }
+		public CadObject Geometry
+		{
+			get { return this.MainObjects.LastOrDefault(); }
+			set
+			{
+				this.MainObjects.Clear();
+				if (value != null)
+				{
+					this.MainObjects.Add(value);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Path to the object the point is taken from: block references first, the object itself last (331 for each).
+		/// </summary>
+		public List<CadObject> MainObjects { get; } = new List<CadObject>();
+
+		/// <summary>
+		/// Path to the second object of an intersection (332 for each).
+		/// </summary>
+		public List<CadObject> IntersectionObjects { get; } = new List<CadObject>();
+
+		/// <summary>
+		/// The point reference this one is based on (present when <see cref="HasLastPointRef"/> is set).
+		/// </summary>
+		public OsnapPointRef LastPointRef { get; set; }
 	}
 }

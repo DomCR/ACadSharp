@@ -1089,39 +1089,36 @@ internal class DxfObjectsSectionReader : DxfSectionReaderBase
 
 		switch (this._reader.Code)
 		{
+			//The templates resolve the handles of the point references when the document is built
 			case 1 when this._reader.ValueAsString.Equals(DimensionAssociation.OsnapPointRefClassName):
 				if (dimassoc.AssociativityFlags.HasFlag(AssociativityFlags.FirstPointReference)
-					&& dimassoc.FirstPointRef == null)
+					&& tmp.FirstPointRef == null)
 				{
-					dimassoc.FirstPointRef = new DimensionAssociation.OsnapPointRef();
-					this.readOsnapPointRef(dimassoc.FirstPointRef);
+					tmp.FirstPointRef = this.readOsnapPointRef(new DimensionAssociation.OsnapPointRef());
 					this.lockPointer = true;
 					return true;
 				}
 
 				if (dimassoc.AssociativityFlags.HasFlag(AssociativityFlags.SecondPointReference)
-					&& dimassoc.SecondPointRef == null)
+					&& tmp.SecondPointRef == null)
 				{
-					dimassoc.SecondPointRef = new DimensionAssociation.OsnapPointRef();
-					this.readOsnapPointRef(dimassoc.SecondPointRef);
+					tmp.SecondPointRef = this.readOsnapPointRef(new DimensionAssociation.OsnapPointRef());
 					this.lockPointer = true;
 					return true;
 				}
 
 				if (dimassoc.AssociativityFlags.HasFlag(AssociativityFlags.ThirdPointReference)
-					&& dimassoc.ThirdPointRef == null)
+					&& tmp.ThirdPointRef == null)
 				{
-					dimassoc.ThirdPointRef = new DimensionAssociation.OsnapPointRef();
-					this.readOsnapPointRef(dimassoc.ThirdPointRef);
+					tmp.ThirdPointRef = this.readOsnapPointRef(new DimensionAssociation.OsnapPointRef());
 					this.lockPointer = true;
 					return true;
 				}
 
 				if (dimassoc.AssociativityFlags.HasFlag(AssociativityFlags.FourthPointReference)
-					&& dimassoc.FourthPointRef == null)
+					&& tmp.FourthPointRef == null)
 				{
-					dimassoc.FourthPointRef = new DimensionAssociation.OsnapPointRef();
-					this.readOsnapPointRef(dimassoc.FourthPointRef);
+					tmp.FourthPointRef = this.readOsnapPointRef(new DimensionAssociation.OsnapPointRef());
 					this.lockPointer = true;
 					return true;
 				}
@@ -2322,13 +2319,23 @@ internal class DxfObjectsSectionReader : DxfSectionReaderBase
 				case 92:
 					osnapPoint.IntersectionGsMarker = this._reader.ValueAsInt;
 					break;
+				//Path to the object, block references first
 				case 331:
-					template.ObjectHandle = this._reader.ValueAsHandle;
+					template.ObjectHandles.Add(this._reader.ValueAsHandle);
 					break;
-				case 302:
 				case 332:
-					//What are these?
+					template.IntersectionHandles.Add(this._reader.ValueAsHandle);
 					break;
+				//Handles of external reference objects (as text): not kept
+				case 301:
+				case 302:
+					break;
+				//The point reference this one is based on follows its flag (75)
+				case 1 when osnapPoint.HasLastPointRef && template.LastPointRef == null
+					&& this._reader.ValueAsString.Equals(DimensionAssociation.OsnapPointRefClassName):
+					template.LastPointRef = this.readOsnapPointRef(new DimensionAssociation.OsnapPointRef());
+					end = true;
+					continue;
 				default:
 					end = true;
 					continue;
