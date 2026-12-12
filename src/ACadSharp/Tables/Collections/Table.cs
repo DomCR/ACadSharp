@@ -255,6 +255,12 @@ public abstract class Table<T> : CadObject, ITable, ICadCollection<T>, IObservab
 
 	private void onEntryNameChanged(object sender, OnNameChangedArgs e)
 	{
+		//Only the casing changes (e.g. *MODEL_SPACE of an R14 file to *Model_Space): the key stays the same entry
+		if (string.Equals(e.OldName, e.NewName, StringComparison.InvariantCultureIgnoreCase))
+		{
+			return;
+		}
+
 		if (this.getDefaultEntries().Contains(e.OldName, StringComparer.InvariantCultureIgnoreCase))
 		{
 			throw new ArgumentException($"The name {e.OldName} belongs to a default entry.");
