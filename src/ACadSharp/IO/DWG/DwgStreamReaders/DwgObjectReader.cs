@@ -151,7 +151,18 @@ namespace ACadSharp.IO.DWG
 				}
 
 				//Get the object type
-				ObjectType type = this.getEntityType(offset);
+				ObjectType type;
+				try
+				{
+					type = this.getEntityType(offset);
+				}
+				catch (Exception ex) when (this._builder.Configuration.Failsafe)
+				{
+					//Damaged object map: the offset does not point into the object data; skip the object
+					this._readedObjects.Add(handle, ObjectType.UNDEFINED);
+					this._builder.Notify($"Object with handle {handle:X} has an invalid offset {offset} and was skipped", NotificationType.Error, ex);
+					continue;
+				}
 				//Save the object to avoid infinite loops while reading
 				this._readedObjects.Add(handle, type);
 

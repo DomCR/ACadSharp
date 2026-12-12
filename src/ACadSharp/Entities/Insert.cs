@@ -407,7 +407,11 @@ public class Insert : Entity, IOrientable
 
 	internal override void UnassignDocument()
 	{
-		this.Block = (BlockRecord)this.Block.Clone();
+		//A recovered (damaged) drawing can contain an insert whose block was lost
+		if (this.Block != null)
+		{
+			this.Block = (BlockRecord)this.Block.Clone();
+		}
 		this.Document.UnregisterCollection(this.Attributes);
 
 		base.UnassignDocument();

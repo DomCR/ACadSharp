@@ -385,6 +385,38 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 					memoryStream.WriteByte(0);
 				}
 			}
+			else if (this.Configuration.Failsafe)
+			{
+				//Recovery: every page is decompressed into its own buffer and copied with exactly its expected size.
+				//A damaged page (corrupt header or compressed data) is replaced by zeros so the rest of the section stays
+				//aligned and the objects outside the page can still be read.
+				byte[] page = new byte[section.DecompressedSize];
+				try
+				{
+					IDwgStreamReader sreader = DwgStreamReaderBase.GetStreamHandler(fileheader.AcadVersion, this._fileStream.Stream);
+					sreader.Position = section.Seeker;
+					this.decryptDataSection(section, sreader);
+					if (descriptor.IsCompressed)
+					{
+						//Fixed-size buffer: corrupt length codes cannot make the output grow without bound (a damaged page then
+						//throws and is replaced by zeros instead of expanding to gigabytes)
+						byte[] limit = new byte[Math.Max(page.Length * 4, 1 << 20)];
+						using MemoryStream decompressed = new MemoryStream(limit, 0, limit.Length, true, true);
+						DwgLZ77AC18Decompressor.DecompressToDest(this._fileStream.Stream, decompressed);
+						Array.Copy(limit, page, page.Length);
+					}
+					else
+					{
+						sreader.Stream.Read(page, 0, (int)Math.Min(section.CompressedSize, (ulong)page.Length));
+					}
+				}
+				catch (Exception ex)
+				{
+					Array.Clear(page, 0, page.Length);
+					this.triggerNotification($"Damaged page in section {sectionName} at {section.Seeker} replaced by zeros", NotificationType.Error, ex);
+				}
+				memoryStream.Write(page, 0, page.Length);
+			}
 			else
 			{
 				//Get the page section header
@@ -434,6 +466,41 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 				{
 					memoryStream.WriteByte(0);
 				}
+			}
+			else if (this.Configuration.Failsafe)
+			{
+				//Recovery: same page handling as below, but a damaged page is replaced by zeros of its expected size
+				byte[] page2 = new byte[page.DecompressedSize];
+				try
+				{
+					DwgSectionLocatorRecord pd = fileheader.Records[page.PageNumber];
+					this._fileStream.Position = pd.Seeker + 0x480L;
+					byte[] pb = new byte[pd.Size];
+					this._fileStream.Stream.Read(pb, 0, (int)pd.Size);
+					if (section.Encoding == 4)
+					{
+						ulong v = page.CompressedSize + 7L;
+						ulong v1 = v & 0b11111111_11111111_11111111_11111000L;
+						int alignedPageSize = (int)((v1 + 251 - 1) / 251);
+						byte[] arr = new byte[alignedPageSize * 251];
+						this.reedSolomonDecoding(pb, arr, alignedPageSize, 251);
+						pb = arr;
+					}
+					if ((long)page.CompressedSize != (long)page.DecompressedSize)
+					{
+						new DwgLZ77AC21Decompressor().Decompress(pb, 0U, (uint)page.CompressedSize, page2);
+					}
+					else
+					{
+						Array.Copy(pb, page2, Math.Min(pb.Length, page2.Length));
+					}
+				}
+				catch (Exception ex)
+				{
+					Array.Clear(page2, 0, page2.Length);
+					this.triggerNotification($"Damaged page {page.PageNumber} in section {sectionName} replaced by zeros", NotificationType.Error, ex);
+				}
+				memoryStream.Write(page2, 0, page2.Length);
 			}
 			else
 			{
