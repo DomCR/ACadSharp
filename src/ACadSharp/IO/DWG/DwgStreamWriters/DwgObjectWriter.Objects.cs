@@ -2251,9 +2251,12 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		}
 		else
 		{
-			ms.Write<short>((short)text.Length);
+			//The length is the byte count: a character missing from the code page is written as a \U+XXXX escape
+			//(several bytes), and multi-byte code pages need more than one byte per character
+			byte[] bytes = this._writer.Encoding.GetBytes(text);
+			ms.Write<short>((short)bytes.Length);
 			ms.Write((byte)CadUtils.GetCodeIndex((CodePage)this._writer.Encoding.CodePage));
-			ms.Write(text, this._writer.Encoding);
+			ms.WriteBytes(bytes);
 		}
 	}
 

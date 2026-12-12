@@ -1179,9 +1179,29 @@ internal partial class DwgObjectWriter : DwgSectionIO
 							var encodingIndex = CadUtils.GetCodeIndex((CSUtilities.Text.CodePage)this._writer.Encoding.CodePage);
 							byte[] bytes = this._writer.Encoding.GetBytes(string.IsNullOrEmpty(str.Value) ? string.Empty : str.Value);
 
-							mstream.Write(LittleEndianConverter.Instance.GetBytes((ushort)str.Value.Length), 0, 2);
+							//The length is the byte count: a character missing from the code page is written as a \U+XXXX
+							//escape (several bytes). Before AutoCAD 2007 an extended data string holds at most 255 bytes.
+							int length = bytes.Length;
+							if (length > 255)
+							{
+								length = 255;
+								//Do not cut a \U+XXXX escape in half
+								for (int i = 249; i < 255; i++)
+								{
+									if (bytes[i] == (byte)'\\' && i + 2 < bytes.Length
+										&& (bytes[i + 1] == (byte)'U' || bytes[i + 1] == (byte)'u') && bytes[i + 2] == (byte)'+')
+									{
+										length = i;
+										break;
+									}
+								}
+
+								this.notify($"Extended data string cut to {length} bytes (limit before AutoCAD 2007)", NotificationType.Warning);
+							}
+
+							mstream.Write(LittleEndianConverter.Instance.GetBytes((ushort)length), 0, 2);
 							mstream.WriteByte((byte)encodingIndex);
-							mstream.Write(bytes, 0, bytes.Length);
+							mstream.Write(bytes, 0, length);
 						}
 						break;
 					default:
