@@ -1074,11 +1074,9 @@ internal class DxfObjectsSectionReader : DxfSectionReaderBase
 				tmp.DefaultEntryHandle = this._reader.ValueAsHandle;
 				return true;
 			default:
-				if (!this.tryAssignCurrentValue(template.CadObject, map))
-				{
-					return this.readDictionary(template, map);
-				}
-				return true;
+				//Entries (3 / 350 / 360) must reach readDictionary: the dictionary map also lists codes 3 and 350,
+				//so trying the map first swallowed them and the entries (e.g. ACAD_PLOTSTYLENAME "Normal") were lost.
+				return this.readDictionary(template, map);
 		}
 	}
 
