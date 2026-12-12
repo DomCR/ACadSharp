@@ -619,8 +619,10 @@ internal partial class DwgObjectWriter : DwgSectionIO
 				{
 					case PolyfaceMesh faceMesh:
 						this.writePolyfaceMesh(faceMesh);
-						children.AddRange(faceMesh.Faces);
+						//Vertices first, then the face records: the same order as the first / last handles of the mesh
+						//(R13 - R2000 follow the entity links; with faces first the chain broke and readers dropped the mesh)
 						children.AddRange(faceMesh.Vertices);
+						children.AddRange(faceMesh.Faces);
 						seqend = faceMesh.Vertices.Seqend;
 						break;
 					case Polyline2D pline2d:
