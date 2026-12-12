@@ -175,7 +175,9 @@ internal abstract class DxfSectionReaderBase
 				template.LayerName = this._reader.ValueAsString;
 				break;
 			//Absent or zero indicates entity is in model space. 1 indicates entity is in paper space (optional).
+			//Files without owner handles (R12) only have this flag to place the entity.
 			case 67:
+				template.EntityMode = (byte)(this._reader.ValueAsShort == 1 ? 1 : 0);
 				break;
 			//Number of bytes Proxy entity graphics data
 			case 92:
@@ -319,7 +321,7 @@ internal abstract class DxfSectionReaderBase
 			case DxfFileToken.EntityHatch:
 				return this.readEntityCodes<Hatch>(new CadHatchTemplate(), this.readHatch);
 			case DxfFileToken.EntityInsert:
-				return this.readEntityCodes<Insert>(new CadInsertTemplate(), this.readInsert);
+				return this.readInsertWithAttributes();
 			case DxfFileToken.EntityMText:
 				return this.readEntityCodes<MText>(new CadTextEntityTemplate(new MText()), this.readTextEntity);
 			case DxfFileToken.EntityMLine:
@@ -1295,6 +1297,47 @@ internal abstract class DxfSectionReaderBase
 			default:
 				return this.readSurfaceEntity<ExtrudedSurface>(template, map, subclass);
 		}
+	}
+
+	/// <summary>
+	/// Reads an INSERT and the ATTRIB entities and SEQEND that follow it. R12 files have no owner handles, the attributes
+	/// belong to the insert they follow.
+	/// </summary>
+	private CadEntityTemplate readInsertWithAttributes()
+	{
+		CadInsertTemplate template = (CadInsertTemplate)this.readEntityCodes<Insert>(new CadInsertTemplate(), this.readInsert);
+		Insert insert = (Insert)template.CadObject;
+
+		while (this._reader.Code == 0 && this._reader.ValueAsString == DxfFileToken.EntityAttribute)
+		{
+			CadEntityTemplate att = this.readEntityCodes<AttributeEntity>(new CadAttributeTemplate(new AttributeEntity()), this.readAttributeDefinition);
+			if (att.OwnerHandle == null)
+			{
+				att.OwnerHandle = insert.Handle;
+			}
+
+			if (att.CadObject.Handle == 0 || insert.Handle == 0)
+			{
+				//No handles to link them later: the attribute is attached now
+				insert.Attributes.Add((AttributeEntity)att.CadObject);
+			}
+			else
+			{
+				template.OwnedObjectsHandlers.Add(att.CadObject.Handle);
+				this._builder.AddTemplate(att);
+			}
+		}
+
+		if (this._reader.Code == 0 && this._reader.ValueAsString == DxfFileToken.EndSequence
+			&& (insert.Attributes.Count > 0 || template.OwnedObjectsHandlers.Count > 0))
+		{
+			var seqend = new Seqend();
+			var seqendTemplate = new CadEntityTemplate<Seqend>(seqend);
+			this.readEntityCodes<Seqend>(seqendTemplate, this.readEntitySubclassMap);
+			insert.Attributes.Seqend = seqend;
+		}
+
+		return template;
 	}
 
 	private bool readInsert(CadEntityTemplate template, DxfMap map, string subclass = null)
@@ -2593,8 +2636,11 @@ internal abstract class DxfSectionReaderBase
 
 		switch (this._reader.Code)
 		{
-			//Undocumented
+			//Paper space flag (the only placement in R12 files)
 			case 67:
+				template.EntityMode = (byte)(this._reader.ValueAsShort == 1 ? 1 : 0);
+				return true;
+			//Undocumented
 			case 68:
 				return true;
 			case 69:

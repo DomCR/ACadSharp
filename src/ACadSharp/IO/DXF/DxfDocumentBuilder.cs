@@ -11,6 +11,11 @@ internal class DxfDocumentBuilder : CadDocumentBuilder
 {
 	public HashSet<Entity> ModelSpaceEntities { get; } = new();
 
+	/// <summary>
+	/// Entities without owner handle marked as paper space entities (group code 67), as in R12 files.
+	/// </summary>
+	public HashSet<Entity> PaperSpaceEntities { get; } = new();
+
 	public CadBlockRecordTemplate ModelSpaceTemplate { get; set; }
 
 	public List<CadTemplate> OrphanTemplates { get; set; } = new();
@@ -51,6 +56,81 @@ internal class DxfDocumentBuilder : CadDocumentBuilder
 		if (((DxfReaderConfiguration)this.Configuration).CreateDefaults)
 		{
 			this.DocumentToBuild.CreateDefaults();
+		}
+
+		if (this.PaperSpaceEntities.Count > 0)
+		{
+			if (!this.DocumentToBuild.BlockRecords.TryGetValue(BlockRecord.PaperSpaceName, out BlockRecord paper))
+			{
+				this.DocumentToBuild.CreateDefaults();
+				this.DocumentToBuild.BlockRecords.TryGetValue(BlockRecord.PaperSpaceName, out paper);
+			}
+
+			foreach (Entity e in this.PaperSpaceEntities)
+			{
+				if (e.Owner == null)
+				{
+					paper?.Entities.Add(e);
+				}
+			}
+		}
+
+		//R12 and older files have no OBJECTS section: the document gets the default objects that newer formats need
+		//(dictionaries, layouts of the model and paper space, default multiline and multileader styles)
+		if (this.Version != ACadVersion.Unknown && this.Version <= ACadVersion.AC1009)
+		{
+			this.createLegacyDefaults();
+		}
+	}
+
+	private void createLegacyDefaults()
+	{
+		CadDocument doc = this.DocumentToBuild;
+		doc.CreateDefaults();
+
+		if (doc.BlockRecords.TryGetValue(BlockRecord.ModelSpaceName, out BlockRecord model) && model.Layout == null)
+		{
+			Layout layout = new Layout();
+			layout.Name = Layout.ModelLayoutName;
+			layout.AssociatedBlock = model;
+			doc.Layouts.Add(layout);
+		}
+
+		if (doc.BlockRecords.TryGetValue(BlockRecord.PaperSpaceName, out BlockRecord paper) && paper.Layout == null)
+		{
+			Layout layout = new Layout();
+			layout.Name = Layout.PaperLayoutName;
+			layout.TabOrder = 1;
+			layout.AssociatedBlock = paper;
+			doc.Layouts.Add(layout);
+		}
+
+		if (!doc.MLineStyles.ContainsKey(MLineStyle.DefaultName))
+		{
+			doc.MLineStyles.Add(MLineStyle.Default);
+		}
+
+		if (!doc.MLeaderStyles.ContainsKey(MultiLeaderStyle.DefaultName))
+		{
+			doc.MLeaderStyles.Add(MultiLeaderStyle.Default);
+		}
+
+		//Viewports of these files have no annotation scale: they get the default one
+		if (paper != null && doc.Scales != null)
+		{
+			if (!doc.Scales.TryGet(Scale.DefaultName, out Scale scale))
+			{
+				scale = Scale.Default;
+				doc.Scales.Add(scale);
+			}
+
+			foreach (Viewport viewport in paper.Viewports)
+			{
+				if (viewport.Scale == null)
+				{
+					viewport.Scale = scale;
+				}
+			}
 		}
 	}
 

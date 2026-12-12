@@ -44,7 +44,14 @@ namespace ACadSharp.IO.DXF
 
 				if (template.OwnerHandle == null)
 				{
-					this._builder.ModelSpaceEntities.Add(template.CadObject);
+					if (template is CadEntityTemplate et && et.EntityMode == 1)
+					{
+						this._builder.PaperSpaceEntities.Add((ACadSharp.Entities.Entity)template.CadObject);
+					}
+					else
+					{
+						this._builder.ModelSpaceEntities.Add(template.CadObject);
+					}
 				}
 				else if (this._builder.TryGetObjectTemplate(template.OwnerHandle, out ICadOwnerTemplate owner))
 				{
