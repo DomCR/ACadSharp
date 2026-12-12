@@ -259,7 +259,11 @@ internal class DxfTablesSectionWriter : DxfSectionWriterBase
 				this._writer.Write(50, MathHelper.RadToDeg(s.Rotation));
 				this._writer.Write(44, s.Offset.X);
 				this._writer.Write(45, s.Offset.Y);
-				this._writer.Write(9, s.Text);
+				//The text string belongs to a text element only (74 = 2)
+				if (s.Flags.HasFlag(LineTypeShapeFlags.Text))
+				{
+					this._writer.Write(9, s.Text);
+				}
 			}
 		}
 	}
