@@ -2570,8 +2570,8 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		//Extrusion 3BD 210
 		this._writer.Write3BitDouble(shape.Normal);
 
-		//H SHAPEFILE (hard pointer)
-		this._writer.HandleReference(DwgReferenceType.HardPointer, null);
+		//H SHAPEFILE (hard pointer): the text style that holds the shape file
+		this._writer.HandleReference(DwgReferenceType.HardPointer, shape.ShapeStyle);
 	}
 
 	private void writeSolid(Solid solid)
