@@ -2638,7 +2638,11 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		else
 		{
 			scenario = (spline.FitPoints.Count <= 0) ? 1 : 2;
-			if (scenario == 2 && spline.KnotParametrization != 0)
+			//Before R2013 a spline is stored either by control points (1) or by fit points (2). A non-chord fit spline can
+			//only keep its shape by control points, but a spline read from R2013+ by fit points has none: writing scenario 1
+			//then gives an empty, degenerate spline (AutoCAD reports the drawing as damaged).
+			if (scenario == 2 && spline.KnotParametrization != 0
+				&& spline.ControlPoints.Count > 0 && spline.Knots.Count > 0)
 			{
 				scenario = 1;
 			}
