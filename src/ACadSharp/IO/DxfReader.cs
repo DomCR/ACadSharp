@@ -432,6 +432,7 @@ public class DxfReader : CadReaderBase<DxfReaderConfiguration>
 			return tmpReader;
 		}
 
+		bool codePageFound = false;
 		while (tmpReader.ValueAsString != DxfFileToken.EndSection)
 		{
 			if (tmpReader.ValueAsString == "$ACADVER")
@@ -464,9 +465,18 @@ public class DxfReader : CadReaderBase<DxfReaderConfiguration>
 
 				CodePage code = CadUtils.GetCodePage(encoding.ToLower());
 				this._encoding = this.getListedEncoding((int)code);
+				codePageFound = true;
 			}
 
 			tmpReader.ReadNext();
+		}
+
+		//A pre-R2007 DXF without $DWGCODEPAGE (R12 files often omit it) is in AutoCAD's default code page, ANSI_1252.
+		//Encoding.Default is UTF-8 on .NET Core, which turned every non-ASCII byte into U+FFFD.
+		if (!codePageFound && this._version != ACadVersion.Unknown && this._version < ACadVersion.AC1021
+			&& this._encoding != null && this._encoding.CodePage == Encoding.UTF8.CodePage)
+		{
+			this._encoding = this.getListedEncoding((int)CodePage.Windows1252);
 		}
 
 		if (this._version == ACadVersion.Unknown)
