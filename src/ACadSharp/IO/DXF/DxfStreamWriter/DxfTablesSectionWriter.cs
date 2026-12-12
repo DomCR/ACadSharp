@@ -220,6 +220,12 @@ internal class DxfTablesSectionWriter : DxfSectionWriterBase
 
 		//this._writer.Write(390, layer.PlotStyleName, map);
 		this._writer.Write(390, (ulong)0, map);
+
+		//Material (AutoCAD 2007 and later)
+		if (this.Version >= ACadVersion.AC1021 && layer.Material != null)
+		{
+			this._writer.WriteHandle(347, layer.Material);
+		}
 	}
 
 	private void writeLineType(LineType linetype, DxfClassMap map)

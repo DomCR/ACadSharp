@@ -54,8 +54,8 @@ internal class DxfObjectsSectionWriter : DxfSectionWriterBase
 			//the AcDsRecords dictionary of the 3D solid data storage...); a drawing that lost them is reported
 			//as damaged when it is saved again as DWG.
 
-			//TODO: Not compatible dictionaries
-			if (entryName == CadDictionary.AcadMaterial)
+			//Materials came with AutoCAD 2007
+			if (entryName == CadDictionary.AcadMaterial && this.Version < ACadVersion.AC1021)
 			{
 				continue;
 			}
@@ -307,6 +307,80 @@ internal class DxfObjectsSectionWriter : DxfSectionWriterBase
 		this._writer.WriteHandle(330, layout.AssociatedBlock, map);
 	}
 
+	/// <summary>MATERIAL (AutoCAD 2007 and later), in the order of the DXF reference. The self illumination is not
+	/// written: the reference gives it code 90, which is also the ambient color.</summary>
+	protected void writeMaterial(Material material)
+	{
+		this._writer.Write(DxfCode.Subclass, DxfSubclassMarker.Material);
+
+		this._writer.Write(1, material.Name);
+		if (!string.IsNullOrEmpty(material.Description))
+		{
+			this._writer.Write(2, material.Description);
+		}
+
+		this.writeMaterialColor(70, 40, 90, material.AmbientColorMethod, material.AmbientColorFactor, material.AmbientColor);
+
+		this.writeMaterialColor(71, 41, 91, material.DiffuseColorMethod, material.DiffuseColorFactor, material.DiffuseColor);
+		this.writeMaterialMap(42, 72, 3, 73, 74, 75, 43, material.DiffuseMapBlendFactor, material.DiffuseMapSource, material.DiffuseMapFileName,
+			material.DiffuseProjectionMethod, material.DiffuseTilingMethod, material.DiffuseAutoTransform, material.DiffuseMatrix);
+
+		this._writer.Write(44, material.SpecularGlossFactor);
+		this.writeMaterialColor(76, 45, 92, material.SpecularColorMethod, material.SpecularColorFactor, material.SpecularColor);
+		this.writeMaterialMap(46, 77, 4, 78, 79, 170, 47, material.SpecularMapBlendFactor, material.SpecularMapSource, material.SpecularMapFileName,
+			material.SpecularProjectionMethod, material.SpecularTilingMethod, material.SpecularAutoTransform, material.SpecularMatrix);
+
+		this.writeMaterialMap(48, 171, 6, 172, 173, 174, 49, material.ReflectionMapBlendFactor, material.ReflectionMapSource, material.ReflectionMapFileName,
+			material.ReflectionProjectionMethod, material.ReflectionTilingMethod, material.ReflectionAutoTransform, material.ReflectionMatrix);
+
+		this._writer.Write(140, material.Opacity);
+		this.writeMaterialMap(141, 175, 7, 176, 177, 178, 142, material.OpacityMapBlendFactor, material.OpacityMapSource, material.OpacityMapFileName,
+			material.OpacityProjectionMethod, material.OpacityTilingMethod, material.OpacityAutoTransform, material.OpacityMatrix);
+
+		this.writeMaterialMap(143, 179, 8, 270, 271, 272, 144, material.BumpMapBlendFactor, material.BumpMapSource, material.BumpMapFileName,
+			material.BumpProjectionMethod, material.BumpTilingMethod, material.BumpAutoTransform, material.BumpMatrix);
+
+		this._writer.Write(145, material.RefractionIndex);
+		this.writeMaterialMap(146, 273, 9, 274, 275, 276, 147, material.RefractionMapBlendFactor, material.RefractionMapSource, material.RefractionMapFileName,
+			material.RefractionProjectionMethod, material.RefractionTilingMethod, material.RefractionAutoTransform, material.RefractionMatrix);
+
+		this._writer.Write(148, material.Translucence);
+		this._writer.Write(468, material.Reflectivity);
+		this._writer.Write(93, (int)material.IlluminationModel);
+		this._writer.Write(94, (int)material.ChannelFlags);
+		this._writer.Write(282, (short)material.Mode);
+	}
+
+	private void writeMaterialColor(int methodCode, int factorCode, int colorCode, ColorMethod method, double factor, Color color)
+	{
+		this._writer.Write(methodCode, (short)method);
+		this._writer.Write(factorCode, factor);
+		if (method == ColorMethod.Override)
+		{
+			//AcCmEntityColor: 0xC2 in the high byte marks the RGB value in the low bytes
+			uint rgb = 0xC2000000u | ((uint)color.R << 16) | ((uint)color.G << 8) | color.B;
+			this._writer.Write(colorCode, unchecked((int)rgb));
+		}
+	}
+
+	private void writeMaterialMap(int blendCode, int sourceCode, int fileCode, int projectionCode, int tilingCode, int autoTransformCode, int matrixCode,
+		double blendFactor, MapSource source, string fileName, ProjectionMethod projection, TilingMethod tiling, AutoTransformMethodFlags autoTransform, Matrix4 matrix)
+	{
+		this._writer.Write(blendCode, blendFactor);
+		this._writer.Write(sourceCode, (short)source);
+		if (!string.IsNullOrEmpty(fileName))
+		{
+			this._writer.Write(fileCode, fileName);
+		}
+		this._writer.Write(projectionCode, (short)projection);
+		this._writer.Write(tilingCode, (short)tiling);
+		this._writer.Write(autoTransformCode, (short)autoTransform);
+		for (int i = 0; i < 16; i++)
+		{
+			this._writer.Write(matrixCode, matrix[i]);
+		}
+	}
+
 	protected void writeMLineStyle(MLineStyle style)
 	{
 		DxfClassMap map = DxfClassMap.Create<MLineStyle>();
@@ -510,6 +584,9 @@ internal class DxfObjectsSectionWriter : DxfSectionWriterBase
 				break;
 			case FieldList fieldList:
 				this.writeFieldList(fieldList);
+				break;
+			case Material material:
+				this.writeMaterial(material);
 				break;
 			case MLineStyle mlStyle:
 				this.writeMLineStyle(mlStyle);
@@ -743,8 +820,9 @@ internal class DxfObjectsSectionWriter : DxfSectionWriterBase
 			case AecWallStyle:
 			case AecCleanupGroup:
 			case AecBinRecord:
+			case Material when this.Version < ACadVersion.AC1021:
+				return false;
 			case DimensionAssociation:
-			case Material:
 			case MultiLeaderObjectContextData:
 			case VisualStyle:
 			case ProxyObject:

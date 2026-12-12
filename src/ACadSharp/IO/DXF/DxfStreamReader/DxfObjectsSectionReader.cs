@@ -1969,6 +1969,16 @@ internal class DxfObjectsSectionReader : DxfSectionReaderBase
 
 		switch (this._reader.Code)
 		{
+			//AcCmEntityColor: the RGB value is in the low bytes (the high byte is the color method)
+			case 90:
+				tmp.CadObject.AmbientColor = materialColor(this._reader.ValueAsInt);
+				return true;
+			case 91:
+				tmp.CadObject.DiffuseColor = materialColor(this._reader.ValueAsInt);
+				return true;
+			case 92:
+				tmp.CadObject.SpecularColor = materialColor(this._reader.ValueAsInt);
+				return true;
 			case 43:
 				arr = new();
 				for (int i = 0; i < 16; i++)
@@ -1980,7 +1990,7 @@ internal class DxfObjectsSectionReader : DxfSectionReaderBase
 					this._reader.ReadNext();
 				}
 
-				tmp.CadObject.DiffuseMatrix = new CSMath.Matrix4(arr.ToArray());
+				tmp.CadObject.DiffuseMatrix = materialMatrix(arr);
 				this.lockPointer = true;
 				return true;
 			case 47:
@@ -1994,7 +2004,7 @@ internal class DxfObjectsSectionReader : DxfSectionReaderBase
 					this._reader.ReadNext();
 				}
 
-				tmp.CadObject.SpecularMatrix = new CSMath.Matrix4(arr.ToArray());
+				tmp.CadObject.SpecularMatrix = materialMatrix(arr);
 				this.lockPointer = true;
 				return true;
 			case 49:
@@ -2008,7 +2018,7 @@ internal class DxfObjectsSectionReader : DxfSectionReaderBase
 					this._reader.ReadNext();
 				}
 
-				tmp.CadObject.ReflectionMatrix = new CSMath.Matrix4(arr.ToArray());
+				tmp.CadObject.ReflectionMatrix = materialMatrix(arr);
 				this.lockPointer = true;
 				return true;
 			case 142:
@@ -2022,7 +2032,7 @@ internal class DxfObjectsSectionReader : DxfSectionReaderBase
 					this._reader.ReadNext();
 				}
 
-				tmp.CadObject.OpacityMatrix = new CSMath.Matrix4(arr.ToArray());
+				tmp.CadObject.OpacityMatrix = materialMatrix(arr);
 				this.lockPointer = true;
 				return true;
 			case 144:
@@ -2036,7 +2046,7 @@ internal class DxfObjectsSectionReader : DxfSectionReaderBase
 					this._reader.ReadNext();
 				}
 
-				tmp.CadObject.BumpMatrix = new CSMath.Matrix4(arr.ToArray());
+				tmp.CadObject.BumpMatrix = materialMatrix(arr);
 				this.lockPointer = true;
 				return true;
 			case 147:
@@ -2050,12 +2060,28 @@ internal class DxfObjectsSectionReader : DxfSectionReaderBase
 					this._reader.ReadNext();
 				}
 
-				tmp.CadObject.RefractionMatrix = new CSMath.Matrix4(arr.ToArray());
+				tmp.CadObject.RefractionMatrix = materialMatrix(arr);
 				this.lockPointer = true;
 				return true;
 			default:
 				return this.tryAssignCurrentValue(template.CadObject, map);
 		}
+	}
+
+	//The 16 values in the order the DWG reader and writer use (M00, M01, M02, M03, M10 ...): DWG and DXF carry the same sequence
+	private static CSMath.Matrix4 materialMatrix(List<double> values)
+	{
+		CSMath.Matrix4 matrix = CSMath.Matrix4.Identity;
+		for (int i = 0; i < 16; i++)
+		{
+			matrix[i] = values[i];
+		}
+		return matrix;
+	}
+
+	private static Color materialColor(int value)
+	{
+		return new Color((byte)((value >> 16) & 0xFF), (byte)((value >> 8) & 0xFF), (byte)(value & 0xFF));
 	}
 
 	private bool readMLeaderStyle(CadTemplate template, DxfMap map)

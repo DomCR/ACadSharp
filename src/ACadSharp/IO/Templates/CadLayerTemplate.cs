@@ -32,7 +32,7 @@ namespace ACadSharp.IO.Templates
 
 			if (builder.TryGetCadObject(this.MaterialHandle, out Material material))
 			{
-
+				this.CadObject.Material = material;
 			}
 			else
 			{

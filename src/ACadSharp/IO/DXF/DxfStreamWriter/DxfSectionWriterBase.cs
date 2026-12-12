@@ -150,6 +150,12 @@ internal abstract partial class DxfSectionWriterBase
 		{
 			this._writer.WriteIfNotDefault(370, entity.LineWeight, LineWeightType.ByLayer, map);
 		}
+
+		//Material (AutoCAD 2007 and later): present when not by layer
+		if (this.Version >= ACadVersion.AC1021 && entity.Material != null)
+		{
+			this._writer.WriteHandle(347, entity.Material);
+		}
 	}
 
 	protected void writeCommonObjectData(CadObject cadObject)
