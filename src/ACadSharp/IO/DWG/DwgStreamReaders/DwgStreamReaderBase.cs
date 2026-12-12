@@ -1003,16 +1003,17 @@ internal abstract class DwgStreamReaderBase : StreamIO, IDwgStreamReader
 	/// <inheritdoc/>
 	public TimeSpan ReadTimeSpan()
 	{
-		long hours = this.ReadBitLong();
+		//BL: days, BL: milliseconds into the day (TDINDWG, TDUSRTIMER)
+		long days = this.ReadBitLong();
 		long milliseconds = this.ReadBitLong();
 
 		// Handle potential overflow
-		if (hours < 0 || hours > TimeSpan.MaxValue.TotalHours || milliseconds < 0 || milliseconds > TimeSpan.MaxValue.TotalMilliseconds)
+		if (days < 0 || days > TimeSpan.MaxValue.TotalDays - 1 || milliseconds < 0 || milliseconds > TimeSpan.MaxValue.TotalMilliseconds / 2)
 		{
-			return TimeSpan.FromHours(0) + TimeSpan.FromMilliseconds(0);
+			return TimeSpan.Zero;
 		}
 
-		return TimeSpan.FromHours(hours) + TimeSpan.FromMilliseconds(milliseconds);
+		return TimeSpan.FromDays(days) + TimeSpan.FromMilliseconds(milliseconds);
 	}
 
 	/// <inheritdoc/>
