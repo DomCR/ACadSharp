@@ -584,6 +584,10 @@ internal abstract class DxfSectionReaderBase
 			case 2:
 				hatch.Pattern.Name = this._reader.ValueAsString;
 				return true;
+			//The elevation point (10, 20 always 0; 30 the elevation) comes before the seed points
+			case 10 when !tmp.InSeedPoints:
+			case 20 when !tmp.InSeedPoints:
+				return true;
 			case 10:
 				seedPoint.X = this._reader.ValueAsDouble;
 				hatch.SeedPoints.Add(seedPoint);
@@ -602,8 +606,9 @@ internal abstract class DxfSectionReaderBase
 			//TODO: Check hatch undocumented codes
 			case 90:
 				return true;
-			//Information about the hatch pattern
+			//Hatch style: 0 normal (odd parity), 1 outermost area, 2 entire area
 			case 75:
+				hatch.Style = (HatchStyleType)this._reader.ValueAsShort;
 				return true;
 			//Number of pattern definition lines
 			case 78:
@@ -617,6 +622,7 @@ internal abstract class DxfSectionReaderBase
 				return true;
 			//Number of seed points
 			case 98:
+				tmp.InSeedPoints = true;
 				return true;
 			case 450:
 				hatch.GradientColor.Enabled = this._reader.ValueAsBool;
@@ -655,9 +661,12 @@ internal abstract class DxfSectionReaderBase
 				GradientColor colorByRgb = hatch.GradientColor.Colors.LastOrDefault();
 				if (colorByRgb != null)
 				{
-					//TODO: Hatch assign color by true color
-					//TODO: Is always duplicated by 63, is it needed??
-					//colorByRgb.Color = new Color(this._reader.LastValueAsShort);
+					//B, G, R in the low bytes; a high byte 0xC1 marks an index color (63 has it already)
+					int rgb = this._reader.ValueAsInt;
+					if (((rgb >> 24) & 0xFF) != 0xC1)
+					{
+						colorByRgb.Color = new Color((byte)((rgb >> 16) & 0xFF), (byte)((rgb >> 8) & 0xFF), (byte)(rgb & 0xFF));
+					}
 				}
 				return true;
 			case 470:

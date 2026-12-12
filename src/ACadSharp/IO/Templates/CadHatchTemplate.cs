@@ -7,6 +7,9 @@ namespace ACadSharp.IO.Templates
 	{
 		public string HatchPatternName { get; set; }
 
+		/// <summary>The 10 / 20 pairs after the seed point count (98) are seed points; the pair before it is the elevation point.</summary>
+		public bool InSeedPoints { get; set; }
+
 		public List<CadBoundaryPathTemplate> PathTemplates = new List<CadBoundaryPathTemplate>();
 
 		public CadHatchTemplate() : base(new Hatch()) { }
