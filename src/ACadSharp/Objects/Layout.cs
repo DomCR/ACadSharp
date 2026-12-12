@@ -316,7 +316,11 @@ public class Layout : PlotSettings, IDxfClassDefined
 
 		if (this.AssociatedBlock != null)
 		{
-			doc.BlockRecords.Add(this.AssociatedBlock);
+			//The block record may already be in the document (a layout created for an existing space)
+			if (!ReferenceEquals(this.AssociatedBlock.Document, doc))
+			{
+				doc.BlockRecords.Add(this.AssociatedBlock);
+			}
 			doc.BlockRecords.OnRemove += this.onRemoveBlockRecord;
 		}
 	}
