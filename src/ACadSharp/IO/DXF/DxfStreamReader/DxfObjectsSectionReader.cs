@@ -1593,6 +1593,12 @@ internal class DxfObjectsSectionReader : DxfSectionReaderBase
 					});
 				}
 				return true;
+			//Host block; the first 330 is the owner, read with the common data
+			case 330 when tmp.OwnerHandle.HasValue:
+				tmp.HostBlockHandle = this._reader.ValueAsHandle;
+				return true;
+			//A long definition is split: 303 for each part, 301 for the last one (assigning it would drop the parts before)
+			case 301:
 			case 303:
 				tmp.CadObject.CoordinateSystemDefinition += this._reader.ValueAsString;
 				return true;
