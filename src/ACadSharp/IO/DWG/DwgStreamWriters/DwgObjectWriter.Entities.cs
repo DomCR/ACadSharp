@@ -1774,7 +1774,9 @@ internal partial class DwgObjectWriter : DwgSectionIO
 
 	private void writeModelerGeometryData(ModelerGeometry geometry, byte[] data)
 	{
-		short version = (short)(this._version <= ACadVersion.AC1015 ? 1 : 2);
+		//Version 2 carries binary SAB as is; SAT text (R2000 and older sources) must stay in the version 1 container
+		//(mirrored text chunks), also in R2004+ files: raw SAT text in version 2 makes AutoCAD discard the solid ("errors found").
+		short version = (short)(this._version <= ACadVersion.AC1015 || !AcisEncryption.IsBinary(data) ? 1 : 2);
 
 		//Unknown bit B X
 		this._writer.WriteBit(version == 1);

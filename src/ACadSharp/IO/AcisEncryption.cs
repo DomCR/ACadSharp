@@ -12,6 +12,9 @@ public class AcisEncryption
 {
 	private static readonly byte[] _binarySignature = Encoding.ASCII.GetBytes("ACIS BinaryFile");
 
+	//R2018+ (Autodesk Shape Manager) binary data
+	private static readonly byte[] _asmBinarySignature = Encoding.ASCII.GetBytes("ASM BinaryFile");
+
 	private static readonly byte[][] _endMarkers = new byte[][]
 	{
 		Encoding.ASCII.GetBytes("End-of-ACIS-data"),
@@ -131,14 +134,19 @@ public class AcisEncryption
 	/// </returns>
 	public static bool IsBinary(byte[] data)
 	{
-		if (data == null || data.Length < _binarySignature.Length)
+		return startsWith(data, _binarySignature) || startsWith(data, _asmBinarySignature);
+	}
+
+	private static bool startsWith(byte[] data, byte[] signature)
+	{
+		if (data == null || data.Length < signature.Length)
 		{
 			return false;
 		}
 
-		for (int i = 0; i < _binarySignature.Length; i++)
+		for (int i = 0; i < signature.Length; i++)
 		{
-			if (data[i] != _binarySignature[i])
+			if (data[i] != signature[i])
 			{
 				return false;
 			}
