@@ -110,6 +110,8 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data.Add(new(nameof(SingleCaseGenerator.SingleMesh)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleMeshWithTextureCoordinates)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleMaterial)));
+		Data.Add(new(nameof(SingleCaseGenerator.EmptyDictionary)));
+		Data.Add(new(nameof(SingleCaseGenerator.DictionaryWithDefaultEntries)));
 		Data.Add(new(nameof(SingleCaseGenerator.LeaderWithArrowHead)));
 		Data.Add(new(nameof(SingleCaseGenerator.SortedXRecords)));
 		Data.Add(new(nameof(SingleCaseGenerator.ProxyEntityTrueColor)));
@@ -2968,7 +2970,8 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 
 			this.AssertRoundtrip = (doc) =>
 			{
-				if (this.Format == CadFileFormat.DXF)
+				//DXF stores materials from R2007
+				if (this.Format == CadFileFormat.DXF && doc.Header.Version < ACadVersion.AC1021)
 				{
 					return;
 				}
@@ -2980,6 +2983,42 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				Assert.NotNull(meshResult);
 				Assert.Equal(material.Name, materialResult.Name);
 				Assert.Equal(material.Description, materialResult.Description);
+
+				if (this.Format == CadFileFormat.DXF)
+				{
+					Assert.Equal(material.DiffuseColor, materialResult.DiffuseColor);
+					Assert.Equal(material.AmbientColor, materialResult.AmbientColor);
+					Assert.Equal(material.Handle, meshResult.Material?.Handle);
+				}
+			};
+		}
+
+		public void EmptyDictionary()
+		{
+			CadDictionary empty = new CadDictionary("TEST_EMPTY_DICTIONARY");
+			this.Document.RootDictionary.Add(empty);
+
+			this.AssertRoundtrip = (doc) =>
+			{
+				Assert.True(doc.RootDictionary.TryGetEntry("TEST_EMPTY_DICTIONARY", out CadDictionary result));
+				Assert.Empty(result);
+			};
+		}
+
+		public void DictionaryWithDefaultEntries()
+		{
+			XRecord first = new XRecord();
+			XRecord second = new XRecord();
+			CadDictionaryWithDefault dictionary = new CadDictionaryWithDefault("TEST_DICTIONARY_WITH_DEFAULT", first);
+			this.Document.RootDictionary.Add(dictionary);
+			dictionary.Add("FIRST", first);
+			dictionary.Add("SECOND", second);
+
+			this.AssertRoundtrip = (doc) =>
+			{
+				Assert.True(doc.RootDictionary.TryGetEntry("TEST_DICTIONARY_WITH_DEFAULT", out CadDictionaryWithDefault result));
+				Assert.True(result.TryGetEntry("FIRST", out XRecord _));
+				Assert.True(result.TryGetEntry("SECOND", out XRecord _));
 			};
 		}
 
