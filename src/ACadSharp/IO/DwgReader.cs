@@ -19,6 +19,11 @@ namespace ACadSharp.IO;
 /// </summary>
 public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 {
+	/// <summary>
+	/// Set when a damaged page was replaced by zeros in recovery mode.
+	/// </summary>
+	private bool _damaged;
+
 	private DwgDocumentBuilder _builder;
 
 	private DwgFileHeader _fileHeader;
@@ -414,6 +419,7 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 				{
 					Array.Clear(page, 0, page.Length);
 					this.triggerNotification($"Damaged page in section {sectionName} at {section.Seeker} replaced by zeros", NotificationType.Error, ex);
+					this._damaged = true;
 				}
 				memoryStream.Write(page, 0, page.Length);
 			}
@@ -499,6 +505,7 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 				{
 					Array.Clear(page2, 0, page2.Length);
 					this.triggerNotification($"Damaged page {page.PageNumber} in section {sectionName} replaced by zeros", NotificationType.Error, ex);
+					this._damaged = true;
 				}
 				memoryStream.Write(page2, 0, page2.Length);
 			}
@@ -1280,6 +1287,14 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 			this._document.Classes);
 
 		sectionReader.Read();
+
+		//Recovery: a damaged owner (block record, dictionary) cuts its objects off the reference graph. When damage was
+		//found, every object of the handle map that was not reached is read too; its owner is resolved while building.
+		if (this.Configuration.Failsafe && (this._damaged || this._builder.DamageDetected))
+		{
+			this._builder.DamageDetected = true;
+			sectionReader.Read(handles.Keys);
+		}
 	}
 
 	/// <summary>

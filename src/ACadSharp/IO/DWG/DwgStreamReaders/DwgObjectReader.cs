@@ -87,6 +87,11 @@ namespace ACadSharp.IO.DWG
 		private uint _size;
 
 		/// <summary>
+		/// Byte position of the object data, after the size fields (used by the recovery CRC check).
+		/// </summary>
+		private long _objectDataStart;
+
+		/// <summary>
 		/// Reader focused on the string data section of the stream.
 		/// </summary>
 		private IDwgStreamReader _textReader;
@@ -133,6 +138,19 @@ namespace ACadSharp.IO.DWG
 		}
 
 		/// <summary>
+		/// Recovery: queues more handles and reads them; objects that were already read are skipped.
+		/// </summary>
+		public void Read(IEnumerable<ulong> handles)
+		{
+			foreach (ulong handle in handles)
+			{
+				this._handles.Enqueue(handle);
+			}
+
+			this.Read();
+		}
+
+		/// <summary>
 		/// Read all the entities, tables and objects in the file.
 		/// </summary>
 		public void Read()
@@ -161,8 +179,20 @@ namespace ACadSharp.IO.DWG
 					//Damaged object map: the offset does not point into the object data; skip the object
 					this._readedObjects.Add(handle, ObjectType.UNDEFINED);
 					this._builder.Notify($"Object with handle {handle:X} has an invalid offset {offset} and was skipped", NotificationType.Error, ex);
+					this._builder.DamageDetected = true;
 					continue;
 				}
+
+				//Damaged data inside a readable page decodes into plausible but wrong values: in recovery mode every
+				//object must match the CRC that closes it in the object stream
+				if (this._builder.Configuration.Failsafe && !this.objectCrcMatches(offset))
+				{
+					this._readedObjects.Add(handle, ObjectType.UNDEFINED);
+					this._builder.Notify($"Object with handle {handle:X} failed the CRC check and was skipped", NotificationType.Error);
+					this._builder.DamageDetected = true;
+					continue;
+				}
+
 				//Save the object to avoid infinite loops while reading
 				this._readedObjects.Add(handle, type);
 
@@ -177,6 +207,8 @@ namespace ACadSharp.IO.DWG
 				{
 					if (!this._builder.Configuration.Failsafe)
 						throw;
+
+					this._builder.DamageDetected = true;
 
 					if (this._classes.TryGetValue((short)type, out DxfClass dxf))
 					{
@@ -223,6 +255,44 @@ namespace ACadSharp.IO.DWG
 			return false;
 		}
 
+		/// <summary>
+		/// Checks the CRC (seed 0xC0C1) stored after an object in the object stream. It covers the size fields and the object
+		/// data; <see cref="getEntityType(long)"/> must have been called for the same offset.
+		/// </summary>
+		private bool objectCrcMatches(long offset)
+		{
+			long end = this._objectDataStart + this._size;
+			if (this._size == 0 || offset < 0 || end <= offset || end + 2 > this._memoryStream.Length || end - offset > int.MaxValue)
+			{
+				return false;
+			}
+
+			int length = (int)(end - offset);
+			byte[] buffer = new byte[length + 2];
+			long position = this._memoryStream.Position;
+			try
+			{
+				this._memoryStream.Position = offset;
+				int read = 0;
+				while (read < buffer.Length)
+				{
+					int n = this._memoryStream.Read(buffer, read, buffer.Length - read);
+					if (n <= 0)
+					{
+						return false;
+					}
+					read += n;
+				}
+			}
+			finally
+			{
+				this._memoryStream.Position = position;
+			}
+
+			ushort stored = (ushort)(buffer[length] | (buffer[length + 1] << 8));
+			return stored == CRC8StreamHandler.GetCRCValue(0xC0C1, buffer, 0, length);
+		}
+
 		private ObjectType getEntityType(long offset)
 		{
 			ObjectType type = ObjectType.INVALID;
@@ -246,6 +316,8 @@ namespace ACadSharp.IO.DWG
 				//This includes the padding bits at the end of the handle stream
 				//(the padding bits make sure the object stream ends on a byte boundary).
 				ulong handleSize = this._crcReader.ReadModularChar();
+
+				this._objectDataStart = this._crcReader.PositionInBits() >> 3;
 
 				//Find the handles offset
 				this._handleSectionOffset = (long)((ulong)this._crcReader.PositionInBits() + sizeInBits - handleSize);
@@ -279,6 +351,7 @@ namespace ACadSharp.IO.DWG
 
 				//set the initial position and get the object type
 				this._objectInitialPos = this._objectReader.PositionInBits();
+				this._objectDataStart = this._objectInitialPos >> 3;
 				type = this._objectReader.ReadObjectType();
 			}
 

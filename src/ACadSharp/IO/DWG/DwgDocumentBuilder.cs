@@ -14,6 +14,11 @@ internal class DwgDocumentBuilder : CadDocumentBuilder
 
 	public List<Entity> PaperSpaceEntities { get; } = new();
 
+	/// <summary>
+	/// Set by the readers when recovery skipped or zero-filled damaged data.
+	/// </summary>
+	public bool DamageDetected { get; set; }
+
 	public DwgDocumentBuilder(ACadVersion version, CadDocument document, DwgReaderConfiguration configuration)
 		: base(version, document, configuration)
 	{
@@ -37,7 +42,7 @@ internal class DwgDocumentBuilder : CadDocumentBuilder
 
 		base.BuildDocument();
 
-		if (this.Configuration.Failsafe)
+		if (this.Configuration.Failsafe && this.DamageDetected)
 		{
 			this.attachOrphanEntities();
 		}
@@ -47,21 +52,55 @@ internal class DwgDocumentBuilder : CadDocumentBuilder
 
 	/// <summary>
 	/// Recovery: when the block record that owns entities was lost (damaged file), its entities are left without an owner.
-	/// They are attached to the model space (created if it is missing too).
+	/// The entity mode stored with each entity tells which space it belonged to: model space entities are attached to the
+	/// model space (created if it is missing too) and paper space entities to the paper space. Entities that belonged to a
+	/// block definition (entity mode 0) are not moved into a space, they are skipped and reported.
 	/// </summary>
 	private void attachOrphanEntities()
 	{
-		List<Entity> orphans = new();
+		List<Entity> model = new();
+		List<Entity> paper = new();
+		int skipped = 0;
 		foreach (ICadObjectTemplate t in this.cadObjectsTemplates.Values)
 		{
-			if (t is CadEntityTemplate et && et.CadObject is Entity e && e.Owner == null && e is not Vertex && e is not AttributeEntity
-				&& e is not Seqend && e is not ACadSharp.Blocks.Block && e is not ACadSharp.Blocks.BlockEnd
-				&& (et.OwnerHandle == null || !this.TryGetCadObject(et.OwnerHandle, out CadObject owner) || owner is not ACadSharp.Tables.BlockRecord))
+			if (t is not CadEntityTemplate et || et.CadObject is not Entity e || e.Owner != null || e is Vertex || e is AttributeEntity
+				|| e is Seqend || e is ACadSharp.Blocks.Block || e is ACadSharp.Blocks.BlockEnd)
 			{
-				orphans.Add(e);
+				continue;
+			}
+
+			switch (et.EntityMode)
+			{
+				case 2:
+					model.Add(e);
+					break;
+				case 1:
+					paper.Add(e);
+					break;
+				default:
+					//The owner handle survives in the entity: the header still names the model and paper space records
+					if (et.OwnerHandle != null && et.OwnerHandle == this.HeaderHandles.MODEL_SPACE)
+					{
+						model.Add(e);
+					}
+					else if (et.OwnerHandle != null && et.OwnerHandle == this.HeaderHandles.PAPER_SPACE)
+					{
+						paper.Add(e);
+					}
+					else if (et.OwnerHandle == null || !this.TryGetCadObject(et.OwnerHandle, out CadObject owner) || owner is not ACadSharp.Tables.BlockRecord)
+					{
+						skipped++;
+					}
+					break;
 			}
 		}
-		if (orphans.Count == 0)
+
+		if (skipped > 0)
+		{
+			this.Notify($"{skipped} entities of lost block definitions were skipped", NotificationType.Warning);
+		}
+
+		if (model.Count == 0 && paper.Count == 0)
 		{
 			return;
 		}
@@ -78,17 +117,38 @@ internal class DwgDocumentBuilder : CadDocumentBuilder
 			doc.CreateDefaults();
 		}
 
-		foreach (Entity e in orphans)
+		this.attach(model, doc.ModelSpace, "model space");
+		if (paper.Count > 0)
+		{
+			if (doc.BlockRecords.TryGetValue(ACadSharp.Tables.BlockRecord.PaperSpaceName, out ACadSharp.Tables.BlockRecord ps))
+			{
+				this.attach(paper, ps, "paper space");
+			}
+			else
+			{
+				this.Notify($"{paper.Count} paper space entities were skipped, the paper space is missing", NotificationType.Warning);
+			}
+		}
+	}
+
+	private void attach(List<Entity> entities, ACadSharp.Tables.BlockRecord record, string name)
+	{
+		int attached = 0;
+		foreach (Entity e in entities)
 		{
 			try
 			{
-				doc.ModelSpace.Entities.Add(e);
+				record.Entities.Add(e);
+				attached++;
 			}
 			catch (System.Exception ex)
 			{
-				this.Notify($"Orphan entity {e.Handle:X} could not be attached to the model space: {ex.Message}", NotificationType.Error, ex);
+				this.Notify($"Orphan entity {e.Handle:X} could not be attached to the {name}: {ex.Message}", NotificationType.Error, ex);
 			}
 		}
-		this.Notify($"{orphans.Count} entities without owner attached to the model space", NotificationType.Warning);
+		if (attached > 0)
+		{
+			this.Notify($"{attached} entities without owner attached to the {name}", NotificationType.Warning);
+		}
 	}
 }
