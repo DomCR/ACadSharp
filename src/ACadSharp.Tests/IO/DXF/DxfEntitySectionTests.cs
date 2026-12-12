@@ -4,6 +4,7 @@ using ACadSharp.Objects;
 using ACadSharp.Tables;
 using ACadSharp.XData;
 using CSMath;
+using CSUtilities.Text;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -189,8 +190,7 @@ public class DxfEntitySectionTests
 	{
 		string dxf = "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n0\nENDSEC\n"
 			+ "0\nSECTION\n2\nENTITIES\n0\nTEXT\n8\n0\n10\n0.0\n20\n0.0\n30\n0.0\n40\n1.0\n1\nØ 50\n0\nENDSEC\n0\nEOF\n";
-		Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-		byte[] bytes = Encoding.GetEncoding(1252).GetBytes(dxf);
+		byte[] bytes = CadUtils.GetListedEncoding(CodePage.Windows1252).GetBytes(dxf);
 
 		CadDocument doc = DxfReader.Read(new MemoryStream(bytes));
 
