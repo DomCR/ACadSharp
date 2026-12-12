@@ -29,7 +29,7 @@ public class Leader : Entity, IOrientable
 	/// Arrowhead flag.
 	/// </summary>
 	[DxfCodeValue(71)]
-	public bool ArrowHeadEnabled { get; set; }
+	public bool ArrowHeadEnabled { get; set; } = true;
 
 	/// <summary>
 	/// Hard reference to associated annotation (mtext, tolerance, or insert entity).
