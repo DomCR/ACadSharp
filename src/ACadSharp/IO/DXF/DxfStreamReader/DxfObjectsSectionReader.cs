@@ -2897,11 +2897,12 @@ internal class DxfObjectsSectionReader : DxfSectionReaderBase
 			case 283:
 				cellStyle.IsFillColorOn = this._reader.ValueAsBool;
 				return true;
+			//90 cell data type, 91 cell unit type (TABLESTYLE in the DXF reference)
 			case 90:
-				cellStyle.Type = (TableStyle.CellStyleType)this._reader.ValueAsShort;
+				cellStyle.ValueDataType = this._reader.ValueAsInt;
 				return true;
 			case 91:
-				cellStyle.StyleClass = (TableStyle.CellStyleClass)this._reader.ValueAsShort;
+				cellStyle.ValueUnitType = this._reader.ValueAsInt;
 				return true;
 			case 1:
 				//Undocumented

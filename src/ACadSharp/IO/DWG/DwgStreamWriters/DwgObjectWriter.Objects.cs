@@ -2320,8 +2320,11 @@ internal partial class DwgObjectWriter : DwgSectionIO
 
 		styles.AddRange(tableStyle.CellStyles);
 
-		this._writer.WriteBitLong(styles.Count);
-		for (int i = 0; i < 3; i++)
+		//The count must match the entries that follow: only the three row styles are written (a larger count with three
+		//entries made the object unreadable, AutoCAD repaired it)
+		int count = Math.Min(3, styles.Count);
+		this._writer.WriteBitLong(count);
+		for (int i = 0; i < count; i++)
 		{
 			//Index starting by 1
 			this._writer.WriteBitLong(i + 1);

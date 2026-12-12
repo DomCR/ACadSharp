@@ -1418,8 +1418,9 @@ internal class DxfObjectsSectionWriter : DxfSectionWriterBase
 
 		this._writer.Write(283, cellStyle.IsFillColorOn ? 1 : 0);
 
-		this._writer.Write(90, (int)cellStyle.Type);
-		this._writer.Write(91, (int)cellStyle.ValueDataType);
+		//90 cell data type, 91 cell unit type (TABLESTYLE in the DXF reference)
+		this._writer.Write(90, cellStyle.ValueDataType);
+		this._writer.Write(91, cellStyle.ValueUnitType);
 
 		this.writeCellStyleBorder(cellStyle.TopBorder, 0);
 		this.writeCellStyleBorder(cellStyle.HorizontalInsideBorder, 1);
