@@ -2196,7 +2196,9 @@ internal abstract class DxfSectionReaderBase
 		switch (this._reader.Code)
 		{
 			case 2:
+				//Group 2 is the name of the shape in its shape file; the style holding it is resolved when the document is built
 				tmp.ShapeFileName = this._reader.ValueAsString;
+				((Shape)tmp.CadObject).ShapeName = this._reader.ValueAsString;
 				return true;
 			default:
 				return this.tryAssignCurrentValue(template.CadObject, map);

@@ -52,8 +52,11 @@ public class Shape : Entity, IOrientable
 	public double Rotation { get; set; } = 0;
 
 	/// <summary>
-	/// Shape name.
+	/// Text style of the shape file that holds the shape.
 	/// </summary>
+	/// <remarks>
+	/// DXF does not reference the style: AutoCAD finds the shape by <see cref="ShapeName"/> in the loaded shape files.
+	/// </remarks>
 	[DxfCodeValue(DxfReferenceType.Name, 2)]
 	public TextStyle ShapeStyle
 	{
@@ -84,7 +87,19 @@ public class Shape : Entity, IOrientable
 	[DxfCodeValue(39)]
 	public double Thickness { get; set; } = 0.0;
 
-	internal ushort ShapeIndex { get; set; }
+	/// <summary>
+	/// Name of the shape in its shape file (DXF group 2).
+	/// </summary>
+	/// <remarks>
+	/// DXF stores the shape by name and DWG by <see cref="ShapeIndex"/>; the shape file (SHX) maps one to the other.
+	/// A shape read from DWG has no name unless it is resolved from the shape file.
+	/// </remarks>
+	public string ShapeName { get; set; }
+
+	/// <summary>
+	/// Number of the shape in the shape file of <see cref="ShapeStyle"/> (DWG).
+	/// </summary>
+	public ushort ShapeIndex { get; set; }
 
 	private TextStyle _style;
 
@@ -113,7 +128,10 @@ public class Shape : Entity, IOrientable
 	{
 		Shape clone = (Shape)base.Clone();
 
-		clone.ShapeStyle = (TextStyle)(this.ShapeStyle?.Clone());
+		if (this.ShapeStyle != null)
+		{
+			clone.ShapeStyle = (TextStyle)this.ShapeStyle.Clone();
+		}
 
 		return clone;
 	}
