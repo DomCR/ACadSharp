@@ -34,6 +34,17 @@ public class DwgR13R14WriterTests
 		Assert.Equal(0, reader.ReadBitShort());
 	}
 
+	[Fact]
+	public void AutoCadR14FileStoresTheseObjectsAsClasses()
+	{
+		CadDocument doc = DwgReader.Read(Path.Combine(TestVariables.SamplesFolder, "sample_AC1014.dwg"));
+
+		Assert.True(doc.Classes.Contains(DxfFileToken.EntityLwPolyline));
+		Assert.True(doc.Classes.Contains(DxfFileToken.EntityHatch));
+		Assert.True(doc.Classes.Contains(DxfFileToken.ObjectXRecord));
+		Assert.True(doc.Classes.Contains(DxfFileToken.ObjectPlaceholder));
+	}
+
 	[Theory]
 	[InlineData(ACadVersion.AC1012)]
 	[InlineData(ACadVersion.AC1014)]
