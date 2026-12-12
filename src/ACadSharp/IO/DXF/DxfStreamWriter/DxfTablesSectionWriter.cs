@@ -207,7 +207,8 @@ internal class DxfTablesSectionWriter : DxfSectionWriterBase
 			this._writer.Write(62, -index, map);
 		}
 
-		if (layer.Color.IsTrueColor)
+		//True colors came with AutoCAD 2004
+		if (layer.Color.IsTrueColor && this.Version >= ACadVersion.AC1018)
 		{
 			this._writer.WriteTrueColor(420, layer.Color, map);
 		}

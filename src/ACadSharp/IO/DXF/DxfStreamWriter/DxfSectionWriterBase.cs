@@ -113,26 +113,41 @@ internal abstract partial class DxfSectionWriterBase
 
 		this._writer.Write(DxfCode.Subclass, DxfSubclassMarker.Entity);
 
-		this._writer.WriteIfNotDefault(8, entity.Layer.Name, Layer.DefaultName);
+		//AutoCAD always writes the layer; strict readers of older versions require it
+		this._writer.Write(8, entity.Layer.Name);
 
 		this._writer.WriteIfNotDefault(6, entity.LineType.Name, LineType.ByLayerName);
+
+		//True colors, book colors and transparency came with AutoCAD 2004 (codes 420, 430, 440): older versions get the
+		//closest color index only
+		bool trueColors = this.Version >= ACadVersion.AC1018;
 
 		if (entity.BookColor != null)
 		{
 			this._writer.Write(62, entity.BookColor.Color.GetApproxIndex());
-			this._writer.WriteTrueColor(420, entity.BookColor.Color);
-			this._writer.Write(430, entity.BookColor.Name);
+			if (trueColors)
+			{
+				this._writer.WriteTrueColor(420, entity.BookColor.Color);
+				this._writer.Write(430, entity.BookColor.Name);
+			}
 		}
 		else if (entity.Color.IsTrueColor)
 		{
-			this._writer.WriteTrueColor(420, entity.Color);
+			if (trueColors)
+			{
+				this._writer.WriteTrueColor(420, entity.Color);
+			}
+			else
+			{
+				this._writer.Write(62, entity.Color.GetApproxIndex());
+			}
 		}
 		else
 		{
 			this._writer.Write(62, entity.Color.Index);
 		}
 
-		if (entity.Transparency.Value >= 0)
+		if (trueColors && entity.Transparency.Value >= 0)
 		{
 			this._writer.Write(440, Transparency.ToAlphaValue(entity.Transparency));
 		}
