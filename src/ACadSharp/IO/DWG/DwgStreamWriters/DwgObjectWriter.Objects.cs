@@ -1926,9 +1926,10 @@ internal partial class DwgObjectWriter : DwgSectionIO
 	{
 		//BS	70	Version.
 		this._writer.WriteBitShort(objectContextData.Version);
-		//B	-	Has file to extension dictionary.
-		this._writer.WriteBit(objectContextData.HasFileToExtensionDictionary);
 		//B	290	Default flag.
+		//The reader (readObjectContextData) and AutoCAD's own files have only these two fields; the former extra
+		//"has file to extension dictionary" bit shifted the rest of the object (MLEADER context data unreadable,
+		//AutoCAD: "errors were found in the drawing file").
 		this._writer.WriteBit(objectContextData.Default);
 	}
 
