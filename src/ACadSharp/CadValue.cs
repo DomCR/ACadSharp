@@ -141,6 +141,6 @@ public class CadValue
 	/// <inheritdoc/>
 	public override string ToString()
 	{
-		return this.Value.ToString();
+		return this.Value?.ToString() ?? string.Empty;
 	}
 }

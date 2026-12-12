@@ -326,6 +326,10 @@ internal abstract partial class DxfSectionWriterBase
 
 	private void writeCell(TableEntity.Cell cell)
 	{
+		//A 2010+ table keeps the kind of the content in the content itself (the cell type is unknown there)
+		var content = cell.Contents.FirstOrDefault();
+		bool blockCell = cell.Type == CellType.Block || content?.ContentType == TableCellContentType.Block;
+
 		this._writer.Write(171, (short)cell.Type);
 		this._writer.Write(172, (short)cell.EdgeFlags);
 		this._writer.Write(173, cell.MergedValue ? 1 : 0);
@@ -347,11 +351,14 @@ internal abstract partial class DxfSectionWriterBase
 
 		if (cell.Type == CellType.Text && this.Version <= ACadVersion.AC1018)
 		{
-			this.writeLongTextValue(1, 2, cell.Content.CadValue.FormattedValue);
+			//The formatted value is empty in tables read from a 2004 or earlier drawing: the text is the value itself
+			CadValue cellValue = cell.Contents.FirstOrDefault()?.CadValue;
+			string text = string.IsNullOrEmpty(cellValue?.FormattedValue) ? cellValue?.Value as string ?? cellValue?.Value?.ToString() : cellValue.FormattedValue;
+			this.writeLongTextValue(1, 2, text);
 		}
-		else if (cell.Type == CellType.Block)
+		else if (blockCell)
 		{
-			if (cell.Content?.CadValue?.Value is BlockRecord record)
+			if (content?.CadValue?.Value is BlockRecord record)
 			{
 				this._writer.WriteHandle(340, record);
 				this._writer.Write(144, cell.BlockScale);
@@ -370,11 +377,16 @@ internal abstract partial class DxfSectionWriterBase
 		}
 
 		this._writer.Write(92, 0);
-		this._writer.Write(301, DxfFileToken.CellValue);
 
-		//Finish writing the cell value
-
-		this._writer.Write(304, "ACVALUE_END");
+		//The cell value block (93 flags, 90 type, value, 94 units, 300 format, 302 formatted value) ends with
+		//304 ACVALUE_END; without it the cells of a 2007+ table lose their text. A cell without content (the covered
+		//cells of a merged range) has no value block; this format keeps a single value per cell. The block of a
+		//block cell is written above (340).
+		if (content != null && !blockCell)
+		{
+			this._writer.Write(301, DxfFileToken.CellValue);
+			this.writeCadValue(content.CadValue);
+		}
 	}
 
 	private void writeCircle(Circle circle)

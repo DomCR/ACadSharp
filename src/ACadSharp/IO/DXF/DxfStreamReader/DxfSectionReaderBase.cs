@@ -61,7 +61,8 @@ internal abstract class DxfSectionReaderBase
 			switch (this._reader.Code)
 			{
 				case 1:
-					value.SetValue(this._reader.ValueAsString);
+					//A long text comes as 250 character chunks in code 2 followed by the last part in code 1
+					value.SetValue((value.Value as string) + this._reader.ValueAsString);
 					break;
 				case 2:
 					value.SetValue((value.Value as string) + this._reader.ValueAsString);
@@ -2330,6 +2331,7 @@ internal abstract class DxfSectionReaderBase
 				if (tmp.CurrentCell.Content == null)
 				{
 					content = new TableEntity.CellContent();
+					content.ContentType = TableEntity.TableCellContentType.Value;
 					content.CadValue.ValueType = CadValueType.String;
 					tmp.CurrentCell.Contents.Add(content);
 				}
@@ -2352,7 +2354,15 @@ internal abstract class DxfSectionReaderBase
 			case 2:
 				if (this.currentSubclass.Equals(DxfSubclassMarker.TableEntity, StringComparison.OrdinalIgnoreCase))
 				{
+					//A long text comes as 250 character chunks in code 2 before the last part in code 1
 					content = tmp.CurrentCell.Content;
+					if (content == null)
+					{
+						content = new TableEntity.CellContent();
+						content.ContentType = TableEntity.TableCellContentType.Value;
+						content.CadValue.ValueType = CadValueType.String;
+						tmp.CurrentCell.Contents.Add(content);
+					}
 					if (content.CadValue.Value == null)
 					{
 						content.CadValue.SetValue(this._reader.ValueAsString, CadValueType.String);
@@ -2475,6 +2485,7 @@ internal abstract class DxfSectionReaderBase
 				return true;
 			case 301:
 				content = new TableEntity.CellContent();
+				content.ContentType = TableEntity.TableCellContentType.Value;
 				var contentTemplate = new CadTableCellContentTemplate(content);
 				tmp.CurrentCell.Contents.Add(content);
 				var valTemplate = readCadValue(content.CadValue);

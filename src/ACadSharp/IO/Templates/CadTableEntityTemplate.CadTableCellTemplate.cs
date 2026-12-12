@@ -33,7 +33,7 @@ internal partial class CadTableEntityTemplate
 		{
 			if (builder.TryGetCadObject<BlockRecord>(this.BlockRecordHandle, out var block))
 			{
-				this.Cell.Contents.Add(new TableEntity.CellContent(block));
+				this.Cell.Contents.Add(new TableEntity.CellContent(block) { ContentType = TableEntity.TableCellContentType.Block });
 			}
 			else if (this.BlockRecordHandle != null && this.BlockRecordHandle != 0)
 			{

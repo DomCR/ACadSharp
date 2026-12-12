@@ -2855,7 +2855,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 				break;
 			case TableEntity.TableCellContentType.Block:
 				//H 340 Handle to block record (hard pointer).
-				this._writer.HandleReference(DwgReferenceType.HardPointer, null);
+				this._writer.HandleReference(DwgReferenceType.HardPointer, content.CadValue.Value as BlockRecord);
 				break;
 		}
 
