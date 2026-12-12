@@ -1270,9 +1270,11 @@ internal abstract partial class DxfSectionWriterBase
 
 		this._writer.Write(100, "AcDbMLeader");
 
-		//	version
-		//	if (Version > ACadVersion.
-		this._writer.Write(270, 2);
+		//Version (270) is written from R2010 on, as AutoCAD does; an R2000 - R2007 DXF reader can drop the entity when it is present
+		if (this.Version >= ACadVersion.AC1024)
+		{
+			this._writer.Write(270, 2);
+		}
 
 		writeMultiLeaderAnnotContext(contextData);
 
