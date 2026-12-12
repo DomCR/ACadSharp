@@ -132,7 +132,9 @@ internal class DwgStreamWriterAC18 : DwgStreamWriterAC15
 
 		base.WriteBitShort((short)size);
 
-		if (color.IsTrueColor)
+		//A book color keeps its RGB value in the referenced AcDbColor object: no RGB value follows the flags here
+		//(readers do not expect one, and writing it shifts every following field of the entity)
+		if (color.IsTrueColor && !isBookColor)
 		{
 			byte[] arr = new byte[] { color.B, color.G, color.R, 0b11000010 };
 			uint rgb = LittleEndianConverter.Instance.ToUInt32(arr);
