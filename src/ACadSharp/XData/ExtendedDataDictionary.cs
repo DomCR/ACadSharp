@@ -115,6 +115,17 @@ public class ExtendedDataDictionary : IEnumerable<KeyValuePair<AppId, ExtendedDa
 	}
 
 	/// <summary>
+	/// Removes the extended data of an application.
+	/// </summary>
+	/// <param name="name">Name of the application.</param>
+	/// <returns>The data was there.</returns>
+	public bool Remove(string name)
+	{
+		var app = this._data.Keys.FirstOrDefault(k => string.Equals(k.Name, name, System.StringComparison.OrdinalIgnoreCase));
+		return app != null && this._data.Remove(app);
+	}
+
+	/// <summary>
 	/// Check whether a given AppId is in the Dictionary.
 	/// </summary>
 	/// <param name="name">The AppId name.</param>

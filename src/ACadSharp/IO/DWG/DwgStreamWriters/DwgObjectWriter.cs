@@ -1095,6 +1095,12 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			//EED size BS size of extended entity data, if any
 			foreach (var item in data)
 			{
+				//A size of 0 ends the extended data: an application without records is not written
+				if (item.Value.Records.Count == 0)
+				{
+					continue;
+				}
+
 				this.writeExtendedDataEntry(item.Key, item.Value);
 			}
 		}
