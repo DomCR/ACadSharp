@@ -235,6 +235,13 @@ internal abstract partial class DxfSectionWriterBase
 					case ExtendedDataWorldCoordinate wcoord:
 						this._writer.Write(wcoord.Code, (IVector)wcoord.Value);
 						break;
+					//DXF keeps a layer by its name (1003); a layer that is not in the drawing is left out
+					case ExtendedDataLayer layerRecord:
+						if (layerRecord.ResolveReference(this._document) is Layer xdataLayer)
+						{
+							this._writer.Write(DxfCode.ExtendedDataLayerName, xdataLayer.Name);
+						}
+						break;
 					case IExtendedDataHandleReference handle:
 						ulong h = handle.Value;
 						if (handle.ResolveReference(this._document) == null)
