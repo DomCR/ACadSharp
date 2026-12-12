@@ -435,6 +435,20 @@ internal partial class DwgObjectWriter : DwgSectionIO
 
 		switch (cadObject.ObjectType)
 		{
+			//R13 – R14 keep these as classes (the fixed numbers came with AutoCAD 2000)
+			case ObjectType.LWPOLYLINE when this.R13_14Only:
+			case ObjectType.HATCH when this.R13_14Only:
+			case ObjectType.XRECORD when this.R13_14Only:
+			case ObjectType.ACDBPLACEHOLDER when this.R13_14Only:
+				if (this._document.Classes.TryGetByName(cadObject.ObjectName, out DxfClass r14Class))
+				{
+					this._writer.WriteObjectType(r14Class.ClassNumber);
+				}
+				else
+				{
+					this._writer.WriteObjectType(cadObject.ObjectType);
+				}
+				break;
 			case ObjectType.LAYOUT when this.R2004Pre:
 			case ObjectType.UNLISTED:
 				if (this._document.Classes.TryGetByName(cadObject.ObjectName, out DxfClass dxfClass))
@@ -908,8 +922,8 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			//8 LAYER (hard pointer)
 			this._writer.HandleReference(DwgReferenceType.HardPointer, entity.Layer);
 
-			//Isbylayerlt B 1 if bylayer linetype, else 0
-			bool isbylayerlt = entity.LineType.Name == LineType.ByLayerName;
+			//Isbylayerlt B 1 if bylayer linetype, else 0 (R14 keeps table names in capitals: BYLAYER)
+			bool isbylayerlt = string.Equals(entity.LineType?.Name, LineType.ByLayerName, System.StringComparison.OrdinalIgnoreCase);
 			this._writer.WriteBit(isbylayerlt);
 			if (!isbylayerlt)
 			{

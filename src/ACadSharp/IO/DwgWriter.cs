@@ -102,6 +102,11 @@ public class DwgWriter : CadWriterBase<DwgWriterConfiguration>
 			this._document.VEntityControl ??= new ViewportEntityControl(this._document);
 		}
 
+		if (this._version <= ACadVersion.AC1014)
+		{
+			this.addR14Classes();
+		}
+
 		this.getFileHeaderWriter();
 
 		this.writeHeader();
@@ -189,6 +194,37 @@ public class DwgWriter : CadWriterBase<DwgWriterConfiguration>
 		writer.Write();
 
 		this._fileHeaderWriter.AddSection(DwgSectionDefinition.AuxHeader, stream, true);
+	}
+
+	/// <summary>
+	/// R13 – R14 keep lightweight polylines, hatches, xrecords and placeholders as classes: the fixed object numbers
+	/// came with AutoCAD 2000. Adds the classes the drawing does not have yet.
+	/// </summary>
+	private void addR14Classes()
+	{
+		void add(string dxfName, string cppName, bool entity)
+		{
+			if (this._document.Classes.Contains(dxfName))
+			{
+				return;
+			}
+
+			this._document.Classes.Add(new ACadSharp.Classes.DxfClass
+			{
+				DxfName = dxfName,
+				CppClassName = cppName,
+				ApplicationName = "ObjectDBX Classes",
+				ClassNumber = (short)(500 + this._document.Classes.Count),
+				IsAnEntity = entity,
+				ProxyFlags = ACadSharp.Classes.ProxyFlags.None,
+				InstanceCount = this._document.GetInstanceCount(dxfName),
+			});
+		}
+
+		add(DxfFileToken.EntityLwPolyline, "AcDbPolyline", true);
+		add(DxfFileToken.EntityHatch, "AcDbHatch", true);
+		add(DxfFileToken.ObjectXRecord, "AcDbXrecord", false);
+		add(DxfFileToken.ObjectPlaceholder, "AcDbPlaceHolder", false);
 	}
 
 	private void writeClasses()
