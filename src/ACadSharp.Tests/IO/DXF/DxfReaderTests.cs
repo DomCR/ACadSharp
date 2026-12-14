@@ -2,6 +2,8 @@
 using ACadSharp.IO;
 using ACadSharp.Tests.TestModels;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -156,6 +158,17 @@ public class DxfReaderTests : CadReaderTestsBase<DxfReader>
 	public void ReadHeaderBinaryTest(FileModel test)
 	{
 		base.ReadHeaderTest(test);
+	}
+
+	[Fact]
+	public void ReadWithoutCodePageTest()
+	{
+		string path = Path.Combine(TestVariables.SamplesFolder, "encoding", "no_codepage_AC1015.dxf");
+
+		CadDocument doc = DxfReader.Read(path, this.onNotification);
+
+		TextEntity text = doc.Entities.OfType<TextEntity>().Single();
+		Assert.Equal("Sandsäckar på kö", text.Value);
 	}
 
 	[Theory]
