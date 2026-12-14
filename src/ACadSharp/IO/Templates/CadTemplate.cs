@@ -43,7 +43,17 @@ internal abstract class CadTemplate : ICadObjectTemplate
 			this.HasBeenBuilt = true;
 		}
 
-		this.build(builder);
+		try
+		{
+			this.build(builder);
+		}
+		catch (System.Exception)
+		{
+			if (!builder.Configuration.Failsafe)
+				throw;
+
+			builder.Notify($"Failed to build {this.CadObject.GetType().FullName} with handle {this.CadObject.Handle}", NotificationType.Error);
+		}
 
 		if (this.DxfClass != null && this.CadObject is not IDxfClassDefined)
 		{

@@ -1,4 +1,5 @@
-﻿using CSMath;
+﻿using ACadSharp.IO.DWG.DwgStreamReaders;
+using CSMath;
 using CSUtilities.Converters;
 using System;
 using System.IO;
@@ -184,6 +185,10 @@ namespace ACadSharp.IO.DWG
 			{
 				//Indexed color
 				color = new Color(arr[0]);
+			}
+			else if ((rgb & 0xFF000000) == 0xC8000000)
+			{
+				color = Color.ByEntity;
 			}
 			else
 			{

@@ -131,9 +131,7 @@ internal abstract class DwgStreamReaderBase : StreamIO, IDwgStreamReader
 			reader.SetPositionInBits(pos);
 		}
 	}
-#endif
 
-#if TEST
 	public static Dictionary<string, object> ExploreSequential(IDwgStreamReader reader, int maxBytes = 100)
 	{
 		Dictionary<string, object> values = new Dictionary<string, object>();
@@ -349,90 +347,87 @@ internal abstract class DwgStreamReaderBase : StreamIO, IDwgStreamReader
 #endif
 
 	/// <inheritdoc/>
-	public DateTime Read8BitJulianDate()
+	public void Advance(int offset)
 	{
-		return this.julianToDate(this.ReadInt(), this.ReadInt());
-	}
+		if (offset > 1)
+			this.Stream.Position += offset - 1;
 
-	public override byte ReadByte()
-	{
-		if (this.BitShift == 0)
-		{
-			//No need to apply the shift
-			_lastByte = base.ReadByte();
-
-			return _lastByte;
-		}
-
-		//Get the last bits from the last readed byte
-		byte lastValues = (byte)((uint)_lastByte << BitShift);
-
-		_lastByte = base.ReadByte();
-
-		return (byte)(lastValues | (uint)(byte)((uint)_lastByte >> 8 - BitShift));
-	}
-
-	public override byte[] ReadBytes(int length)
-	{
-		byte[] numArray = new byte[length];
-		this.applyShiftToArr(length, numArray);
-		return numArray;
+		this.ReadByte();
 	}
 
 	/// <inheritdoc/>
-	public DateTime ReadDateTime()
+	public void AdvanceByte()
 	{
-		return this.julianToDate(this.ReadBitLong(), this.ReadBitLong());
+		this._lastByte = base.ReadByte();
 	}
 
 	/// <inheritdoc/>
-	public TimeSpan ReadTimeSpan()
+	public ulong HandleReference()
 	{
-		long hours = this.ReadBitLong();
-		long milliseconds = this.ReadBitLong();
-
-		// Handle potential overflow
-		if (hours < 0 || hours > TimeSpan.MaxValue.TotalHours || milliseconds < 0 || milliseconds > TimeSpan.MaxValue.TotalMilliseconds)
-		{
-			return TimeSpan.FromHours(0) + TimeSpan.FromMilliseconds(0);
-		}
-
-		return TimeSpan.FromHours(hours) + TimeSpan.FromMilliseconds(milliseconds);
+		return this.HandleReference(0UL, out DwgReferenceType _);
 	}
 
-	public long SetPositionByFlag(long position)
+	/// <inheritdoc/>
+	public ulong HandleReference(ulong referenceHandle)
 	{
-		this.IsEmpty = false;
+		return this.HandleReference(referenceHandle, out DwgReferenceType _);
+	}
 
-		this.SetPositionInBits(position);
+	/// <inheritdoc/>
+	public ulong HandleReference(ulong referenceHandle, out DwgReferenceType reference)
+	{
+		//|CODE (4 bits)|COUNTER (4 bits)|HANDLE or OFFSET|
+		byte form = this.ReadByte();
 
-		//String stream present bit (last bit in pre-handles section).
-		bool flag = this.ReadBit();
+		//CODE of the reference
+		byte code = (byte)((uint)form >> 4);
+		//COUNTER tells how many bytes of HANDLE follow.
+		int counter = form & 0b00001111;
 
-		long startPositon = position;
-		if (flag)
+		//Get the reference type reading the last 2 bits
+		reference = (DwgReferenceType)((uint)code & 0b0011);
+
+		ulong initialPos;
+
+		//0x2, 0x3, 0x4, 0x5	none - just read offset and use it as the result
+		if (code <= 0x5)
+			initialPos = this.readHandle(counter);
+		//0x6	result is reference handle + 1 (length is 0 in this case)
+		else if (code == 0x6)
+			initialPos = ++referenceHandle;
+		//0x8	result is reference handle – 1 (length is 0 in this case)
+		else if (code == 0x8)
+			initialPos = --referenceHandle;
+		//0xA	result is reference handle plus offset
+		else if (code == 0xA)
 		{
-			//String stream present
-
-			//If 1, then the “endbit” location should be decremented by 16 bytes
-			this.applyFlagToPosition(position, out long length, out long size);
-
-			startPositon = length - size;
-
-			this.SetPositionInBits(startPositon);
+			ulong offset = this.readHandle(counter);
+			initialPos = referenceHandle + offset;
+		}
+		//0xC	result is reference handle minus offset
+		else if (code == 0xC)
+		{
+			ulong offset = this.readHandle(counter);
+			initialPos = referenceHandle - offset;
 		}
 		else
 		{
-			//Mark as empty
-			this.IsEmpty = true;
-			//There is no information, set the position to the end
-			this.Position = this.Stream.Length;
+			throw new DwgException($"[HandleReference] invalid reference code with value: {code}");
 		}
 
-		return startPositon;
+		return initialPos;
 	}
 
-	#region Read BIT CODES AND DATA DEFINITIONS
+	/// <inheritdoc/>
+	public long PositionInBits()
+	{
+		long bitPosition = this.Stream.Position * 8L;
+
+		if ((uint)this.BitShift > 0U)
+			bitPosition += this.BitShift - 8;
+
+		return bitPosition;
+	}
 
 	/// <inheritdoc/>
 	public XY Read2BitDouble()
@@ -501,6 +496,12 @@ internal abstract class DwgStreamReaderBase : StreamIO, IDwgStreamReader
 	public XYZ Read3RawDouble()
 	{
 		return new XYZ(this.ReadDouble(), this.ReadDouble(), this.ReadDouble());
+	}
+
+	/// <inheritdoc/>
+	public DateTime Read8BitJulianDate()
+	{
+		return this.julianToDate(this.ReadInt(), this.ReadInt());
 	}
 
 	/// <inheritdoc/>
@@ -741,6 +742,31 @@ internal abstract class DwgStreamReaderBase : StreamIO, IDwgStreamReader
 		return this.ReadBitDouble();
 	}
 
+	public override byte ReadByte()
+	{
+		if (this.BitShift == 0)
+		{
+			//No need to apply the shift
+			_lastByte = base.ReadByte();
+
+			return _lastByte;
+		}
+
+		//Get the last bits from the last readed byte
+		byte lastValues = (byte)((uint)_lastByte << BitShift);
+
+		_lastByte = base.ReadByte();
+
+		return (byte)(lastValues | (uint)(byte)((uint)_lastByte >> 8 - BitShift));
+	}
+
+	public override byte[] ReadBytes(int length)
+	{
+		byte[] numArray = new byte[length];
+		this.applyShiftToArr(length, numArray);
+		return numArray;
+	}
+
 	/// <inheritdoc/>
 	public virtual Color ReadCmColor(bool useTextStream = false)
 	{
@@ -753,6 +779,12 @@ internal abstract class DwgStreamReaderBase : StreamIO, IDwgStreamReader
 	public Color ReadColorByIndex()
 	{
 		return new Color(this.ReadBitShort());
+	}
+
+	/// <inheritdoc/>
+	public DateTime ReadDateTime()
+	{
+		return this.julianToDate(this.ReadBitLong(), this.ReadBitLong());
 	}
 
 	/// <inheritdoc/>
@@ -951,104 +983,6 @@ internal abstract class DwgStreamReaderBase : StreamIO, IDwgStreamReader
 		return value;
 	}
 
-	#region Handle reference
-
-	/// <inheritdoc/>
-	public ulong HandleReference()
-	{
-		return this.HandleReference(0UL, out DwgReferenceType _);
-	}
-
-	/// <inheritdoc/>
-	public ulong HandleReference(ulong referenceHandle)
-	{
-		return this.HandleReference(referenceHandle, out DwgReferenceType _);
-	}
-
-	/// <inheritdoc/>
-	public ulong HandleReference(ulong referenceHandle, out DwgReferenceType reference)
-	{
-		//|CODE (4 bits)|COUNTER (4 bits)|HANDLE or OFFSET|
-		byte form = this.ReadByte();
-
-		//CODE of the reference
-		byte code = (byte)((uint)form >> 4);
-		//COUNTER tells how many bytes of HANDLE follow.
-		int counter = form & 0b00001111;
-
-		//Get the reference type reading the last 2 bits
-		reference = (DwgReferenceType)((uint)code & 0b0011);
-
-		ulong initialPos;
-
-		//0x2, 0x3, 0x4, 0x5	none - just read offset and use it as the result
-		if (code <= 0x5)
-			initialPos = this.readHandle(counter);
-		//0x6	result is reference handle + 1 (length is 0 in this case)
-		else if (code == 0x6)
-			initialPos = ++referenceHandle;
-		//0x8	result is reference handle – 1 (length is 0 in this case)
-		else if (code == 0x8)
-			initialPos = --referenceHandle;
-		//0xA	result is reference handle plus offset
-		else if (code == 0xA)
-		{
-			ulong offset = this.readHandle(counter);
-			initialPos = referenceHandle + offset;
-		}
-		//0xC	result is reference handle minus offset
-		else if (code == 0xC)
-		{
-			ulong offset = this.readHandle(counter);
-			initialPos = referenceHandle - offset;
-		}
-		else
-		{
-			throw new DwgException($"[HandleReference] invalid reference code with value: {code}");
-		}
-
-		return initialPos;
-	}
-
-	private ulong readHandle(int length)
-	{
-		byte[] raw = new byte[length];
-		byte[] arr = new byte[8];
-
-		if (this.Stream.Read(raw, 0, length) < length)
-			throw new EndOfStreamException();
-
-		if (this.BitShift == 0)
-		{
-			//Set the array backwards
-			for (int i = 0; i < length; ++i)
-				arr[length - 1 - i] = raw[i];
-		}
-		else
-		{
-			int shift = 8 - this.BitShift;
-			for (int i = 0; i < length; ++i)
-			{
-				//Get the last byte value
-				byte lastByteValue = (byte)((uint)this._lastByte << this.BitShift);
-				//Save the last byte
-				this._lastByte = raw[i];
-				//Add the value of the next byte to the current
-				byte value = (byte)(lastByteValue | (uint)(byte)((uint)this._lastByte >> shift));
-				//Save the value into the array
-				arr[length - 1 - i] = value;
-			}
-		}
-
-		//Set the left bytes to 0
-		for (int index = length; index < 8; ++index)
-			arr[index] = 0;
-
-		return LittleEndianConverter.Instance.ToUInt64(arr);
-	}
-
-	#endregion Handle reference
-
 	/// <inheritdoc/>
 	public virtual string ReadTextUnicode()
 	{
@@ -1062,10 +996,25 @@ internal abstract class DwgStreamReaderBase : StreamIO, IDwgStreamReader
 		}
 		else
 		{
-			value = this.ReadString(textLength, TextEncoding.GetListedEncoding((CodePage)encodingKey));
+			value = this.ReadString(textLength, this.getIndexedEncoding(encodingKey)).TrimEnd('\0');
 		}
 
 		return value;
+	}
+
+	/// <inheritdoc/>
+	public TimeSpan ReadTimeSpan()
+	{
+		long hours = this.ReadBitLong();
+		long milliseconds = this.ReadBitLong();
+
+		// Handle potential overflow
+		if (hours < 0 || hours > TimeSpan.MaxValue.TotalHours || milliseconds < 0 || milliseconds > TimeSpan.MaxValue.TotalMilliseconds)
+		{
+			return TimeSpan.FromHours(0) + TimeSpan.FromMilliseconds(0);
+		}
+
+		return TimeSpan.FromHours(hours) + TimeSpan.FromMilliseconds(milliseconds);
 	}
 
 	/// <inheritdoc/>
@@ -1082,36 +1031,6 @@ internal abstract class DwgStreamReaderBase : StreamIO, IDwgStreamReader
 		return str;
 	}
 
-	#endregion Read BIT CODES AND DATA DEFINITIONS
-
-	#region Stream pointer control
-
-	/// <inheritdoc/>
-	public void Advance(int offset)
-	{
-		if (offset > 1)
-			this.Stream.Position += offset - 1;
-
-		this.ReadByte();
-	}
-
-	/// <inheritdoc/>
-	public void AdvanceByte()
-	{
-		this._lastByte = base.ReadByte();
-	}
-
-	/// <inheritdoc/>
-	public long PositionInBits()
-	{
-		long bitPosition = this.Stream.Position * 8L;
-
-		if ((uint)this.BitShift > 0U)
-			bitPosition += this.BitShift - 8;
-
-		return bitPosition;
-	}
-
 	/// <inheritdoc/>
 	public ushort ResetShift()
 	{
@@ -1126,6 +1045,38 @@ internal abstract class DwgStreamReaderBase : StreamIO, IDwgStreamReader
 		return (ushort)(num | (uint)(ushort)((uint)this._lastByte << 8));
 	}
 
+	public long SetPositionByFlag(long position)
+	{
+		this.IsEmpty = false;
+
+		this.SetPositionInBits(position);
+
+		//String stream present bit (last bit in pre-handles section).
+		bool flag = this.ReadBit();
+
+		long startPositon = position;
+		if (flag)
+		{
+			//String stream present
+
+			//If 1, then the “endbit” location should be decremented by 16 bytes
+			this.applyFlagToPosition(position, out long length, out long size);
+
+			startPositon = length - size;
+
+			this.SetPositionInBits(startPositon);
+		}
+		else
+		{
+			//Mark as empty
+			this.IsEmpty = true;
+			//There is no information, set the position to the end
+			this.Position = this.Stream.Length;
+		}
+
+		return startPositon;
+	}
+
 	/// <inheritdoc/>
 	public void SetPositionInBits(long position)
 	{
@@ -1137,8 +1088,6 @@ internal abstract class DwgStreamReaderBase : StreamIO, IDwgStreamReader
 
 		this.AdvanceByte();
 	}
-
-	#endregion Stream pointer control
 
 	protected void applyFlagToPosition(long lastPos, out long length, out long strDataSize)
 	{
@@ -1210,6 +1159,16 @@ internal abstract class DwgStreamReaderBase : StreamIO, IDwgStreamReader
 		}
 	}
 
+	private Encoding getIndexedEncoding(int index)
+	{
+		CodePage code = CadUtils.GetCodePage(index);
+		if (code != CodePage.Unknown)
+		{
+			return CadUtils.GetListedEncoding(code);
+		}
+		return this.Encoding;
+	}
+
 	private DateTime julianToDate(int jdate, int miliseconds)
 	{
 		double unixTime = (jdate - 2440587.5) * 86400;
@@ -1245,5 +1204,42 @@ internal abstract class DwgStreamReaderBase : StreamIO, IDwgStreamReader
 		if (this.ReadBit())
 			b3 |= 1;
 		return b3;
+	}
+
+	private ulong readHandle(int length)
+	{
+		if (length > 8)
+			throw new DwgException($"[HandleReference] invalid handle length: {length}");
+
+		Stream stream = this.Stream;
+		int bitShift = this.BitShift;
+		int shift = 8 - bitShift;
+		byte last = this._lastByte;
+		ulong result = 0;
+
+		//The first byte read is the most significant one
+		for (int i = 0; i < length; ++i)
+		{
+			int read = stream.ReadByte();
+			if (read < 0)
+			{
+				this._lastByte = last;
+				throw new EndOfStreamException();
+			}
+
+			if (bitShift == 0)
+			{
+				result = (result << 8) | (byte)read;
+			}
+			else
+			{
+				result = (result << 8) | (byte)((last << bitShift) | (read >> shift));
+				last = (byte)read;
+			}
+		}
+
+		this._lastByte = last;
+
+		return result;
 	}
 }

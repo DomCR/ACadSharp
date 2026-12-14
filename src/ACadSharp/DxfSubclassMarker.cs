@@ -94,6 +94,8 @@ public static class DxfSubclassMarker
 
 	public const string BlockRepresentationData = "AcDbBlockRepresentationData";
 
+	public const string BlockRotateAction = "AcDbBlockRotateAction";
+
 	public const string BlockRotationAction = "AcDbBlockRotationAction";
 
 	public const string BlockRotationGrip = "AcDbBlockRotationGrip";

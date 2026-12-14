@@ -30,13 +30,4 @@ public abstract class CadReaderConfiguration
 	/// These NonGraphicalObjects do not contain any information and will be ignored by the writers.
 	/// </remarks>
 	public bool KeepUnknownNonGraphicalObjects { get; set; } = false;
-
-	/// <summary>
-	/// If set to true the reader will skip the proxy graphics section.
-	/// </summary>
-	/// <value>
-	/// default: true
-	/// </value>
-	[System.Obsolete("This property is deprecated and will be removed in future versions.")]
-	public bool IgnoreProxyGraphics { get; set; } = true;
 }

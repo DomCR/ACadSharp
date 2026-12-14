@@ -116,7 +116,7 @@ internal class CadEntityTemplate : CadTemplate<Entity>
 			this.CadObject.Material = material;
 		}
 
-		if (this.ProxyGraphics != null && !builder.IgnoreProxyGraphics)
+		if (this.ProxyGraphics != null)
 		{
 			this.CadObject.ProxyGeometries.AddRange(ProxyGeometryReader.ReadGeometries(builder, this.ProxyGraphics));
 		}

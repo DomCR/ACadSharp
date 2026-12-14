@@ -102,7 +102,7 @@ internal class CadBlockRecordTemplate : CadTableEntryTemplate<BlockRecord>, ICad
 
 	private void addEntity(CadDocumentBuilder builder, Entity entity)
 	{
-		if (!builder.KeepUnknownEntities && entity is UnknownEntity)
+		if (!builder.Configuration.KeepUnknownEntities && entity is UnknownEntity)
 		{
 			return;
 		}

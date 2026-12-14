@@ -12,7 +12,7 @@ public class ExtendedData
 	/// <summary>
 	/// Records contained in this Extended Data instance.
 	/// </summary>
-	public List<ExtendedDataRecord> Records { get; } = new();   //Should be private?
+	public List<ExtendedDataRecord> Records { get; private set; } = new();   //Should be private?
 
 	/// <summary>
 	/// Default constructor.
@@ -28,6 +28,17 @@ public class ExtendedData
 	public ExtendedData(IEnumerable<ExtendedDataRecord> records) : this()
 	{
 		this.Records.AddRange(records);
+	}
+
+	/// <summary>
+	/// Creates a copy of this extended data.
+	/// </summary>
+	/// <returns>A new <see cref="ExtendedData"/> containing cloned records.</returns>
+	public ExtendedData Clone()
+	{
+		var clone = new ExtendedData();
+		clone.Records.AddRange(this.Records.Select(r => r.Clone()));
+		return clone;
 	}
 
 	/// <summary>

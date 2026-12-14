@@ -9,23 +9,15 @@ namespace ACadSharp.IO.DXF;
 
 internal class DxfDocumentBuilder : CadDocumentBuilder
 {
-	public DxfReaderConfiguration Configuration { get; }
-
-	public override bool IgnoreProxyGraphics => this.Configuration.IgnoreProxyGraphics;
-
-	public override bool KeepUnknownEntities => this.Configuration.KeepUnknownEntities;
-
-	public override bool KeepUnknownNonGraphicalObjects => this.Configuration.KeepUnknownNonGraphicalObjects;
-
 	public HashSet<Entity> ModelSpaceEntities { get; } = new();
 
 	public CadBlockRecordTemplate ModelSpaceTemplate { get; set; }
 
 	public List<CadTemplate> OrphanTemplates { get; set; } = new();
 
-	public DxfDocumentBuilder(ACadVersion version, CadDocument document, DxfReaderConfiguration configuration) : base(version, document)
+	public DxfDocumentBuilder(ACadVersion version, CadDocument document, DxfReaderConfiguration configuration)
+		: base(version, document, configuration)
 	{
-		this.Configuration = configuration;
 	}
 
 	public override void BuildDocument()
@@ -56,7 +48,7 @@ internal class DxfDocumentBuilder : CadDocumentBuilder
 
 		base.BuildDocument();
 
-		if (this.Configuration.CreateDefaults)
+		if (((DxfReaderConfiguration)this.Configuration).CreateDefaults)
 		{
 			this.DocumentToBuild.CreateDefaults();
 		}

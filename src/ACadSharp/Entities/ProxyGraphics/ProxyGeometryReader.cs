@@ -19,7 +19,10 @@ internal class ProxyGeometryReader
 
 		StreamIO stream = new StreamIO(arr);
 		stream.EndianConverter = new LittleEndianConverter();
-		stream.Encoding = CadUtils.GetListedEncoding(builder.DocumentToBuild.Header.CodePage);
+		if (builder.DocumentToBuild.Header != null)
+		{
+			stream.Encoding = CadUtils.GetListedEncoding(builder.DocumentToBuild.Header.CodePage);
+		}
 
 		var size = stream.ReadInt();
 		var count = stream.ReadInt();

@@ -72,6 +72,17 @@ public abstract class ExtendedDataRecord
 		}
 	}
 
+	/// <summary>
+	/// Creates a shallow copy of the extended data record.
+	/// </summary>
+	/// <remarks>Reference-type fields in the copy refer to the same objects as those in the original.</remarks>
+	/// <returns>A shallow copy of the extended data record.</returns>
+	public virtual ExtendedDataRecord Clone()
+	{
+		var clone = this.MemberwiseClone() as ExtendedDataRecord;
+		return clone;
+	}
+
 	/// <inheritdoc/>
 	public override string ToString()
 	{

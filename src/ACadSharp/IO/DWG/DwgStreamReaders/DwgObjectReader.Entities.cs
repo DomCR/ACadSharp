@@ -485,7 +485,7 @@ internal partial class DwgObjectReader : DwgSectionIO
 		}
 		else
 		{
-			return this._mergedReaders.Encoding.GetString(arr, 0, length);
+			return length < 1 ? string.Empty : this._mergedReaders.Encoding.GetString(arr, 0, length - 1);
 		}
 	}
 

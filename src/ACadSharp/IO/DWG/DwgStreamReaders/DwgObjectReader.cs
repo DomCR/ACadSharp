@@ -1951,8 +1951,10 @@ namespace ACadSharp.IO.DWG
 
 				//Isbylayerlt B 1 if bylayer linetype, else 0
 				if (!this._objectReader.ReadBit())
+				{
 					//6 [LTYPE (hard pointer)] (present if Isbylayerlt is 0)
 					template.LineTypeHandle = this.handleReference();
+				}
 			}
 
 			//R13-R2000 Only:

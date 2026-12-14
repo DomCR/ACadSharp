@@ -22,14 +22,12 @@ public abstract class IOTestsBase
 	protected readonly DwgReaderConfiguration _dwgConfiguration = new DwgReaderConfiguration
 	{
 		Failsafe = false,
-		IgnoreProxyGraphics = false,
 		KeepUnknownEntities = true,
 		KeepUnknownNonGraphicalObjects = true,
 	};
 
 	protected readonly DxfReaderConfiguration _dxfConfiguration = new DxfReaderConfiguration
 	{
-		IgnoreProxyGraphics = false,
 	};
 
 	protected readonly ITestOutputHelper _output;
