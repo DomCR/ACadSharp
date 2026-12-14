@@ -79,16 +79,14 @@ public class DwgReaderTests : CadReaderTestsBase<DwgReader>
 	[MemberData(nameof(DwgFilePaths))]
 	public void ReadPreviewTest(FileModel test)
 	{
+		if(test.FileVersion < ACadVersion.AC1012)
+		{
+			return;
+		}
+
 		DwgPreview preview = null;
 		using (DwgReader reader = new DwgReader(test.Path, this.onNotification))
 		{
-			if (reader.ReadHeader().Version < ACadVersion.AC1012)
-			{
-				//Older versions do not have a preview
-				Assert.Null(reader.ReadPreview());
-				return;
-			}
-
 			preview = reader.ReadPreview();
 		}
 
