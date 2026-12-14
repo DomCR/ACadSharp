@@ -44,19 +44,7 @@ public class DwgReaderTests : CadReaderTestsBase<DwgReader>
 	[MemberData(nameof(DwgFilePaths))]
 	public override void AssertDocumentTree(FileModel test)
 	{
-		DwgReaderConfiguration configuration = new DwgReaderConfiguration();
-		configuration.KeepUnknownNonGraphicalObjects = true;
-		configuration.KeepUnknownEntities = true;
-
-		CadDocument doc = DwgReader.Read(test.Path, configuration);
-
-		if (doc.Header.Version < ACadVersion.AC1012)
-		{
-			//Older version do not keep the handles for tables and other objects like block_records
-			return;
-		}
-
-		this._docIntegrity.AssertDocumentTree(doc);
+		base.AssertDocumentTree(test);
 	}
 
 	[Theory]

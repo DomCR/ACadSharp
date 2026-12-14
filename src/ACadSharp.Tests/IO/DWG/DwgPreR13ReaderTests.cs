@@ -1,4 +1,4 @@
-﻿﻿using ACadSharp.Entities;
+﻿using ACadSharp.Entities;
 using ACadSharp.IO;
 using ACadSharp.Tables;
 using CSMath;
@@ -11,12 +11,6 @@ using Xunit.Abstractions;
 
 namespace ACadSharp.Tests.IO.DWG;
 
-/// <summary>
-/// Drawings older than R13: R10 (AC1006) and R11/R12 (AC1009).
-/// </summary>
-/// <remarks>
-/// Both samples come from sample_AC1009_ascii.dxf, the expected values are the ones in that file.
-/// </remarks>
 public class DwgPreR13ReaderTests : IOTestsBase
 {
 	public static TheoryData<ACadVersion> PreR13Versions { get; } = new()
@@ -119,6 +113,28 @@ public class DwgPreR13ReaderTests : IOTestsBase
 		Assert.True(doc.AppIds.Contains(AppId.DefaultName));
 	}
 
+	[Fact]
+	public void DimensionDefinitionPointsR12()
+	{
+		//The R10 sample does not have these points
+		List<Dimension> dimensions = this.read(ACadVersion.AC1009).ModelSpace.Entities.OfType<Dimension>().ToList();
+
+		DimensionLinear linear = dimensions.OfType<DimensionLinear>().First();
+		Assert.Equal(330.289059, linear.FirstPoint.X, 6);
+		Assert.Equal(2.941179, linear.FirstPoint.Y, 6);
+		Assert.Equal(364.487264, linear.SecondPoint.X, 6);
+		Assert.Equal(37.139384, linear.SecondPoint.Y, 6);
+		Assert.Equal(MathHelper.DegToRad(30), linear.Rotation, 6);
+
+		DimensionAngular3Pt angular = dimensions.OfType<DimensionAngular3Pt>().Single();
+		Assert.Equal(455.682478, angular.FirstPoint.X, 6);
+		Assert.Equal(8.64088, angular.FirstPoint.Y, 6);
+		Assert.Equal(444.283076, angular.SecondPoint.X, 6);
+		Assert.Equal(37.139384, angular.SecondPoint.Y, 6);
+		Assert.Equal(438.583375, angular.AngleVertex.X, 6);
+		Assert.Equal(14.340581, angular.AngleVertex.Y, 6);
+	}
+
 	[Theory]
 	[MemberData(nameof(PreR13Versions))]
 	public void Dimensions(ACadVersion version)
@@ -145,28 +161,6 @@ public class DwgPreR13ReaderTests : IOTestsBase
 
 		Assert.True(dimensions.OfType<DimensionDiameter>().Single().IsTextUserDefinedLocation);
 		Assert.Single(dimensions.OfType<DimensionOrdinate>(), d => d.IsOrdinateTypeX);
-	}
-
-	[Fact]
-	public void DimensionDefinitionPointsR12()
-	{
-		//The R10 sample does not have these points
-		List<Dimension> dimensions = this.read(ACadVersion.AC1009).ModelSpace.Entities.OfType<Dimension>().ToList();
-
-		DimensionLinear linear = dimensions.OfType<DimensionLinear>().First();
-		Assert.Equal(330.289059, linear.FirstPoint.X, 6);
-		Assert.Equal(2.941179, linear.FirstPoint.Y, 6);
-		Assert.Equal(364.487264, linear.SecondPoint.X, 6);
-		Assert.Equal(37.139384, linear.SecondPoint.Y, 6);
-		Assert.Equal(MathHelper.DegToRad(30), linear.Rotation, 6);
-
-		DimensionAngular3Pt angular = dimensions.OfType<DimensionAngular3Pt>().Single();
-		Assert.Equal(455.682478, angular.FirstPoint.X, 6);
-		Assert.Equal(8.64088, angular.FirstPoint.Y, 6);
-		Assert.Equal(444.283076, angular.SecondPoint.X, 6);
-		Assert.Equal(37.139384, angular.SecondPoint.Y, 6);
-		Assert.Equal(438.583375, angular.AngleVertex.X, 6);
-		Assert.Equal(14.340581, angular.AngleVertex.Y, 6);
 	}
 
 	[Fact]
