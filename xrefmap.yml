@@ -25320,12 +25320,6 @@ references:
   isSpec: "True"
   fullName: ACadSharp.Entities.Spline.Knots
   nameWithType: Spline.Knots
-- uid: ACadSharp.Entities.Spline.MaxDegree
-  name: MaxDegree
-  href: api/ACadSharp.Entities.Spline.html#ACadSharp_Entities_Spline_MaxDegree
-  commentId: F:ACadSharp.Entities.Spline.MaxDegree
-  fullName: ACadSharp.Entities.Spline.MaxDegree
-  nameWithType: Spline.MaxDegree
 - uid: ACadSharp.Entities.Spline.Normal
   name: Normal
   href: api/ACadSharp.Entities.Spline.html#ACadSharp_Entities_Spline_Normal

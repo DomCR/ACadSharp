@@ -308,7 +308,7 @@ Dxf class name <a class="xref" href="ACadSharp.DxfSubclassMarker.html#ACadSharp_
 
   <h3 id="ACadSharp_Entities_Spline__ctor" data-uid="ACadSharp.Entities.Spline.#ctor">
     <span dir="auto">Spline()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/DomCR/ACadSharp/blob/master/src/ACadSharp/Entities/Spline.cs/#L200"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/DomCR/ACadSharp/blob/master/src/ACadSharp/Entities/Spline.cs/#L198"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Default constructor.</p>
@@ -331,40 +331,6 @@ Dxf class name <a class="xref" href="ACadSharp.DxfSubclassMarker.html#ACadSharp_
 
 
 
-  <h2 class="section" id="fields">Fields
-</h2>
-
-
-
-  <h3 id="ACadSharp_Entities_Spline_MaxDegree" data-uid="ACadSharp.Entities.Spline.MaxDegree">
-    <span dir="auto">MaxDegree</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/DomCR/ACadSharp/blob/master/src/ACadSharp/Entities/Spline.cs/#L193"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"></div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public const short MaxDegree = 10</code></pre>
-  </div>
-
-
-
-
-  <h4 class="section">Field Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int16">short</a></dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-
   <h2 class="section" id="properties">Properties
 </h2>
 
@@ -376,7 +342,7 @@ Dxf class name <a class="xref" href="ACadSharp.DxfSubclassMarker.html#ACadSharp_
   <a class="header-action link-secondary" title="View Source" href="https://github.com/DomCR/ACadSharp/blob/master/src/ACadSharp/Entities/Spline.cs/#L25"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Number of control points (in WCS).</p>
+  <div class="markdown level1 summary"><p>Gets the control points that define the spline.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -512,7 +478,7 @@ public XYZ EndTangent { get; set; }</code></pre>
   <a class="header-action link-secondary" title="View Source" href="https://github.com/DomCR/ACadSharp/blob/master/src/ACadSharp/Entities/Spline.cs/#L53"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Number of fit points (in WCS).</p>
+  <div class="markdown level1 summary"><p>Gets the fit points that define the spline.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -784,7 +750,7 @@ Setting this property updates the internal flags to reflect the periodicity of t
   <a class="header-action link-secondary" title="View Source" href="https://github.com/DomCR/ACadSharp/blob/master/src/ACadSharp/Entities/Spline.cs/#L155"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Number of knots.</p>
+  <div class="markdown level1 summary"><p>Gets the knot values that define the spline.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -1050,7 +1016,7 @@ public List&lt;double&gt; Weights { get; }</code></pre>
 
   <h3 id="ACadSharp_Entities_Spline_ApplyTransform_CSMath_Transform_" data-uid="ACadSharp.Entities.Spline.ApplyTransform(CSMath.Transform)">
     <span dir="auto">ApplyTransform(Transform)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/DomCR/ACadSharp/blob/master/src/ACadSharp/Entities/Spline.cs/#L203"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/DomCR/ACadSharp/blob/master/src/ACadSharp/Entities/Spline.cs/#L201"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Apply a transform matrix to this entity.</p>
@@ -1082,7 +1048,7 @@ public List&lt;double&gt; Weights { get; }</code></pre>
 
   <h3 id="ACadSharp_Entities_Spline_Clone" data-uid="ACadSharp.Entities.Spline.Clone">
     <span dir="auto">Clone()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/DomCR/ACadSharp/blob/master/src/ACadSharp/Entities/Spline.cs/#L222"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/DomCR/ACadSharp/blob/master/src/ACadSharp/Entities/Spline.cs/#L220"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a new object that is a copy of the current instance.</p>
@@ -1118,7 +1084,7 @@ public List&lt;double&gt; Weights { get; }</code></pre>
 
   <h3 id="ACadSharp_Entities_Spline_GetBoundingBox" data-uid="ACadSharp.Entities.Spline.GetBoundingBox">
     <span dir="auto">GetBoundingBox()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/DomCR/ACadSharp/blob/master/src/ACadSharp/Entities/Spline.cs/#L235"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/DomCR/ACadSharp/blob/master/src/ACadSharp/Entities/Spline.cs/#L233"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the bounding box aligned with the axis XYZ that occupies this entity.</p>
@@ -1151,7 +1117,7 @@ public List&lt;double&gt; Weights { get; }</code></pre>
 
   <h3 id="ACadSharp_Entities_Spline_PointOnSpline_System_Double_" data-uid="ACadSharp.Entities.Spline.PointOnSpline(System.Double)">
     <span dir="auto">PointOnSpline(double)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/DomCR/ACadSharp/blob/master/src/ACadSharp/Entities/Spline.cs/#L253"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/DomCR/ACadSharp/blob/master/src/ACadSharp/Entities/Spline.cs/#L251"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Calculates the point on the spline at the specified parametric position.</p>
@@ -1196,7 +1162,7 @@ public List&lt;double&gt; Weights { get; }</code></pre>
 
   <h3 id="ACadSharp_Entities_Spline_PolygonalVertexes_System_Int32_" data-uid="ACadSharp.Entities.Spline.PolygonalVertexes(System.Int32)">
     <span dir="auto">PolygonalVertexes(int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/DomCR/ACadSharp/blob/master/src/ACadSharp/Entities/Spline.cs/#L282"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/DomCR/ACadSharp/blob/master/src/ACadSharp/Entities/Spline.cs/#L280"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Generates a list of vertex points representing a polygonal approximation of the curve.</p>
@@ -1246,7 +1212,7 @@ result.</p>
 
   <h3 id="ACadSharp_Entities_Spline_TryPointOnSpline_System_Double_CSMath_XYZ__" data-uid="ACadSharp.Entities.Spline.TryPointOnSpline(System.Double,CSMath.XYZ@)">
     <span dir="auto">TryPointOnSpline(double, out XYZ)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/DomCR/ACadSharp/blob/master/src/ACadSharp/Entities/Spline.cs/#L325"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/DomCR/ACadSharp/blob/master/src/ACadSharp/Entities/Spline.cs/#L323"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Attempts to calculate a point on the spline at the specified parameter value.</p>
@@ -1292,7 +1258,7 @@ spline to avoid errors.</p>
 
   <h3 id="ACadSharp_Entities_Spline_TryPolygonalVertexes_System_Int32_System_Collections_Generic_List_CSMath_XYZ___" data-uid="ACadSharp.Entities.Spline.TryPolygonalVertexes(System.Int32,System.Collections.Generic.List{CSMath.XYZ}@)">
     <span dir="auto">TryPolygonalVertexes(int, out List&lt;XYZ&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/DomCR/ACadSharp/blob/master/src/ACadSharp/Entities/Spline.cs/#L350"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/DomCR/ACadSharp/blob/master/src/ACadSharp/Entities/Spline.cs/#L348"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Attempts to calculate the polygonal vertexes of the current object with the specified precision.</p>
@@ -1340,7 +1306,7 @@ the operation fails.</p>
 
   <h3 id="ACadSharp_Entities_Spline_UpdateFromFitPoints_System_UInt32_" data-uid="ACadSharp.Entities.Spline.UpdateFromFitPoints(System.UInt32)">
     <span dir="auto">UpdateFromFitPoints(uint)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/DomCR/ACadSharp/blob/master/src/ACadSharp/Entities/Spline.cs/#L376"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/DomCR/ACadSharp/blob/master/src/ACadSharp/Entities/Spline.cs/#L374"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Updates the spline's control points, knots, and weights based on the current fit points and tangents.</p>
