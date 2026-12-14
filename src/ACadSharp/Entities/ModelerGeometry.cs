@@ -127,6 +127,16 @@ public abstract partial class ModelerGeometry : Entity
 		return result;
 	}
 
+	public byte[] GetSatAcisData(bool encrypt)
+	{
+		throw new NotImplementedException();
+	}
+
+	public byte[] GetSabAcisData(bool encrypt)
+	{
+		throw new NotImplementedException();
+	}
+
 	/// <summary>
 	/// Sets the ACIS data from the specified text, decoding it first if it is ACIS-encoded and storing it as ASCII bytes.
 	/// </summary>
