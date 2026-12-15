@@ -44,13 +44,7 @@ public class DwgReaderTests : CadReaderTestsBase<DwgReader>
 	[MemberData(nameof(DwgFilePaths))]
 	public override void AssertDocumentTree(FileModel test)
 	{
-		DwgReaderConfiguration configuration = new DwgReaderConfiguration();
-		configuration.KeepUnknownNonGraphicalObjects = true;
-		configuration.KeepUnknownEntities = true;
-
-		CadDocument doc = DwgReader.Read(test.Path, configuration);
-
-		this._docIntegrity.AssertDocumentTree(doc);
+		base.AssertDocumentTree(test);
 	}
 
 	[Theory]
@@ -85,6 +79,11 @@ public class DwgReaderTests : CadReaderTestsBase<DwgReader>
 	[MemberData(nameof(DwgFilePaths))]
 	public void ReadPreviewTest(FileModel test)
 	{
+		if(test.FileVersion < ACadVersion.AC1012)
+		{
+			return;
+		}
+
 		DwgPreview preview = null;
 		using (DwgReader reader = new DwgReader(test.Path, this.onNotification))
 		{

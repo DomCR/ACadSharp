@@ -1,4 +1,6 @@
-﻿namespace ACadSharp.IO;
+﻿using ACadSharp.IO;
+
+namespace ACadSharp.IO;
 
 /// <summary>
 /// Base configuration for all the <see cref="CadReaderBase{T}"/> classes.
@@ -30,4 +32,9 @@ public abstract class CadReaderConfiguration
 	/// These NonGraphicalObjects do not contain any information and will be ignored by the writers.
 	/// </remarks>
 	public bool KeepUnknownNonGraphicalObjects { get; set; } = false;
+
+		/// <summary>
+		/// Create the defaults at the end of the reading operation.
+		/// </summary>
+		public bool CreateDefaults { get; set; } = false;
 }

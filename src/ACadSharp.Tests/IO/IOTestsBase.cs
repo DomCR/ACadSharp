@@ -74,7 +74,7 @@ public abstract class IOTestsBase
 		loadSamples(folder, string.Empty, ext, files);
 	}
 
-	protected static void loadSamples(string folder, string prefix, string ext, TheoryData<FileModel> files)
+	protected static void loadSamples(string folder, string suffix, string ext, TheoryData<FileModel> files)
 	{
 		string path = TestVariables.SamplesFolder;
 
@@ -89,7 +89,7 @@ public abstract class IOTestsBase
 			return;
 		}
 
-		foreach (string file in Directory.GetFiles(path, $"*{prefix}.{ext}"))
+		foreach (string file in Directory.GetFiles(path, $"*{suffix}.{ext}"))
 		{
 			files.Add(new FileModel(file));
 		}
