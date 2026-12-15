@@ -34,8 +34,6 @@ AC1024 |    :heavy_check_mark:    |   :heavy_check_mark:     |    :heavy_check_m
 AC1027 |    :heavy_check_mark:    |   :heavy_check_mark:     |    :heavy_check_mark:    |    :heavy_check_mark:    |
 AC1032 |    :heavy_check_mark:    |   :heavy_check_mark:     |    :heavy_check_mark:    |    :heavy_check_mark:    |
 
-DWG files older than R13 (AC1006, AC1009) are read-only.
-
 Code Example
 ---
 

@@ -145,7 +145,11 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 		DwgHeaderHandlesCollection headerHandles;
 		if (this._fileHeader is DwgFileHeaderAC09 fileHeaderAC09)
 		{
-			DwgHeaderReaderAC09 hReader = new DwgHeaderReaderAC09(this._fileHeader.AcadVersion, this.getStreamReaderAC09(), fileHeaderAC09, header);
+			DwgHeaderReaderAC09 hReader = new DwgHeaderReaderAC09(
+				this._fileHeader.AcadVersion,
+				DwgStreamReaderBase.GetStreamHandler(this._fileHeader.AcadVersion, this._fileStream.Stream, this._encoding), 
+				fileHeaderAC09,
+				header);
 			hReader.OnNotification += onNotificationEvent;
 
 			hReader.Read(out headerHandles);
@@ -1286,14 +1290,6 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 
 		//The drawings don't store the handles, the next one follows the ones assigned by the reader
 		this._document.Header.HandleSeed = this._builder.InitialHandSeed + 1;
-	}
-
-	/// <summary>
-	/// The drawings older than R13 have no sections, the data is read directly from the file.
-	/// </summary>
-	private DwgStreamReaderAC09 getStreamReaderAC09()
-	{
-		return (DwgStreamReaderAC09)DwgStreamReaderBase.GetStreamHandler(this._fileHeader.AcadVersion, this._fileStream.Stream, this._encoding);
 	}
 
 	/// <summary>

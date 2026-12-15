@@ -1,14 +1,10 @@
-﻿using ACadSharp.IO.DWG.DwgStreamReaders;
-using CSMath;
+﻿using CSMath;
 using System;
 using System.IO;
 using System.Text;
 
 namespace ACadSharp.IO.DWG.DwgStreamWriters;
 
-/// <summary>
-/// Writer equivalent to reader <see cref="IDwgStreamReader"/>
-/// </summary>
 internal interface IDwgStreamWriter
 {
 	Encoding Encoding { get; }

@@ -1,125 +1,122 @@
-﻿using ACadSharp.IO.DWG.DwgStreamReaders;
-using CSUtilities.Converters;
+﻿using CSUtilities.Converters;
 using CSUtilities.IO;
 using CSUtilities.Text;
 
-namespace ACadSharp.IO.DWG
+namespace ACadSharp.IO.DWG.DwgStreamReaders;
+
+internal class DwgSummaryInfoReader : DwgSectionIO
 {
-	internal class DwgSummaryInfoReader : DwgSectionIO
+	private delegate string readString();
+
+	public override string SectionName { get { return DwgSectionDefinition.SummaryInfo; } }
+
+	private IDwgStreamReader _reader;
+
+	private readString _readStringMethod;
+
+	private StreamIO _sreader;
+
+	public DwgSummaryInfoReader(ACadVersion version, IDwgStreamReader reader) : base(version)
 	{
-		public override string SectionName { get { return DwgSectionDefinition.SummaryInfo; } }
+		this._reader = reader;
+		this._sreader = new StreamIO(reader.Stream);
 
-		private delegate string readString();
-
-		private readString _readStringMethod;
-
-		private IDwgStreamReader _reader;
-
-		private StreamIO _sreader;
-
-		public DwgSummaryInfoReader(ACadVersion version, IDwgStreamReader reader) : base(version)
+		if (version < ACadVersion.AC1021)
 		{
-			this._reader = reader;
-			this._sreader = new StreamIO(reader.Stream);
-
-			if (version < ACadVersion.AC1021)
-			{
-				this._readStringMethod = this.readUnicodeString;
-			}
-			else
-			{
-				this._readStringMethod = this._reader.ReadTextUnicode;
-			}
+			this._readStringMethod = this.readUnicodeString;
 		}
-
-		public CadSummaryInfo Read()
+		else
 		{
-			CadSummaryInfo summary = new CadSummaryInfo();
+			this._readStringMethod = this._reader.ReadTextUnicode;
+		}
+	}
 
-			try
+	public CadSummaryInfo Read()
+	{
+		CadSummaryInfo summary = new CadSummaryInfo();
+
+		try
+		{
+			//This section contains summary information about the drawing.
+			//Strings are encoded as a 16-bit length, followed by the character bytes (0-terminated).
+
+			//String	2 + n	Title
+			summary.Title = this._readStringMethod();
+			//String	2 + n	Subject
+			summary.Subject = this._readStringMethod();
+			//String	2 + n	Author
+			summary.Author = this._readStringMethod();
+			//String	2 + n	Keywords
+			summary.Keywords = this._readStringMethod();
+			//String	2 + n	Comments
+			summary.Comments = this._readStringMethod();
+			//String	2 + n	LastSavedBy
+			summary.LastSavedBy = this._readStringMethod();
+			//String	2 + n	RevisionNumber
+			summary.RevisionNumber = this._readStringMethod();
+			//String	2 + n	RevisionNumber
+			summary.HyperlinkBase = this._readStringMethod();
+
+			//?	8	Total editing time(ODA writes two zero Int32’s)
+			this._reader.ReadInt();
+			this._reader.ReadInt();
+
+			//Julian date	8	Create date time
+			summary.CreatedDate = this._reader.Read8BitJulianDate();
+
+			//Julian date	8	Modified date timez
+			summary.ModifiedDate = this._reader.Read8BitJulianDate();
+
+			//Int16	2 + 2 * (2 + n)	Property count, followed by PropertyCount key/value string pairs.
+			short nproperties = this._reader.ReadShort();
+			for (int i = 0; i < nproperties; i++)
 			{
-				//This section contains summary information about the drawing. 
-				//Strings are encoded as a 16-bit length, followed by the character bytes (0-terminated).
+				string propName = this._readStringMethod();
+				string propValue = this._readStringMethod();
 
-				//String	2 + n	Title
-				summary.Title = this._readStringMethod();
-				//String	2 + n	Subject
-				summary.Subject = this._readStringMethod();
-				//String	2 + n	Author
-				summary.Author = this._readStringMethod();
-				//String	2 + n	Keywords
-				summary.Keywords = this._readStringMethod();
-				//String	2 + n	Comments
-				summary.Comments = this._readStringMethod();
-				//String	2 + n	LastSavedBy
-				summary.LastSavedBy = this._readStringMethod();
-				//String	2 + n	RevisionNumber
-				summary.RevisionNumber = this._readStringMethod();
-				//String	2 + n	RevisionNumber
-				summary.HyperlinkBase = this._readStringMethod();
-
-				//?	8	Total editing time(ODA writes two zero Int32’s)
-				this._reader.ReadInt();
-				this._reader.ReadInt();
-
-				//Julian date	8	Create date time
-				summary.CreatedDate = this._reader.Read8BitJulianDate();
-
-				//Julian date	8	Modified date timez
-				summary.ModifiedDate = this._reader.Read8BitJulianDate();
-
-				//Int16	2 + 2 * (2 + n)	Property count, followed by PropertyCount key/value string pairs.
-				short nproperties = this._reader.ReadShort();
-				for (int i = 0; i < nproperties; i++)
+				//Add the property
+				try
 				{
-					string propName = this._readStringMethod();
-					string propValue = this._readStringMethod();
-
-					//Add the property
-					try
-					{
-						summary.Properties.Add(propName, propValue);
-					}
-					catch (System.Exception ex)
-					{
-						this.notify("[SummaryInfo] An error ocurred while adding a property in the SummaryInfo", NotificationType.Error, ex);
-					}
+					summary.Properties.Add(propName, propValue);
 				}
-
-				//Int32	4	Unknown(write 0)
-				this._reader.ReadInt();
-				//Int32	4	Unknown(write 0)
-				this._reader.ReadInt();
-
-			}
-			catch (System.Exception ex)
-			{
-				if (this._reader.Stream.Position != this._reader.Stream.Length)
+				catch (System.Exception ex)
 				{
-					this.notify("An error occurred while reading the Summary Info", NotificationType.Error, ex);
+					this.notify("[SummaryInfo] An error ocurred while adding a property in the SummaryInfo", NotificationType.Error, ex);
 				}
 			}
 
-			return summary;
+			//Int32	4	Unknown(write 0)
+			this._reader.ReadInt();
+			//Int32	4	Unknown(write 0)
+			this._reader.ReadInt();
 		}
-
-		private string readUnicodeString()
+		catch (System.Exception ex)
 		{
-			short textLength = this._sreader.ReadShort<LittleEndianConverter>();
-			string value;
-			if (textLength == 0)
+			if (this._reader.Stream.Position != this._reader.Stream.Length)
 			{
-				value = string.Empty;
+				this.notify("An error occurred while reading the Summary Info", NotificationType.Error, ex);
 			}
-			else
-			{
-				//Read the string and get rid of the empty bytes
-				value = this._sreader.ReadString(textLength,
-					TextEncoding.GetListedEncoding(CodePage.Windows1252))
-					.Replace("\0", "");
-			}
-
-			return value;
 		}
+
+		return summary;
+	}
+
+	private string readUnicodeString()
+	{
+		short textLength = this._sreader.ReadShort<LittleEndianConverter>();
+		string value;
+		if (textLength == 0)
+		{
+			value = string.Empty;
+		}
+		else
+		{
+			//Read the string and get rid of the empty bytes
+			value = this._sreader.ReadString(textLength,
+				TextEncoding.GetListedEncoding(CodePage.Windows1252))
+				.Replace("\0", "");
+		}
+
+		return value;
 	}
 }

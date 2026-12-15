@@ -19,6 +19,7 @@ namespace ACadSharp.IO.DWG.DwgStreamReaders;
  *
  * Source: https://github.com/michal-josef-spacek/CAD-Format-DWG-AC1009 (dwg_ac1009.ksy)
  */
+
 internal class DwgHeaderReaderAC09 : DwgSectionIO
 {
 	public override string SectionName { get { return DwgSectionDefinition.Header; } }
@@ -27,9 +28,9 @@ internal class DwgHeaderReaderAC09 : DwgSectionIO
 
 	private readonly CadHeader _header;
 
-	private readonly DwgStreamReaderAC09 _reader;
+	private readonly IDwgStreamReader _reader;
 
-	public DwgHeaderReaderAC09(ACadVersion version, DwgStreamReaderAC09 reader, DwgFileHeaderAC09 fileHeader, CadHeader header) : base(version)
+	public DwgHeaderReaderAC09(ACadVersion version, IDwgStreamReader reader, DwgFileHeaderAC09 fileHeader, CadHeader header) : base(version)
 	{
 		this._reader = reader;
 		this._fileHeader = fileHeader;

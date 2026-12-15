@@ -39,7 +39,7 @@ internal class DwgDocumentBuilder : CadDocumentBuilder
 
 		this.HeaderHandles.UpdateHeader(this.DocumentToBuild.Header, this);
 
-		if (((DwgReaderConfiguration)this.Configuration).CreateDefaults)
+		if (this.Configuration.CreateDefaults)
 		{
 			this.DocumentToBuild.CreateDefaults();
 		}
