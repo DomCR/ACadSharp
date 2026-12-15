@@ -33,14 +33,14 @@ internal partial class DwgObjectReaderAC09 : DwgSectionIO
 
 	private readonly DwgFileHeaderAC09 _fileHeader;
 
-	private readonly DwgStreamReaderAC09 _reader;
+	private readonly IDwgStreamReader _reader;
 
 	/// <summary>
 	/// Handles for the entities, the drawings older than R13 only store them if HANDLING is enabled.
 	/// </summary>
 	private ulong _nextHandle;
 
-	public DwgObjectReaderAC09(ACadVersion version, DwgDocumentBuilder builder, DwgStreamReaderAC09 reader, DwgFileHeaderAC09 fileHeader) : base(version)
+	public DwgObjectReaderAC09(ACadVersion version, DwgDocumentBuilder builder, IDwgStreamReader reader, DwgFileHeaderAC09 fileHeader) : base(version)
 	{
 		this._builder = builder;
 		this._reader = reader;
