@@ -35208,6 +35208,19 @@ references:
   commentId: T:ACadSharp.IO.CadReaderConfiguration
   fullName: ACadSharp.IO.CadReaderConfiguration
   nameWithType: CadReaderConfiguration
+- uid: ACadSharp.IO.CadReaderConfiguration.CreateDefaults
+  name: CreateDefaults
+  href: api/ACadSharp.IO.CadReaderConfiguration.html#ACadSharp_IO_CadReaderConfiguration_CreateDefaults
+  commentId: P:ACadSharp.IO.CadReaderConfiguration.CreateDefaults
+  fullName: ACadSharp.IO.CadReaderConfiguration.CreateDefaults
+  nameWithType: CadReaderConfiguration.CreateDefaults
+- uid: ACadSharp.IO.CadReaderConfiguration.CreateDefaults*
+  name: CreateDefaults
+  href: api/ACadSharp.IO.CadReaderConfiguration.html#ACadSharp_IO_CadReaderConfiguration_CreateDefaults_
+  commentId: Overload:ACadSharp.IO.CadReaderConfiguration.CreateDefaults
+  isSpec: "True"
+  fullName: ACadSharp.IO.CadReaderConfiguration.CreateDefaults
+  nameWithType: CadReaderConfiguration.CreateDefaults
 - uid: ACadSharp.IO.CadReaderConfiguration.Failsafe
   name: Failsafe
   href: api/ACadSharp.IO.CadReaderConfiguration.html#ACadSharp_IO_CadReaderConfiguration_Failsafe
@@ -35686,6 +35699,19 @@ references:
   commentId: T:ACadSharp.IO.DwgReaderConfiguration
   fullName: ACadSharp.IO.DwgReaderConfiguration
   nameWithType: DwgReaderConfiguration
+- uid: ACadSharp.IO.DwgReaderConfiguration.CreateDefaults
+  name: CreateDefaults
+  href: api/ACadSharp.IO.DwgReaderConfiguration.html#ACadSharp_IO_DwgReaderConfiguration_CreateDefaults
+  commentId: P:ACadSharp.IO.DwgReaderConfiguration.CreateDefaults
+  fullName: ACadSharp.IO.DwgReaderConfiguration.CreateDefaults
+  nameWithType: DwgReaderConfiguration.CreateDefaults
+- uid: ACadSharp.IO.DwgReaderConfiguration.CreateDefaults*
+  name: CreateDefaults
+  href: api/ACadSharp.IO.DwgReaderConfiguration.html#ACadSharp_IO_DwgReaderConfiguration_CreateDefaults_
+  commentId: Overload:ACadSharp.IO.DwgReaderConfiguration.CreateDefaults
+  isSpec: "True"
+  fullName: ACadSharp.IO.DwgReaderConfiguration.CreateDefaults
+  nameWithType: DwgReaderConfiguration.CreateDefaults
 - uid: ACadSharp.IO.DwgReaderConfiguration.ReadSummaryInfo
   name: ReadSummaryInfo
   href: api/ACadSharp.IO.DwgReaderConfiguration.html#ACadSharp_IO_DwgReaderConfiguration_ReadSummaryInfo
@@ -35972,19 +35998,6 @@ references:
   isSpec: "True"
   fullName: ACadSharp.IO.DxfReaderConfiguration.ClearCache
   nameWithType: DxfReaderConfiguration.ClearCache
-- uid: ACadSharp.IO.DxfReaderConfiguration.CreateDefaults
-  name: CreateDefaults
-  href: api/ACadSharp.IO.DxfReaderConfiguration.html#ACadSharp_IO_DxfReaderConfiguration_CreateDefaults
-  commentId: P:ACadSharp.IO.DxfReaderConfiguration.CreateDefaults
-  fullName: ACadSharp.IO.DxfReaderConfiguration.CreateDefaults
-  nameWithType: DxfReaderConfiguration.CreateDefaults
-- uid: ACadSharp.IO.DxfReaderConfiguration.CreateDefaults*
-  name: CreateDefaults
-  href: api/ACadSharp.IO.DxfReaderConfiguration.html#ACadSharp_IO_DxfReaderConfiguration_CreateDefaults_
-  commentId: Overload:ACadSharp.IO.DxfReaderConfiguration.CreateDefaults
-  isSpec: "True"
-  fullName: ACadSharp.IO.DxfReaderConfiguration.CreateDefaults
-  nameWithType: DxfReaderConfiguration.CreateDefaults
 - uid: ACadSharp.IO.DxfWriter
   name: DxfWriter
   href: api/ACadSharp.IO.DxfWriter.html
