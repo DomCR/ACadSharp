@@ -85,13 +85,21 @@ public class PlotSettings : NonGraphicalObject, IDxfClassDefined
 	/// Paper image origin: X value
 	/// </summary>
 	[DxfCodeValue(148)]
-	public double PaperImageOriginX { get; set; }
+	public double PaperImageOriginX
+	{
+		get { return this.PaperImageOrigin.X; }
+		set { this.PaperImageOrigin = new XY(value, this.PaperImageOrigin.Y); }
+	}
 
 	/// <summary>
 	/// Paper image origin: Y value
 	/// </summary>
 	[DxfCodeValue(149)]
-	public double PaperImageOriginY { get; set; }
+	public double PaperImageOriginY
+	{
+		get { return this.PaperImageOrigin.Y; }
+		set { this.PaperImageOrigin = new XY(this.PaperImageOrigin.X, value); }
+	}
 
 	/// <summary>
 	/// Plot paper rotation.
