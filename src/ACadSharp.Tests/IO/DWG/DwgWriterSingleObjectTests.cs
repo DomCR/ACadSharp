@@ -1,5 +1,8 @@
 ﻿using ACadSharp.IO;
+using ACadSharp.Tables;
+using System;
 using System.IO;
+using System.Linq;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -56,6 +59,38 @@ public class DwgWriterSingleObjectTests : WriterSingleObjectTests
 	public void WriteCasesAC1032(SingleCaseGenerator data)
 	{
 		this.writeDwgFile(data, ACadVersion.AC1032);
+	}
+
+	[Theory]
+	[InlineData(ACadVersion.AC1014)]
+	[InlineData(ACadVersion.AC1015)]
+	[InlineData(ACadVersion.AC1018)]
+	[InlineData(ACadVersion.AC1021)]
+	[InlineData(ACadVersion.AC1024)]
+	[InlineData(ACadVersion.AC1027)]
+	[InlineData(ACadVersion.AC1032)]
+	public void WriteLineTypeRejectsTextAreaOverflow(ACadVersion version)
+	{
+		var data = SingleCaseGenerator.LineTypeTextAtLimit(version);
+		data.Document.Header.Version = version;
+		LineType lineType = data.Document.LineTypes["text-pattern"];
+		lineType.Segments.First().Text += "A";
+		using MemoryStream overLimit = new MemoryStream();
+		var exception = Assert.Throws<InvalidOperationException>(() => DwgWriter.Write(overLimit, data.Document));
+		Assert.Contains(lineType.Name, exception.Message);
+	}
+
+	[Theory]
+	[InlineData(ACadVersion.AC1014)]
+	[InlineData(ACadVersion.AC1015)]
+	[InlineData(ACadVersion.AC1018)]
+	[InlineData(ACadVersion.AC1021)]
+	[InlineData(ACadVersion.AC1024)]
+	[InlineData(ACadVersion.AC1027)]
+	[InlineData(ACadVersion.AC1032)]
+	public void WriteLineTypeTextAtLimit(ACadVersion version)
+	{
+		this.writeDwgFile(SingleCaseGenerator.LineTypeTextAtLimit(version), version);
 	}
 
 	protected virtual void writeDwgFile(SingleCaseGenerator data, ACadVersion version)
