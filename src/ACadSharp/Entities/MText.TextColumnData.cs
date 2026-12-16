@@ -20,7 +20,20 @@ public partial class MText
 		/// Gets the number of columns.
 		/// </summary>
 		[DxfCodeValue(72)]
-		public int ColumnCount { get { return this.Heights.Count; } }
+		public int ColumnCount
+		{
+			get
+			{
+				return this.Heights.Count == 0 && this.AutoHeight && this.ColumnType == ColumnType.DynamicColumns
+					? this.AutoHeightColumnCount
+					: this.Heights.Count;
+			}
+		}
+
+		/// <summary>
+		/// Column count stored without height values in a DWG auto-height record.
+		/// </summary>
+		internal int AutoHeightColumnCount { get; set; }
 
 		/// <summary>
 		/// Text column type
