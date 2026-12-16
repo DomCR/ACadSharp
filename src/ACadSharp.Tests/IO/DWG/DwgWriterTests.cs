@@ -2,8 +2,12 @@
 using ACadSharp.Exceptions;
 using ACadSharp.Header;
 using ACadSharp.IO;
+using ACadSharp.IO.DWG;
+using ACadSharp.IO.DWG.DwgStreamReaders;
+using ACadSharp.Objects;
 using ACadSharp.Tests.Common;
 using System.IO;
+using System.Text;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -70,6 +74,36 @@ public class DwgWriterTests : IOTestsBase
 		{
 			CadHeader header = re.ReadHeader();
 		}
+	}
+
+	[Theory]
+	[InlineData(ACadVersion.AC1015, false)]
+	[InlineData(ACadVersion.AC1015, true)]
+	[InlineData(ACadVersion.AC1032, false)]
+	[InlineData(ACadVersion.AC1032, true)]
+	public void WriteHeaderPointsToPlotSettingsDictionary(ACadVersion version, bool hasPlotSettings)
+	{
+		CadDocument document = new CadDocument(version);
+		ulong expectedHandle = 0;
+		if (hasPlotSettings)
+		{
+			CadDictionary dictionary = document.RootDictionary.GetEntry<CadDictionary>(CadDictionary.AcadPlotSettings);
+			dictionary.Add(new PlotSettings("OriginProbe"));
+			expectedHandle = dictionary.Handle;
+		}
+		else
+		{
+			Assert.True(document.RootDictionary.Remove(CadDictionary.AcadPlotSettings));
+		}
+
+		using MemoryStream stream = new MemoryStream();
+		new DwgHeaderWriter(stream, document, Encoding.ASCII).Write();
+		stream.Position = 0;
+		var streamReader = DwgStreamReaderBase.GetStreamHandler(version, stream, Encoding.ASCII);
+		DwgHeaderReader reader = new DwgHeaderReader(version, streamReader, new CadHeader());
+		reader.Read(0, out DwgHeaderHandlesCollection handles);
+
+		Assert.Equal(expectedHandle, handles.DICTIONARY_PLOTSETTINGS);
 	}
 
 	[Theory]

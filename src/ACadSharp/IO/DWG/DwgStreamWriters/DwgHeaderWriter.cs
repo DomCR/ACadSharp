@@ -1,5 +1,6 @@
 ﻿using ACadSharp.Header;
 using ACadSharp.IO.DWG.DwgStreamWriters;
+using ACadSharp.Objects;
 using CSUtilities.IO;
 using System.IO;
 using System.Text;
@@ -831,7 +832,8 @@ namespace ACadSharp.IO.DWG
 				//H : DICTIONARY(LAYOUTS)(hard pointer)
 				this._writer.HandleReference(DwgReferenceType.HardPointer, this._document.Layouts);
 				//H: DICTIONARY(PLOTSETTINGS)(hard pointer)
-				this._writer.HandleReference(DwgReferenceType.HardPointer, null);
+				CadDictionary plotSettings = this._document.RootDictionary.GetEntry<CadDictionary>(CadDictionary.AcadPlotSettings);
+				this._writer.HandleReference(DwgReferenceType.HardPointer, plotSettings);
 				//H: DICTIONARY(PLOTSTYLES)(hard pointer)
 				this._writer.HandleReference(DwgReferenceType.HardPointer, null);
 			}
