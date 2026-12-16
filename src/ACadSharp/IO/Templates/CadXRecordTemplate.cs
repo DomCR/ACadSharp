@@ -25,7 +25,7 @@ internal class CadXRecordTemplate : CadTemplate<XRecord>
 
 		foreach (var entry in _entries)
 		{
-			if (!(entry.Value is ulong handle))
+			if (!(entry.Value is ulong handle) || (entry.GroupCode == GroupCodeValueType.ObjectId && handle == 0))
 			{
 				continue;
 			}
