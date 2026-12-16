@@ -1765,8 +1765,8 @@ namespace ACadSharp.IO.DWG
 				dimStyle.AlternateUnitToleranceZeroHandling = (ZeroHandling)this._objectReader.ReadBitShort();
 				//DIMUPT B 288
 				dimStyle.CursorUpdate = this._objectReader.ReadBit();
-				//DIMFIT BS 287
-				dimStyle.DimensionFit = this._objectReader.ReadBitShort();
+				//DIMATFIT BS 289
+				dimStyle.DimensionTextArrowFit = (TextArrowFitType)this._objectReader.ReadBitShort();
 			}
 
 			//R2007+:
