@@ -23,7 +23,8 @@ For other format export like svg, image, json or pdf check :construction: [ACadS
 
 |      | DxfReader | DxfWriter | DwgReader | DwgWriter |
 ------ | :-------: | :-------: | :-------: | :-------: |
-AC1009 |    :heavy_check_mark:    |   :x:     |    :x:    |    :x:    |
+AC1006 |    :x:    |   :x:     |    :heavy_check_mark:    |    :x:    |
+AC1009 |    :heavy_check_mark:    |   :x:     |    :heavy_check_mark:    |    :x:    |
 AC1012 |    :heavy_check_mark:    |   :heavy_check_mark:     |    :x:    |    :x:    |
 AC1014 |    :heavy_check_mark:    |   :heavy_check_mark:     |    :heavy_check_mark:    |    :heavy_check_mark:    |
 AC1015 |    :heavy_check_mark:    |   :heavy_check_mark:     |    :heavy_check_mark:    |    :heavy_check_mark:    |

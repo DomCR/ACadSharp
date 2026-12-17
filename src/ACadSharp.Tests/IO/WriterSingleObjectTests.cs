@@ -6,6 +6,7 @@ using ACadSharp.IO;
 using ACadSharp.Objects;
 using ACadSharp.Tables;
 using ACadSharp.Tests.Common;
+using ACadSharp.Types.Units;
 using ACadSharp.XData;
 using CSMath;
 using System;
@@ -26,7 +27,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data = new();
 		Data.Add(new(nameof(SingleCaseGenerator.LayoutPreservesOrthographicUcs)));
 		Data.Add(new(nameof(SingleCaseGenerator.ViewportPreservesOrthographicUcs)));
-		Data.Add(new(nameof(SingleCaseGenerator.DimensionPreservesHorizontalDirection)));
+		Data.Add(new(nameof(SingleCaseGenerator.PreservesXDataLayerReference)));
 		Data.Add(new(nameof(SingleCaseGenerator.Empty)));
 		Data.Add(new(nameof(SingleCaseGenerator.ArrowBlocks)));
 		Data.Add(new(nameof(SingleCaseGenerator.AddBlockWithMTextAttributes)));
@@ -69,6 +70,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data.Add(new(nameof(SingleCaseGenerator.ClosedPolyline3DTest)));
 		Data.Add(new(nameof(SingleCaseGenerator.SinglePdfUnderlay)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleRasterImage)));
+		Data.Add(new(nameof(SingleCaseGenerator.RasterVariablesPreservesImageUnits)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleWipeout)));
 		Data.Add(new(nameof(SingleCaseGenerator.CreateLayout)));
 		Data.Add(new(nameof(SingleCaseGenerator.EntityTransparency)));
@@ -91,6 +93,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data.Add(new(nameof(SingleCaseGenerator.DimensionAligned)));
 		Data.Add(new(nameof(SingleCaseGenerator.DimensionLinear)));
 		Data.Add(new(nameof(SingleCaseGenerator.DimensionOrdinate)));
+		Data.Add(new(nameof(SingleCaseGenerator.DimensionPreservesHorizontalDirection)));
 		Data.Add(new(nameof(SingleCaseGenerator.DimensionAngular2Line)));
 		Data.Add(new(nameof(SingleCaseGenerator.DimensionAngular3Pt)));
 		Data.Add(new(nameof(SingleCaseGenerator.DimensionArc)));
@@ -1316,23 +1319,23 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			};
 		}
 
-		public void DimensionPreservesHorizontalDirection()
+		public void PreservesXDataLayerReference()
 		{
-			double direction = MathHelper.DegToRad(-30);
-			this.Document.Entities.Add(new DimensionOrdinate
-			{
-				FeatureLocation = new XYZ(4, 2, 0),
-				LeaderEndpoint = new XYZ(4, 5, 0),
-				HorizontalDirection = direction,
-				IsOrdinateTypeX = true
-			});
+			Line entity = new Line(XYZ.Zero, XYZ.AxisX);
+			AppId app = new AppId("LAYER_APP");
+			this.Document.AppIds.Add(app);
+
+			Layer layer = new Layer("app_layer");
+			this.Document.Layers.Add(layer);
+			entity.ExtendedData.Add(app, new[] { new ExtendedDataLayer(layer.Handle) });
+			this.Document.Entities.Add(entity);
 
 			this.AssertRoundtrip = doc =>
 			{
-				DimensionOrdinate written = Assert.Single(doc.Entities.OfType<DimensionOrdinate>());
-				double expected = MathHelper.NormalizeAngleRadians(direction);
-				double actual = MathHelper.NormalizeAngleRadians(written.HorizontalDirection);
-				Assert.Equal(expected, actual, 12);
+				Entity result = Assert.Single(doc.Entities);
+				Assert.True(result.ExtendedData.TryGet("LAYER_APP", out ExtendedData data));
+				ExtendedDataLayer reference = Assert.IsType<ExtendedDataLayer>(Assert.Single(data.Records));
+				Assert.Equal("app_layer", reference.ResolveReference(doc).Name, ignoreCase: true);
 			};
 		}
 
@@ -1538,6 +1541,26 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				Assert.NotNull(result);
 				EntityComparator.IsEqual(dim, result);
 				Assert.Equal(dim.FeatureLocation, result.FeatureLocation);
+			};
+		}
+
+		public void DimensionPreservesHorizontalDirection()
+		{
+			double direction = MathHelper.DegToRad(-30);
+			this.Document.Entities.Add(new DimensionOrdinate
+			{
+				FeatureLocation = new XYZ(4, 2, 0),
+				LeaderEndpoint = new XYZ(4, 5, 0),
+				HorizontalDirection = direction,
+				IsOrdinateTypeX = true
+			});
+
+			this.AssertRoundtrip = doc =>
+			{
+				DimensionOrdinate written = Assert.Single(doc.Entities.OfType<DimensionOrdinate>());
+				double expected = MathHelper.NormalizeAngleRadians(direction);
+				double actual = MathHelper.NormalizeAngleRadians(written.HorizontalDirection);
+				Assert.Equal(expected, actual, 12);
 			};
 		}
 
@@ -2509,6 +2532,8 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				Assert.Equal(lt1.Segments.Count(), result1.Segments.Count());
 				Assert.Equal(lt2.Segments.Count(), result2.Segments.Count());
 				Assert.NotNull(doc.GetCadObject<TextStyle>(style.Handle));
+				Assert.Equal(TextStyle.DefaultName, result1.Segments.Single(s => s.IsText).Style?.Name);
+				Assert.Equal(style.Name, result2.Segments.Single(s => s.IsText).Style?.Name);
 			};
 		}
 
@@ -3290,6 +3315,25 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 
 				Assert.NotNull(result);
 				EntityComparator.IsEqual(point, result);
+			};
+		}
+
+		public void RasterVariablesPreservesImageUnits()
+		{
+			const string key = "ACAD_IMAGE_VARS";
+			RasterVariables variables = new RasterVariables
+			{
+				DisplayQuality = ImageDisplayQuality.High,
+				Units = ImageUnits.Inches
+			};
+			this.Document.RootDictionary.Add(key, variables);
+
+			this.AssertRoundtrip = (doc) =>
+			{
+				RasterVariables result = doc.RootDictionary.GetEntry<RasterVariables>(key);
+				Assert.NotNull(result);
+				Assert.Equal(variables.DisplayQuality, result.DisplayQuality);
+				Assert.Equal(variables.Units, result.Units);
 			};
 		}
 
