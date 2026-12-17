@@ -49,7 +49,8 @@ internal abstract class DxfStreamWriterBase : IDxfStreamWriter
 
 			if (prop.ReferenceType.HasFlag(DxfReferenceType.IsAngle))
 			{
-				value = MathHelper.RadToDeg((double)value);
+				bool isHorizontalDirection = code == 51 && map.Name == DxfSubclassMarker.Dimension;
+				value = MathHelper.RadToDeg((double)value, normalize: !isHorizontalDirection);
 			}
 		}
 
