@@ -35699,19 +35699,6 @@ references:
   commentId: T:ACadSharp.IO.DwgReaderConfiguration
   fullName: ACadSharp.IO.DwgReaderConfiguration
   nameWithType: DwgReaderConfiguration
-- uid: ACadSharp.IO.DwgReaderConfiguration.CreateDefaults
-  name: CreateDefaults
-  href: api/ACadSharp.IO.DwgReaderConfiguration.html#ACadSharp_IO_DwgReaderConfiguration_CreateDefaults
-  commentId: P:ACadSharp.IO.DwgReaderConfiguration.CreateDefaults
-  fullName: ACadSharp.IO.DwgReaderConfiguration.CreateDefaults
-  nameWithType: DwgReaderConfiguration.CreateDefaults
-- uid: ACadSharp.IO.DwgReaderConfiguration.CreateDefaults*
-  name: CreateDefaults
-  href: api/ACadSharp.IO.DwgReaderConfiguration.html#ACadSharp_IO_DwgReaderConfiguration_CreateDefaults_
-  commentId: Overload:ACadSharp.IO.DwgReaderConfiguration.CreateDefaults
-  isSpec: "True"
-  fullName: ACadSharp.IO.DwgReaderConfiguration.CreateDefaults
-  nameWithType: DwgReaderConfiguration.CreateDefaults
 - uid: ACadSharp.IO.DwgReaderConfiguration.ReadSummaryInfo
   name: ReadSummaryInfo
   href: api/ACadSharp.IO.DwgReaderConfiguration.html#ACadSharp_IO_DwgReaderConfiguration_ReadSummaryInfo
