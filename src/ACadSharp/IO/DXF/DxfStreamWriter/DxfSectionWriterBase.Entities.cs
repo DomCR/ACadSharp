@@ -188,7 +188,6 @@ internal abstract partial class DxfSectionWriterBase
 			case UnknownEntity:
 			case MechanicalEntity:
 			case AecEntity:
-			case Surface when this.Version < ACadVersion.AC1021:
 			case Solid3D when this.Version < ACadVersion.AC1014:
 			case CadBody when this.Version < ACadVersion.AC1014:
 			case Region when this.Version < ACadVersion.AC1014:
