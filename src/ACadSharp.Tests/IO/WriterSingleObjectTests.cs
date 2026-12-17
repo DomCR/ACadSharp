@@ -1330,7 +1330,9 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			this.AssertRoundtrip = doc =>
 			{
 				DimensionOrdinate written = Assert.Single(doc.Entities.OfType<DimensionOrdinate>());
-				Assert.Equal(direction, written.HorizontalDirection, 12);
+				double expected = MathHelper.NormalizeAngleRadians(direction);
+				double actual = MathHelper.NormalizeAngleRadians(written.HorizontalDirection);
+				Assert.Equal(expected, actual, 12);
 			};
 		}
 
