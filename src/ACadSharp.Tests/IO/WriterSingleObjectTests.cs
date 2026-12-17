@@ -93,6 +93,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data.Add(new(nameof(SingleCaseGenerator.DimensionAligned)));
 		Data.Add(new(nameof(SingleCaseGenerator.DimensionLinear)));
 		Data.Add(new(nameof(SingleCaseGenerator.DimensionOrdinate)));
+		Data.Add(new(nameof(SingleCaseGenerator.DimensionPreservesHorizontalDirection)));
 		Data.Add(new(nameof(SingleCaseGenerator.DimensionAngular2Line)));
 		Data.Add(new(nameof(SingleCaseGenerator.DimensionAngular3Pt)));
 		Data.Add(new(nameof(SingleCaseGenerator.DimensionArc)));
@@ -1540,6 +1541,26 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 				Assert.NotNull(result);
 				EntityComparator.IsEqual(dim, result);
 				Assert.Equal(dim.FeatureLocation, result.FeatureLocation);
+			};
+		}
+
+		public void DimensionPreservesHorizontalDirection()
+		{
+			double direction = MathHelper.DegToRad(-30);
+			this.Document.Entities.Add(new DimensionOrdinate
+			{
+				FeatureLocation = new XYZ(4, 2, 0),
+				LeaderEndpoint = new XYZ(4, 5, 0),
+				HorizontalDirection = direction,
+				IsOrdinateTypeX = true
+			});
+
+			this.AssertRoundtrip = doc =>
+			{
+				DimensionOrdinate written = Assert.Single(doc.Entities.OfType<DimensionOrdinate>());
+				double expected = MathHelper.NormalizeAngleRadians(direction);
+				double actual = MathHelper.NormalizeAngleRadians(written.HorizontalDirection);
+				Assert.Equal(expected, actual, 12);
 			};
 		}
 
