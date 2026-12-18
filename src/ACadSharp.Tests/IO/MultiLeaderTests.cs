@@ -1,6 +1,8 @@
 ﻿using ACadSharp.Entities;
 using ACadSharp.IO;
 using ACadSharp.Tests.TestModels;
+using CSMath;
+using System.IO;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -18,6 +20,19 @@ public class MultiLeaderTests : IOTestsBase
 
 	public MultiLeaderTests(ITestOutputHelper output) : base(output)
 	{
+	}
+
+	[Fact]
+	public void ReadMultiLeaderTextRotationInRadians()
+	{
+		const ulong handle = 0xB21;
+		string path = Path.Combine(TestVariables.SamplesFolder, "sample_AC1032_ascii.dxf");
+		MultiLeader leader = DxfReader.Read(path).GetCadObject<MultiLeader>(handle);
+		Assert.Equal(MathHelper.DegToRad(15), leader.ContextData.TextRotation, 12);
+
+		path = Path.Combine(TestVariables.SamplesFolder, "sample_AC1032.dwg");
+		MultiLeader dwgLeader = DwgReader.Read(path).GetCadObject<MultiLeader>(handle);
+		Assert.Equal(dwgLeader.ContextData.TextRotation, leader.ContextData.TextRotation, 12);
 	}
 
 	[Theory]
