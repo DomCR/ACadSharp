@@ -20,7 +20,7 @@ namespace ACadSharp.Entities;
 public class Spline : Entity, IOrientable
 {
 	/// <summary>
-	/// Number of control points (in WCS).
+	/// Gets the control points that define the spline.
 	/// </summary>
 	[DxfCodeValue(DxfReferenceType.Count, 73)]
 	[DxfCollectionCodeValue(10, 20, 30)]
@@ -48,7 +48,7 @@ public class Spline : Entity, IOrientable
 	public XYZ EndTangent { get; set; }
 
 	/// <summary>
-	/// Number of fit points (in WCS).
+	/// Gets the fit points that define the spline.
 	/// </summary>
 	[DxfCodeValue(DxfReferenceType.Count, 74)]
 	[DxfCollectionCodeValue(11, 21, 31)]
@@ -150,7 +150,7 @@ public class Spline : Entity, IOrientable
 	public KnotParametrization KnotParametrization { get; set; }
 
 	/// <summary>
-	/// Number of knots.
+	/// Gets the knot values that define the spline.
 	/// </summary>
 	[DxfCodeValue(DxfReferenceType.Count, 72)]
 	[DxfCollectionCodeValue(40)]
@@ -189,8 +189,6 @@ public class Spline : Entity, IOrientable
 	/// </summary>
 	[DxfCodeValue(DxfReferenceType.Count, 41)]
 	public List<double> Weights { get; private set; } = new List<double>();
-
-	public const short MaxDegree = 10;
 
 	private SplineFlags _flags;
 

@@ -48,7 +48,7 @@ internal class DxfDocumentBuilder : CadDocumentBuilder
 
 		base.BuildDocument();
 
-		if (((DxfReaderConfiguration)this.Configuration).CreateDefaults)
+		if (this.Configuration.CreateDefaults)
 		{
 			this.DocumentToBuild.CreateDefaults();
 		}

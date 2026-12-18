@@ -51,24 +51,7 @@ public class DxfReaderTests : CadReaderTestsBase<DxfReader>
 	[MemberData(nameof(DxfBinaryFiles))]
 	public override void AssertDocumentTree(FileModel test)
 	{
-		DxfReaderConfiguration configuration = new DxfReaderConfiguration();
-		configuration.KeepUnknownNonGraphicalObjects = true;
-		configuration.KeepUnknownEntities = true;
-
-		CadDocument doc;
-		using (DxfReader reader = new DxfReader(test.Path))
-		{
-			reader.Configuration = configuration;
-			doc = reader.Read();
-		}
-
-		if (doc.Header.Version < ACadVersion.AC1012)
-		{
-			//Older version do not keep the handles for tables and other objects like block_records
-			return;
-		}
-
-		this._docIntegrity.AssertDocumentTree(doc);
+		base.AssertDocumentTree(test);
 	}
 
 	[Theory]

@@ -29,14 +29,14 @@ public class MultiLeaderTests : IOTestsBase
 		if (test.IsDxf)
 		{
 			doc = DxfReader.Read(test.Path);
-
-			if (doc.Header.Version <= ACadVersion.AC1009)
-				return;
 		}
 		else
 		{
 			doc = DwgReader.Read(test.Path);
 		}
+
+		if (doc.Header.Version <= ACadVersion.AC1009)
+			return;
 
 		MultiLeader multiLeader;
 

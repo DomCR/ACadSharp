@@ -142,12 +142,27 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 		CadHeader header = new CadHeader();
 		header.CodePage = CadUtils.GetCodePageName(this._fileHeader.DrawingCodePage);
 
-		IDwgStreamReader sreader = this.getSectionStream(DwgSectionDefinition.Header);
+		DwgHeaderHandlesCollection headerHandles;
+		if (this._fileHeader is DwgFileHeaderAC09 fileHeaderAC09)
+		{
+			DwgHeaderReaderAC09 hReader = new DwgHeaderReaderAC09(
+				this._fileHeader.AcadVersion,
+				DwgStreamReaderBase.GetStreamHandler(this._fileHeader.AcadVersion, this._fileStream.Stream, this._encoding), 
+				fileHeaderAC09,
+				header);
+			hReader.OnNotification += onNotificationEvent;
 
-		DwgHeaderReader hReader = new DwgHeaderReader(this._fileHeader.AcadVersion, sreader, header);
-		hReader.OnNotification += onNotificationEvent;
+			hReader.Read(out headerHandles);
+		}
+		else
+		{
+			IDwgStreamReader sreader = this.getSectionStream(DwgSectionDefinition.Header);
 
-		hReader.Read(this._fileHeader.AcadMaintenanceVersion, out DwgHeaderHandlesCollection headerHandles);
+			DwgHeaderReader hReader = new DwgHeaderReader(this._fileHeader.AcadVersion, sreader, header);
+			hReader.OnNotification += onNotificationEvent;
+
+			hReader.Read(this._fileHeader.AcadMaintenanceVersion, out headerHandles);
+		}
 
 		if (this._builder != null)
 			this._builder.HeaderHandles = headerHandles;
@@ -235,9 +250,11 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 			case ACadVersion.AC1002:
 			case ACadVersion.AC1003:
 			case ACadVersion.AC1004:
+				throw new CadNotSupportedException(this._fileHeader.AcadVersion);
 			case ACadVersion.AC1006:
 			case ACadVersion.AC1009:
-				throw new CadNotSupportedException(this._fileHeader.AcadVersion);
+				this.readFileHeaderAC09(fileHeader as DwgFileHeaderAC09, sreader);
+				break;
 			case ACadVersion.AC1012:
 			case ACadVersion.AC1014:
 			case ACadVersion.AC1015:
@@ -496,14 +513,14 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 			case ACadVersion.AC1002:
 			case ACadVersion.AC1003:
 			case ACadVersion.AC1004:
+				throw new CadNotSupportedException(this._fileHeader.AcadVersion);
 			case ACadVersion.AC1006:
 			case ACadVersion.AC1009:
-				throw new CadNotSupportedException(this._fileHeader.AcadVersion);
+				return null;
 			case ACadVersion.AC1012:
 			case ACadVersion.AC1014:
 			case ACadVersion.AC1015:
 				sectionStream = this.getSectionBuffer15(this._fileHeader as DwgFileHeaderAC15, sectionName);
-				//encoding = TextEncoding.GetListedEncoding((this._fileHeader as DwgFileHeaderAC15).DrawingCodePage);
 				break;
 			case ACadVersion.AC1018:
 				sectionStream = this.getSectionBuffer18(this._fileHeader as DwgFileHeaderAC18, sectionName);
@@ -514,7 +531,6 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 			case ACadVersion.AC1024:
 			case ACadVersion.AC1027:
 			case ACadVersion.AC1032:
-				//Check if it works...
 				sectionStream = this.getSectionBuffer18(this._fileHeader as DwgFileHeaderAC18, sectionName);
 				break;
 			default:
@@ -523,14 +539,11 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 
 		//Section not found
 		if (sectionStream == null)
+		{
 			return null;
+		}
 
-		IDwgStreamReader streamHandler = DwgStreamReaderBase.GetStreamHandler(this._fileHeader.AcadVersion, sectionStream);
-
-		//Set the encoding if needed
-		streamHandler.Encoding = this._encoding;
-
-		return streamHandler;
+		return DwgStreamReaderBase.GetStreamHandler(this._fileHeader.AcadVersion, sectionStream, this._encoding);
 	}
 
 	private void readAppInfo()
@@ -573,6 +586,10 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 		this._fileHeader = this._fileHeader ?? this.readFileHeader();
 
 		IDwgStreamReader sreader = this.getSectionStream(DwgSectionDefinition.Classes);
+		if (sreader is null)
+		{
+			return;
+		}
 
 		var reader = new DwgClassesReader(
 			this._fileHeader.AcadVersion,
@@ -597,6 +614,81 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 		var reader = new DwgPrototype1bReader(this._fileHeader.AcadVersion, this._builder, sreader);
 		reader.OnNotification += this.onNotificationEvent;
 		reader.Read();
+	}
+
+	/// <summary>
+	/// Read the file header of the drawings older than R13, R10 (AC1006) and R11/R12 (AC1009).
+	/// </summary>
+	/// <param name="fileheader">File header to read</param>
+	/// <param name="sreader"></param>
+	private void readFileHeaderAC09(DwgFileHeaderAC09 fileheader, IDwgStreamReader sreader)
+	{
+		//The version string is followed by 0 bytes up to 0x0C
+		sreader.Position = 0x0C;
+
+		//0x0C	1	Unknown
+		sreader.ReadByte();
+		//0x0D	2	Number of entity sections
+		sreader.ReadShort();
+		//0x0F	2	Number of sections
+		sreader.ReadShort();
+		//0x11	2	Number of header variables
+		fileheader.HeaderVariablesCount = sreader.ReadShort();
+		//0x13	1	Unknown
+		sreader.ReadByte();
+
+		//0x14	4	Entities start
+		//0x18	4	Entities end
+		int entitiesStart = sreader.ReadInt();
+		int entitiesEnd = sreader.ReadInt();
+		fileheader.EntitiesSection = new DwgSectionLocatorRecord(null, entitiesStart, entitiesEnd - entitiesStart);
+
+		//0x1C	4	Blocks start
+		//0x20	4	Blocks size, the highest byte is a flag (0x40)
+		int blocksStart = sreader.ReadInt();
+		int blocksSize = sreader.ReadInt() & 0x00FFFFFF;
+		fileheader.BlocksSection = new DwgSectionLocatorRecord(null, blocksStart, blocksSize);
+
+		//0x24	4	Extra entities start
+		//0x28	4	Extra entities size, the highest byte is a flag (0x80)
+		int extrasStart = sreader.ReadInt();
+		int extrasSize = sreader.ReadInt() & 0x00FFFFFF;
+		fileheader.ExtrasSection = new DwgSectionLocatorRecord(null, extrasStart, extrasSize);
+
+		//0x2C	Tables: item size (RS) | count (RS) | unknown (RS) | start (RL)
+		//The UCS, VPORT, APPID and DIMSTYLE tables are stored with the header variables
+		foreach (string name in new string[] {
+			DxfFileToken.TableBlockRecord,
+			DxfFileToken.TableLayer,
+			DxfFileToken.TableStyle,
+			DxfFileToken.TableLinetype,
+			DxfFileToken.TableView })
+		{
+			DwgFileHeaderAC09.TableDescriptor table = new DwgFileHeaderAC09.TableDescriptor();
+			table.ItemSize = (ushort)sreader.ReadShort();
+			table.Count = (ushort)sreader.ReadShort();
+			sreader.ReadShort();
+			table.Seeker = sreader.ReadInt();
+
+			fileheader.Tables[name] = table;
+		}
+
+		//0x5E	Header variables
+		fileheader.HeaderVariablesSeeker = sreader.Position;
+
+		//0x3F9	2	Code page, 0 for the drawings that don't store it
+		sreader.Position = 0x3F9;
+		short codePage = sreader.ReadShort();
+		if (codePage > 0 && CadUtils.GetCodePage(codePage) != CodePage.Unknown)
+		{
+			fileheader.DrawingCodePage = CadUtils.GetCodePage(codePage);
+		}
+		else
+		{
+			fileheader.DrawingCodePage = fileheader.AcadVersion == ACadVersion.AC1006 ? CodePage.Ibm437 : CodePage.Windows1252;
+		}
+
+		this._encoding = getListedEncoding((int)fileheader.DrawingCodePage);
 	}
 
 	/// <summary>
@@ -1171,11 +1263,33 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 		this._fileHeader = this._fileHeader ?? this.readFileHeader();
 
 		IDwgStreamReader sreader = this.getSectionStream(DwgSectionDefinition.Handles);
+		if (sreader == null)
+		{
+			return new Dictionary<ulong, long>();
+		}
 
 		var handleReader = new DwgHandleReader(this._fileHeader.AcadVersion, sreader);
 		handleReader.OnNotification += onNotificationEvent;
 
 		return handleReader.Read();
+	}
+
+	/// <summary>
+	/// Read the tables, blocks and entities of the drawings older than R13.
+	/// </summary>
+	private void readObjectsAC09()
+	{
+		DwgObjectReaderAC09 sectionReader = new DwgObjectReaderAC09(
+			this._fileHeader.AcadVersion,
+			this._builder,
+			(DwgStreamReaderAC09)DwgStreamReaderBase.GetStreamHandler(this._fileHeader.AcadVersion, this._fileStream.Stream, this._encoding),
+			this._fileHeader as DwgFileHeaderAC09);
+		sectionReader.OnNotification += this.onNotificationEvent;
+
+		sectionReader.Read();
+
+		//The drawings don't store the handles, the next one follows the ones assigned by the reader
+		this._document.Header.HandleSeed = this._builder.InitialHandSeed + 1;
 	}
 
 	/// <summary>
@@ -1189,11 +1303,25 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 		Dictionary<ulong, long> handles = this.readHandles();
 
 		IDwgStreamReader sreader = null;
-		if (this._fileHeader.AcadVersion <= ACadVersion.AC1015)
+		if(this._fileHeader.AcadVersion < ACadVersion.AC1012)
 		{
 			sreader = DwgStreamReaderBase.GetStreamHandler(this._fileHeader.AcadVersion, this._fileStream.Stream, this._encoding);
-			//Handles are in absolute offset for this versions
-			sreader.Position = 0;
+			DwgObjectReaderAC09 readerAC09 = new DwgObjectReaderAC09(
+				this._fileHeader.AcadVersion,
+				this._builder,
+				sreader,
+				this._fileHeader as DwgFileHeaderAC09);
+			readerAC09.OnNotification += this.onNotificationEvent;
+
+			readerAC09.Read();
+
+			//The drawings don't store the handles, the next one follows the ones assigned by the reader
+			this._document.Header.HandleSeed = this._builder.InitialHandSeed + 1;
+			return;
+		}
+		else if (this._fileHeader.AcadVersion <= ACadVersion.AC1015)
+		{
+			sreader = DwgStreamReaderBase.GetStreamHandler(this._fileHeader.AcadVersion, this._fileStream.Stream, this._encoding);
 		}
 		else
 		{
@@ -1262,7 +1390,7 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 			return;
 
 		// Template description string length in bytes (the ODA always writes 0 here)
-		short descriptionLength = (short) (sreader.ReadShort() * (this._fileHeader.AcadVersion >= ACadVersion.AC1021 ? 2 : 1));
+		short descriptionLength = (short)(sreader.ReadShort() * (this._fileHeader.AcadVersion >= ACadVersion.AC1021 ? 2 : 1));
 		if (descriptionLength > 0)
 		{
 			if (sectionSize < 4 + descriptionLength)

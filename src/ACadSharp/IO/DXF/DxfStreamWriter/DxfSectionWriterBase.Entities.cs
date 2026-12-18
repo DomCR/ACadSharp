@@ -188,7 +188,6 @@ internal abstract partial class DxfSectionWriterBase
 			case UnknownEntity:
 			case MechanicalEntity:
 			case AecEntity:
-			case Surface when this.Version < ACadVersion.AC1021:
 			case Solid3D when this.Version < ACadVersion.AC1014:
 			case CadBody when this.Version < ACadVersion.AC1014:
 			case Region when this.Version < ACadVersion.AC1014:
@@ -403,6 +402,7 @@ internal abstract partial class DxfSectionWriterBase
 		this._writer.Write(11, dim.TextMiddlePoint, map);
 		this._writer.Write(12, dim.InsertionPoint, map);
 
+		this._writer.WriteIfNotDefault(51, dim.HorizontalDirection, 0.0, map);
 		this._writer.Write(53, dim.TextRotation, map);
 		this._writer.Write(70, (short)dim.Flags, map);
 		this._writer.Write(71, (short)dim.AttachmentPoint, map);

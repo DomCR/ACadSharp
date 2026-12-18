@@ -5,9 +5,6 @@ using System.Text;
 
 namespace ACadSharp.IO.DWG.DwgStreamWriters;
 
-/// <summary>
-/// Writer equivalent to reader <see cref="IDwgStreamReader"/>
-/// </summary>
 internal interface IDwgStreamWriter
 {
 	Encoding Encoding { get; }
