@@ -137,7 +137,14 @@ public abstract class Dimension : Entity, IOrientable
 	/// <summary>
 	/// Indicates if the dimension is angular or linear.
 	/// </summary>
-	public bool IsAngular { get { return this.Flags.HasFlag(DimensionType.Angular3Point) || this.Flags.HasFlag(DimensionType.Angular); } }
+	public bool IsAngular
+	{
+		get
+		{
+			DimensionType type = this.Flags & ~(DimensionType.BlockReference | DimensionType.OrdinateTypeX | DimensionType.TextUserDefinedLocation);
+			return type is DimensionType.Angular or DimensionType.Angular3Point;
+		}
+	}
 
 	/// <summary>
 	/// Indicates if the dimension text has been positioned at a user-defined location rather than at the default location.
