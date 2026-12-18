@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Globalization;
+using System.IO;
 using System.Text;
 
 namespace ACadSharp.IO;
@@ -10,7 +12,9 @@ namespace ACadSharp.IO;
 /// data at ACIS end markers.</remarks>
 public class AcisEncryption
 {
-	private static readonly byte[] _binarySignature = Encoding.ASCII.GetBytes("ACIS BinaryFile");
+	private static readonly byte[] _acisBinarySignature = Encoding.ASCII.GetBytes("ACIS BinaryFile");
+
+	private static readonly byte[] _asmBinarySignature = Encoding.ASCII.GetBytes("ASM BinaryFile4");
 
 	private static readonly byte[][] _endMarkers = new byte[][]
 	{
@@ -131,14 +135,15 @@ public class AcisEncryption
 	/// </returns>
 	public static bool IsBinary(byte[] data)
 	{
-		if (data == null || data.Length < _binarySignature.Length)
+		if (data == null || data.Length < _acisBinarySignature.Length)
 		{
 			return false;
 		}
 
-		for (int i = 0; i < _binarySignature.Length; i++)
+		for (int i = 0; i < _acisBinarySignature.Length; i++)
 		{
-			if (data[i] != _binarySignature[i])
+			if (data[i] != _acisBinarySignature[i]
+				&& data[i] != _asmBinarySignature[i])
 			{
 				return false;
 			}
@@ -209,6 +214,82 @@ public class AcisEncryption
 		}
 
 		return false;
+	}
+
+	/// <summary>
+	/// Converts a binary SAB payload into SAT text bytes (not encoded).
+	/// </summary>
+	/// <param name="sab">The SAB data, starting with the binary signature.</param>
+	/// <returns>The SAT content as bytes, or the original <paramref name="sab"/> if it is <see langword="null"/> or empty.</returns>
+	public static byte[] SabToSat(byte[] sab)
+	{
+		if (sab == null || sab.Length == 0)
+		{
+			return sab;
+		}
+
+		var ci = CultureInfo.InvariantCulture;
+		using var r = new BinaryReader(new MemoryStream(sab));
+		using var sat = new MemoryStream();
+
+		void write(string s)
+		{
+			byte[] b = Encoding.ASCII.GetBytes(s);
+			sat.Write(b, 0, b.Length);
+		}
+
+		//Copy string bytes unchanged, @n is a byte count
+		void writeString(int n)
+		{
+			write($"@{n} ");
+			byte[] b = r.ReadBytes(n);
+			sat.Write(b, 0, b.Length);
+		}
+
+		string name(int n) => Encoding.ASCII.GetString(r.ReadBytes(n));
+		string dbl() => r.ReadDouble().ToString("R", ci);
+
+		r.ReadBytes(_acisBinarySignature.Length);
+		write($"{r.ReadInt32()} {r.ReadInt32()} {r.ReadInt32()} {r.ReadInt32()} \n");
+
+		string typePrefix = string.Empty;
+		int headerTokens = 6; //product id, acis version, date, units, resabs, resnor
+		while (r.BaseStream.Position < r.BaseStream.Length)
+		{
+			byte tag = r.ReadByte();
+			switch (tag)
+			{
+				case 0x04: write(r.ReadInt32().ToString(ci)); break;
+				case 0x06: write(dbl()); break;
+				case 0x07: writeString(r.ReadByte()); break;
+				case 0x12: writeString(r.ReadInt32()); break;
+				case 0x0C: write("$" + r.ReadInt32().ToString(ci)); break;
+				case 0x0E: typePrefix += name(r.ReadByte()) + "-"; continue;
+				case 0x0D: write(typePrefix + name(r.ReadByte())); typePrefix = string.Empty; break;
+				case 0x13:
+				case 0x14: write($"{dbl()} {dbl()} {dbl()}"); break;
+				case 0x0F: write("{"); break;
+				case 0x10: write("}"); break;
+				case 0x11: write("#\n"); continue;
+				case 0x0A: write("<true-word>"); break;  //TODO: lookup by entity type + field
+				case 0x0B: write("<false-word>"); break; //TODO: lookup by entity type + field
+				case 0x15: write($"<enum {r.ReadInt32()}>"); break; //TODO: enum names per entity
+				default: throw new NotSupportedException($"SAB tag 0x{tag:X2} not supported.");
+			}
+
+			write(" ");
+			if (headerTokens > 0 && (--headerTokens == 3 || headerTokens == 0))
+			{
+				write("\n");
+			}
+		}
+
+		return sat.ToArray();
+	}
+
+	public static byte[] SatToSab(byte[] sab)
+	{
+		throw new NotImplementedException();
 	}
 
 	/// <summary>

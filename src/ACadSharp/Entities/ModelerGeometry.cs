@@ -3,6 +3,7 @@ using ACadSharp.IO;
 using CSMath;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 
 namespace ACadSharp.Entities;
@@ -71,7 +72,7 @@ public abstract partial class ModelerGeometry : Entity
 	/// Gets the collection of silhouettes.
 	/// </summary>
 	/// <remarks>The returned list is mutable; add or remove items to modify the collection.</remarks>
-	public List<Silhouette> Silhouettes { get; } = new();
+	public List<Silhouette> Silhouettes { get; private set; } = new();
 
 	/// <inheritdoc/>
 	public override string SubclassMarker => DxfSubclassMarker.ModelerGeometry;
@@ -84,11 +85,20 @@ public abstract partial class ModelerGeometry : Entity
 	/// <summary>
 	/// Gets the collection of wires.
 	/// </summary>
-	public List<Wire> Wires { get; } = new();
+	public List<Wire> Wires { get; private set; } = new();
 
 	/// <inheritdoc/>
 	public override void ApplyTransform(Transform transform)
 	{
+	}
+
+	/// <inheritdoc/>
+	public override CadObject Clone()
+	{
+		var clone = (ModelerGeometry)base.Clone();
+		clone.Wires = new List<Wire>(this.Wires.Select(w => w.Clone()));
+		clone.Silhouettes = new List<Silhouette>(this.Silhouettes.Select(s => s.Clone()));
+		return clone;
 	}
 
 	/// <summary>
@@ -109,6 +119,37 @@ public abstract partial class ModelerGeometry : Entity
 	public override BoundingBox GetBoundingBox()
 	{
 		return BoundingBox.Null;
+	}
+
+	public byte[] GetSabAcisData()
+	{
+		if (this.AcisData == null || this.AcisData.Length == 0)
+		{
+			return null;
+		}
+
+		if (this.IsBinaryAcisData)
+		{
+			return this.AcisData;
+		}
+
+		return AcisEncryption.SatToSab(this.GetSatAcisData(false));
+	}
+
+	public byte[] GetSatAcisData(bool encrypt)
+	{
+		if (this.AcisData == null || this.AcisData.Length == 0)
+		{
+			return null;
+		}
+
+		byte[] sat = this.IsBinaryAcisData
+			? AcisEncryption.SabToSat(this.AcisData)
+			: this.AcisData;
+
+		return AcisEncryption.IsEncoded(sat) == encrypt
+			? sat
+			: AcisEncryption.Encode(sat);
 	}
 
 	/// <inheritdoc/>

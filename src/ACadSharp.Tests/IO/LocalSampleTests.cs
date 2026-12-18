@@ -57,6 +57,8 @@ public class LocalSampleTests : IOTestsBase
 			doc.CreateDefaults();
 		}
 
+		doc.Header.Version = ACadVersion.AC1018;
+
 		if (!TestVariables.SaveOutputInStream)
 		{
 			this._output.WriteLine("--- starting write ---");
