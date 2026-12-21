@@ -5,6 +5,13 @@ using System.IO;
 
 namespace ACadSharp.IO;
 
+internal class AcisTokens
+{
+	public const string EndOfAcisData = "End-of-ACIS-data";
+
+	public const string EndOfAsmData = "End-of-ASM-data";
+}
+
 public class AcisReader
 {
 	public AcisDocument ReadSab(MemoryStream sab)
@@ -34,6 +41,24 @@ public class AcisReader
 		AcisDocument document = new();
 		reader.ReadHeader(document.Header);
 
+		while (this.tryReadEntity(reader, out AcisEntity entity))
+		{
+		}
+
+		return document;
+	}
+
+	private bool tryReadEntity(IAcisStreamReader reader, out AcisEntity entity)
+	{
+		string text = reader.ReadEntityType();
+
+		switch (text.ToLower())
+		{
+			default:
+				throw new NotImplementedException($"Acis Entity '{text}' is not implemented.");
+		}
+
+		entity = null;
 		throw new NotImplementedException();
 	}
 }

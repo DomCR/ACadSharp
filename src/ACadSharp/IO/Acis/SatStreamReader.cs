@@ -8,6 +8,8 @@ internal interface IAcisStreamReader
 {
 	double ReadDouble();
 
+	string ReadEntityType();
+
 	void ReadHeader(AcisHeader header);
 
 	int ReadInt32();
@@ -34,6 +36,11 @@ internal class SatStreamReader : IAcisStreamReader
 		return double.Parse(token, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture);
 	}
 
+	public string ReadEntityType()
+	{
+		return this.readToken();
+	}
+
 	public void ReadHeader(AcisHeader header)
 	{
 		header.Version = this.ReadInt32();
@@ -41,11 +48,11 @@ internal class SatStreamReader : IAcisStreamReader
 		header.EntityCount = this.ReadInt32();
 		header.HasHistoryData = this.ReadInt32();
 
-		if (header.Version >= 20)
+		if (header.Version >= 200)
 		{
 			header.ProductId = this.ReadString();
 			header.AcisVersion = this.ReadString();
-			if( DateTime.TryParse(this.ReadString(), CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date))
+			if (DateTime.TryParse(this.ReadString(), CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date))
 			{
 				header.Date = date;
 			}
@@ -108,6 +115,11 @@ internal class SatStreamReader : IAcisStreamReader
 internal class SabStreamReader : IAcisStreamReader
 {
 	public double ReadDouble()
+	{
+		throw new NotImplementedException();
+	}
+
+	public string ReadEntityType()
 	{
 		throw new NotImplementedException();
 	}

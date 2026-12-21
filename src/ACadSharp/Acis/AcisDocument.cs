@@ -12,3 +12,8 @@ public class AcisDocument
 	/// </summary>
 	public AcisHeader Header { get; } = new();
 }
+
+public class AcisEntity
+{
+
+}
