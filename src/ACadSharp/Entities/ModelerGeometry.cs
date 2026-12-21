@@ -121,7 +121,7 @@ public abstract partial class ModelerGeometry : Entity
 		return BoundingBox.Null;
 	}
 
-	public byte[] GetSabAcisData()
+	public byte[] GetAcisAsSab()
 	{
 		if (this.AcisData == null || this.AcisData.Length == 0)
 		{
@@ -133,10 +133,10 @@ public abstract partial class ModelerGeometry : Entity
 			return this.AcisData;
 		}
 
-		return AcisEncryption.SatToSab(this.GetSatAcisData(false));
+		return AcisEncryption.SatToSab(this.GetAcisAsSat(false));
 	}
 
-	public byte[] GetSatAcisData(bool encrypt)
+	public byte[] GetAcisAsSat(bool encrypt = false)
 	{
 		if (this.AcisData == null || this.AcisData.Length == 0)
 		{

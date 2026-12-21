@@ -221,6 +221,7 @@ public class AcisEncryption
 	/// </summary>
 	/// <param name="sab">The SAB data, starting with the binary signature.</param>
 	/// <returns>The SAT content as bytes, or the original <paramref name="sab"/> if it is <see langword="null"/> or empty.</returns>
+	[Obsolete("This method is not fully implemented and may not work correctly.")]
 	public static byte[] SabToSat(byte[] sab)
 	{
 		if (sab == null || sab.Length == 0)
@@ -274,6 +275,7 @@ public class AcisEncryption
 				case 0x0A: write("<true-word>"); break;  //TODO: lookup by entity type + field
 				case 0x0B: write("<false-word>"); break; //TODO: lookup by entity type + field
 				case 0x15: write($"<enum {r.ReadInt32()}>"); break; //TODO: enum names per entity
+				case 0x17: write(r.ReadInt64().ToString(ci)); break; //64 bit integer, used by newer ASM versions
 				default: throw new NotSupportedException($"SAB tag 0x{tag:X2} not supported.");
 			}
 
