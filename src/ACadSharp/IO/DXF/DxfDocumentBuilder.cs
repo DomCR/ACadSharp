@@ -9,6 +9,8 @@ namespace ACadSharp.IO.DXF;
 
 internal class DxfDocumentBuilder : CadDocumentBuilder
 {
+	public HashSet<CadTemplate> UnresolvedEntities { get; } = new();
+
 	public HashSet<Entity> ModelSpaceEntities { get; } = new();
 
 	public CadBlockRecordTemplate ModelSpaceTemplate { get; set; }
@@ -110,6 +112,11 @@ internal class DxfDocumentBuilder : CadDocumentBuilder
 		}
 		else
 		{
+			if (this.UnresolvedEntities.Contains(template))
+			{
+				this.ModelSpaceTemplate.OwnedObjectsHandlers.Add(template.CadObject.Handle);
+			}
+
 			this.Notify($"Owner {template.OwnerHandle} not found for {template.GetType().FullName} with handle {template.CadObject.Handle}", NotificationType.Warning);
 		}
 	}
