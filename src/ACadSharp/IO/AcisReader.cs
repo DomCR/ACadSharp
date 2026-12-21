@@ -2,6 +2,7 @@
 using ACadSharp.IO.Acis;
 using System;
 using System.IO;
+using System.Text;
 
 namespace ACadSharp.IO;
 
@@ -10,13 +11,26 @@ internal class AcisTokens
 	public const string EndOfAcisData = "End-of-ACIS-data";
 
 	public const string EndOfAsmData = "End-of-ASM-data";
+
+	public const string AcisBinarySignature = "ACIS BinaryFile";
+
+	public const string AsmBinarySignature ="ASM BinaryFile4";
+
+	public const int BinarySignatureLength = 15;
+
 }
 
 public class AcisReader
 {
 	public AcisDocument ReadSab(MemoryStream sab)
 	{
-		throw new NotImplementedException();
+		if(sab == null || sab.Length == 0)
+		{
+			throw new ArgumentException("SAB data is null or empty.", nameof(sab));
+		}
+
+		var reader = new SabStreamReader(sab);
+		return this.read(reader);
 	}
 
 	public AcisDocument ReadSat(string sat)
