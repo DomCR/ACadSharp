@@ -26,13 +26,6 @@ public class AcisDocument
 	public AcisHeader Header { get; } = new();
 }
 
-public class AcisPersistentSubentityAttribute : AcisAttribute
-{
-	public int Value1 { get; set; }
-	public int Value2 { get; set; }
-	public int Value3 { get; set; }
-	public int Value4 { get; set; }
-}
 public class AcisEntity
 {
 	public int AttributeIndex { get; set; }
@@ -61,6 +54,15 @@ public class AcisFace : AcisEntity
 	public int SurfaceIndex { get; set; } = -1;
 }
 
+public class AcisLoop : AcisEntity
+{
+	public int FaceIndex { get; set; } = -1;
+
+	public int FirstCoedgeIndex { get; set; } = -1;
+
+	public int NextLoopIndex { get; set; } = -1;
+}
+
 public class AcisLump : AcisEntity
 {
 	public int BodyIndex { get; set; } = -1;
@@ -68,6 +70,17 @@ public class AcisLump : AcisEntity
 	public int FirstShellIndex { get; set; } = -1;
 
 	public int NextLumpIndex { get; set; } = -1;
+}
+
+public class AcisPersistentSubentityAttribute : AcisAttribute
+{
+	public int Value1 { get; set; }
+
+	public int Value2 { get; set; }
+
+	public int Value3 { get; set; }
+
+	public int Value4 { get; set; }
 }
 
 public class AcisShell : AcisEntity
@@ -86,5 +99,6 @@ public class AcisShell : AcisEntity
 public class AcisAttribute : AcisEntity
 {
 	public int NextAttributeIndex { get; set; } = -1;
+
 	public int PreviousAttributeIndex { get; set; } = -1;
 }

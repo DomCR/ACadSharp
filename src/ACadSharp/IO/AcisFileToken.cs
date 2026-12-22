@@ -26,6 +26,8 @@ internal class AcisFileToken
 
 	public const string Forward = "forward";
 
+	public const string Loop = "loop";
+
 	public const string Lump = "lump";
 
 	public const string Reversed = "reversed";

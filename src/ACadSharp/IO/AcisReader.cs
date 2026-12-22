@@ -112,6 +112,19 @@ public class AcisReader
 		return face;
 	}
 
+	private AcisEntity readLoop()
+	{
+		var loop = new AcisLoop();
+
+		this.readCommonEntityProperties(loop);
+
+		loop.NextLoopIndex = this._reader.ReadEntityReferenceIndex();
+		loop.FirstCoedgeIndex = this._reader.ReadEntityReferenceIndex();
+		loop.FaceIndex = this._reader.ReadEntityReferenceIndex();
+
+		return loop;
+	}
+
 	private AcisEntity readLump()
 	{
 		var lump = new AcisLump();
@@ -193,6 +206,9 @@ public class AcisReader
 				break;
 			case AcisFileToken.Face:
 				entity = this.readFace();
+				break;
+			case AcisFileToken.Loop:
+				entity = this.readLoop();
 				break;
 			default:
 				throw new NotImplementedException($"Acis Entity '{text}' is not implemented.");
