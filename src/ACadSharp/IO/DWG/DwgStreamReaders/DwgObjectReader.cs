@@ -1515,13 +1515,13 @@ namespace ACadSharp.IO.DWG
 				//DIMLIM B 72
 				dimStyle.LimitsGeneration = this._objectReader.ReadBit();
 				//DIMTIH B 73
-				dimStyle.TextOutsideHorizontal = this._objectReader.ReadBit();
-				//DIMTOH B 74
-				dimStyle.SuppressFirstExtensionLine = this._objectReader.ReadBit();
-				//DIMSE1 B 75
-				dimStyle.SuppressSecondExtensionLine = this._objectReader.ReadBit();
-				//DIMSE2 B 76
 				dimStyle.TextInsideHorizontal = this._objectReader.ReadBit();
+				//DIMTOH B 74
+				dimStyle.TextOutsideHorizontal = this._objectReader.ReadBit();
+				//DIMSE1 B 75
+				dimStyle.SuppressFirstExtensionLine = this._objectReader.ReadBit();
+				//DIMSE2 B 76
+				dimStyle.SuppressSecondExtensionLine = this._objectReader.ReadBit();
 				//DIMALT B 170
 				dimStyle.AlternateUnitDimensioning = this._objectReader.ReadBit();
 				//DIMTOFL B 172
