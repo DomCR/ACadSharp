@@ -35,6 +35,25 @@ public class AcisEntity
 	public int OwnerIndex { get; set; }
 }
 
+public class AcisFace : AcisEntity
+{
+	public bool ContainsOutside { get; set; }
+
+	public bool DoubleSided { get; set; }
+
+	public int LoopIndex { get; set; } = -1;
+
+	public int NextFaceIndex { get; set; } = -1;
+
+	public bool SenseReversed { get; set; }
+
+	public int ShellIndex { get; set; } = -1;
+
+	public int SubShellIndex { get; set; } = -1;
+
+	public int SurfaceIndex { get; set; } = -1;
+}
+
 public class AcisLump : AcisEntity
 {
 	public int BodyIndex { get; set; } = -1;

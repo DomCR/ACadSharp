@@ -20,7 +20,7 @@ internal class SabStreamReader : IAcisStreamReader
 		this._stream.EndianConverter = LittleEndianConverter.Instance;
 
 		var signature = this._stream.ReadString(AcisFileToken.BinarySignatureLength, Encoding.ASCII);
-		if(!signature.Equals(AcisFileToken.AcisBinarySignature, StringComparison.OrdinalIgnoreCase)
+		if (!signature.Equals(AcisFileToken.AcisBinarySignature, StringComparison.OrdinalIgnoreCase)
 			&& !signature.Equals(AcisFileToken.AsmBinarySignature, StringComparison.OrdinalIgnoreCase))
 		{
 			throw new Exception($"Invalid signature '{signature}'");
@@ -75,6 +75,33 @@ internal class SabStreamReader : IAcisStreamReader
 			str.Append(this._stream.ReadString(length, Encoding.ASCII));
 		}
 		return str.ToString();
+	}
+
+	public bool ReadFlag(string trueToken, string falseToken)
+	{
+		if (!this.isInSatTextFallback())
+		{
+			SabRecordType record = (SabRecordType)this._stream.ReadByte();
+			if (record == SabRecordType.BooleanTrue)
+			{
+				return true;
+			}
+			if (record == SabRecordType.BooleanFalse)
+			{
+				return false;
+			}
+			if (record == SabRecordType.SatTextEscape)
+			{
+				this.beginSatTextFallback();
+			}
+		}
+
+		if (this.isInSatTextFallback())
+		{
+			return this._satTextReader.ReadFlag(trueToken, falseToken);
+		}
+
+		throw new Exception("Invalid record type.");
 	}
 
 	public void ReadHeader(AcisHeader header)

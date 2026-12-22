@@ -10,9 +10,13 @@ internal interface IAcisStreamReader
 
 	string ReadEntityType();
 
+	bool ReadFlag(string trueToken, string falseToken);
+
 	void ReadHeader(AcisHeader header);
 
 	int ReadInt32();
+
 	void ReadListTerminator();
+
 	string ReadString();
 }

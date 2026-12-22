@@ -139,11 +139,40 @@ public class AcisReader
 			case AcisFileToken.Shell:
 				entity = this.readShell();
 				break;
+			case AcisFileToken.Face:
+				entity = this.readFace();
+				break;
 			default:
 				throw new NotImplementedException($"Acis Entity '{text}' is not implemented.");
 		}
 
 		this._reader.ReadListTerminator();
 		return true;
+	}
+
+	private AcisEntity readFace()
+	{
+		var face = new AcisFace();
+
+		this.readCommonEntityProperties(face);
+
+		face.NextFaceIndex = this._reader.ReadEntityReferenceIndex();
+		face.LoopIndex = this._reader.ReadEntityReferenceIndex();
+		face.ShellIndex = this._reader.ReadEntityReferenceIndex();
+		face.SubShellIndex = this._reader.ReadEntityReferenceIndex();
+		face.SurfaceIndex = this._reader.ReadEntityReferenceIndex();
+
+		face.SenseReversed = this._reader.ReadFlag(AcisFileToken.Reversed, AcisFileToken.Forward);
+
+		if (this._acisVerison >= AcisFileToken.Version105)
+		{
+			face.DoubleSided = this._reader.ReadFlag(AcisFileToken.DoubleSided, AcisFileToken.SingleSided);
+			if (face.DoubleSided)
+			{
+				face.ContainsOutside = this._reader.ReadFlag(AcisFileToken.ContainsOut, AcisFileToken.ContainsIn);
+			}
+		}
+
+		return face;
 	}
 }

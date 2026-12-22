@@ -45,6 +45,20 @@ internal class SatStreamReader : IAcisStreamReader
 		return this.readToken();
 	}
 
+	public bool ReadFlag(string trueToken, string falseToken)
+	{
+		string token = this.readToken();
+		if (string.Equals(token, trueToken, StringComparison.OrdinalIgnoreCase))
+		{
+			return true;
+		}
+		if (string.Equals(token, falseToken, StringComparison.OrdinalIgnoreCase))
+		{
+			return false;
+		}
+		throw new Exception($"Invalid flag token '{token}', expected '{trueToken}' or '{falseToken}'.");
+	}
+
 	public void ReadHeader(AcisHeader header)
 	{
 		header.Version = this.ReadInt32();
