@@ -2,6 +2,8 @@
 
 internal class AcisFileToken
 {
+	public const string AcadSolidHistoryAttribute = "persubent-acadsolidhistory-attrib";
+
 	public const string AcisBinarySignature = "ACIS BinaryFile";
 
 	public const string AsmBinarySignature = "ASM BinaryFile4";

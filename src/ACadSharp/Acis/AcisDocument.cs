@@ -26,6 +26,13 @@ public class AcisDocument
 	public AcisHeader Header { get; } = new();
 }
 
+public class AcisPersistentSubentityAttribute : AcisAttribute
+{
+	public int Value1 { get; set; }
+	public int Value2 { get; set; }
+	public int Value3 { get; set; }
+	public int Value4 { get; set; }
+}
 public class AcisEntity
 {
 	public int AttributeIndex { get; set; }
@@ -78,4 +85,6 @@ public class AcisShell : AcisEntity
 
 public class AcisAttribute : AcisEntity
 {
+	public int NextAttributeIndex { get; set; } = -1;
+	public int PreviousAttributeIndex { get; set; } = -1;
 }

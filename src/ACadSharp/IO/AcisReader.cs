@@ -86,6 +86,32 @@ public class AcisReader
 		}
 	}
 
+	private AcisEntity readFace()
+	{
+		var face = new AcisFace();
+
+		this.readCommonEntityProperties(face);
+
+		face.NextFaceIndex = this._reader.ReadEntityReferenceIndex();
+		face.LoopIndex = this._reader.ReadEntityReferenceIndex();
+		face.ShellIndex = this._reader.ReadEntityReferenceIndex();
+		face.SubShellIndex = this._reader.ReadEntityReferenceIndex();
+		face.SurfaceIndex = this._reader.ReadEntityReferenceIndex();
+
+		face.SenseReversed = this._reader.ReadFlag(AcisFileToken.Reversed, AcisFileToken.Forward);
+
+		if (this._acisVerison >= AcisFileToken.Version105)
+		{
+			face.DoubleSided = this._reader.ReadFlag(AcisFileToken.DoubleSided, AcisFileToken.SingleSided);
+			if (face.DoubleSided)
+			{
+				face.ContainsOutside = this._reader.ReadFlag(AcisFileToken.ContainsOut, AcisFileToken.ContainsIn);
+			}
+		}
+
+		return face;
+	}
+
 	private AcisEntity readLump()
 	{
 		var lump = new AcisLump();
@@ -97,6 +123,29 @@ public class AcisReader
 		lump.BodyIndex = this._reader.ReadEntityReferenceIndex();
 
 		return lump;
+	}
+
+	private AcisEntity readPersistentSubentityAttribute()
+	{
+		var attribute = new AcisPersistentSubentityAttribute();
+
+		attribute.AttributeIndex = this._reader.ReadEntityReferenceIndex();
+
+		if (this._acisVerison >= AcisFileToken.Version700)
+		{
+			attribute.HistoryId = this._reader.ReadInt32();
+		}
+
+		attribute.NextAttributeIndex = this._reader.ReadEntityReferenceIndex();
+		attribute.PreviousAttributeIndex = this._reader.ReadEntityReferenceIndex();
+		attribute.OwnerIndex = this._reader.ReadEntityReferenceIndex();
+
+		attribute.Value1 = this._reader.ReadInt32();
+		attribute.Value2 = this._reader.ReadInt32();
+		attribute.Value3 = this._reader.ReadInt32();
+		attribute.Value4 = this._reader.ReadInt32();
+
+		return attribute;
 	}
 
 	private AcisEntity readShell()
@@ -130,6 +179,9 @@ public class AcisReader
 
 		switch (text.ToLower())
 		{
+			case AcisFileToken.AcadSolidHistoryAttribute:
+				entity = this.readPersistentSubentityAttribute();
+				break;
 			case AcisFileToken.Body:
 				entity = this.readBody();
 				break;
@@ -148,31 +200,5 @@ public class AcisReader
 
 		this._reader.ReadListTerminator();
 		return true;
-	}
-
-	private AcisEntity readFace()
-	{
-		var face = new AcisFace();
-
-		this.readCommonEntityProperties(face);
-
-		face.NextFaceIndex = this._reader.ReadEntityReferenceIndex();
-		face.LoopIndex = this._reader.ReadEntityReferenceIndex();
-		face.ShellIndex = this._reader.ReadEntityReferenceIndex();
-		face.SubShellIndex = this._reader.ReadEntityReferenceIndex();
-		face.SurfaceIndex = this._reader.ReadEntityReferenceIndex();
-
-		face.SenseReversed = this._reader.ReadFlag(AcisFileToken.Reversed, AcisFileToken.Forward);
-
-		if (this._acisVerison >= AcisFileToken.Version105)
-		{
-			face.DoubleSided = this._reader.ReadFlag(AcisFileToken.DoubleSided, AcisFileToken.SingleSided);
-			if (face.DoubleSided)
-			{
-				face.ContainsOutside = this._reader.ReadFlag(AcisFileToken.ContainsOut, AcisFileToken.ContainsIn);
-			}
-		}
-
-		return face;
 	}
 }
