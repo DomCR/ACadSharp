@@ -1,4 +1,5 @@
 ﻿using ACadSharp.Acis;
+using ACadSharp.Entities;
 using ACadSharp.IO.Acis;
 using System;
 using System.IO;
@@ -6,31 +7,21 @@ using System.Text;
 
 namespace ACadSharp.IO;
 
-internal class AcisTokens
-{
-	public const string EndOfAcisData = "End-of-ACIS-data";
-
-	public const string EndOfAsmData = "End-of-ASM-data";
-
-	public const string AcisBinarySignature = "ACIS BinaryFile";
-
-	public const string AsmBinarySignature ="ASM BinaryFile4";
-
-	public const int BinarySignatureLength = 15;
-
-}
-
 public class AcisReader
 {
+	private int _acisVerison = -1;
+
+	private IAcisStreamReader _reader;
+
 	public AcisDocument ReadSab(MemoryStream sab)
 	{
-		if(sab == null || sab.Length == 0)
+		if (sab == null || sab.Length == 0)
 		{
 			throw new ArgumentException("SAB data is null or empty.", nameof(sab));
 		}
 
-		var reader = new SabStreamReader(sab);
-		return this.read(reader);
+		this._reader = new SabStreamReader(sab);
+		return this.read();
 	}
 
 	public AcisDocument ReadSat(string sat)
@@ -45,34 +36,81 @@ public class AcisReader
 			sat = AcisEncryption.Decode(sat);
 		}
 
-		var reader = new SatStreamReader(sat);
-
-		return this.read(reader);
+		this._reader = new SatStreamReader(sat);
+		return this.read();
 	}
 
-	private AcisDocument read(IAcisStreamReader reader)
+	private AcisDocument read()
 	{
 		AcisDocument document = new();
-		reader.ReadHeader(document.Header);
+		this._reader.ReadHeader(document.Header);
 
-		while (this.tryReadEntity(reader, out AcisEntity entity))
+		this._acisVerison = document.Header.Version;
+
+		while (this.tryReadEntity(out AcisEntity entity))
 		{
+			document.Entities.Add(entity);
 		}
 
 		return document;
 	}
 
-	private bool tryReadEntity(IAcisStreamReader reader, out AcisEntity entity)
+	private AcisBody readBody()
 	{
-		string text = reader.ReadEntityType();
+		var body = new AcisBody();
+
+		body.AttributeIndex = this._reader.ReadEntityReferenceIndex();
+		if (this._acisVerison >= AcisFileToken.Version700)
+		{
+			body.HistoryId = this._reader.ReadInt32();
+			body.OwnerIndex = this._reader.ReadEntityReferenceIndex();
+		}
+
+		if (this._acisVerison < AcisFileToken.Version101)
+		{
+			body.ShellIndex = this._reader.ReadEntityReferenceIndex();
+		}
+		else
+		{
+			body.LumpIndex = this._reader.ReadEntityReferenceIndex();
+		}
+
+		body.WireIndex = this._reader.ReadEntityReferenceIndex();
+		body.TransformIndex = this._reader.ReadEntityReferenceIndex();
+
+		this._reader.ReadListTerminator();
+
+		return body;
+	}
+
+	private bool tryReadEntity(out AcisEntity entity)
+	{
+		string text = this._reader.ReadEntityType();
+
+		if (text.Equals(AcisFileToken.EndOfAsmData, StringComparison.OrdinalIgnoreCase)
+			|| text.Equals(AcisFileToken.EndOfAcisData, StringComparison.OrdinalIgnoreCase))
+		{
+			entity = null;
+			return false;
+		}
 
 		switch (text.ToLower())
 		{
+			case AcisFileToken.Body:
+				entity = this.readBody();
+				return true;
+				case AcisFileToken.Lump:
+				entity = this.readLump();
+				return true;
 			default:
 				throw new NotImplementedException($"Acis Entity '{text}' is not implemented.");
 		}
+	}
 
-		entity = null;
+	private AcisEntity readLump()
+	{
+		var lump = new AcisLump();
+
 		throw new NotImplementedException();
 	}
 }

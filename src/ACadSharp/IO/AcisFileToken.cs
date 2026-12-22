@@ -1,0 +1,24 @@
+﻿namespace ACadSharp.IO;
+
+internal class AcisFileToken
+{
+	public const string AcisBinarySignature = "ACIS BinaryFile";
+
+	public const string AsmBinarySignature = "ASM BinaryFile4";
+
+	public const int BinarySignatureLength = 15;
+
+	public const string Body = "body";
+
+	public const string EndOfAcisData = "End-of-ACIS-data";
+
+	public const string EndOfAsmData = "End-of-ASM-data";
+
+	public const string Lump = "lump";
+
+	public const int Version101 = 101;
+
+	public const int Version200 = 200;
+
+	public const int Version700 = 700;
+}
