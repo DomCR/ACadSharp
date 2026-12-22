@@ -59,12 +59,7 @@ public class AcisReader
 	{
 		var body = new AcisBody();
 
-		body.AttributeIndex = this._reader.ReadEntityReferenceIndex();
-		if (this._acisVerison >= AcisFileToken.Version700)
-		{
-			body.HistoryId = this._reader.ReadInt32();
-			body.OwnerIndex = this._reader.ReadEntityReferenceIndex();
-		}
+		this.readCommonEntityProperties(body);
 
 		if (this._acisVerison < AcisFileToken.Version101)
 		{
@@ -78,9 +73,30 @@ public class AcisReader
 		body.WireIndex = this._reader.ReadEntityReferenceIndex();
 		body.TransformIndex = this._reader.ReadEntityReferenceIndex();
 
-		this._reader.ReadListTerminator();
-
 		return body;
+	}
+
+	private void readCommonEntityProperties(AcisEntity entity)
+	{
+		entity.AttributeIndex = this._reader.ReadEntityReferenceIndex();
+		if (this._acisVerison >= AcisFileToken.Version700)
+		{
+			entity.HistoryId = this._reader.ReadInt32();
+			entity.OwnerIndex = this._reader.ReadEntityReferenceIndex();
+		}
+	}
+
+	private AcisEntity readLump()
+	{
+		var lump = new AcisLump();
+
+		this.readCommonEntityProperties(lump);
+
+		lump.NextLumpIndex = this._reader.ReadEntityReferenceIndex();
+		lump.FirstShellIndex = this._reader.ReadEntityReferenceIndex();
+		lump.BodyIndex = this._reader.ReadEntityReferenceIndex();
+
+		return lump;
 	}
 
 	private bool tryReadEntity(out AcisEntity entity)
@@ -98,19 +114,15 @@ public class AcisReader
 		{
 			case AcisFileToken.Body:
 				entity = this.readBody();
-				return true;
-				case AcisFileToken.Lump:
+				break;
+			case AcisFileToken.Lump:
 				entity = this.readLump();
-				return true;
+				break;
 			default:
 				throw new NotImplementedException($"Acis Entity '{text}' is not implemented.");
 		}
-	}
 
-	private AcisEntity readLump()
-	{
-		var lump = new AcisLump();
-
-		throw new NotImplementedException();
+		this._reader.ReadListTerminator();
+		return true;
 	}
 }

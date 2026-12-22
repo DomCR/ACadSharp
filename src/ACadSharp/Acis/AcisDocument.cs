@@ -2,16 +2,9 @@
 
 namespace ACadSharp.Acis;
 
-public class AcisLump : AcisEntity
-{
-
-}
-
 public class AcisBody : AcisEntity
 {
 	public int LumpIndex { get; set; }
-
-	public int OwnerIndex { get; set; }
 
 	public int ShellIndex { get; set; }
 
@@ -38,6 +31,17 @@ public class AcisEntity
 	public int AttributeIndex { get; set; }
 
 	public int HistoryId { get; set; } = -1;
+
+	public int OwnerIndex { get; set; }
+}
+
+public class AcisLump : AcisEntity
+{
+	public int BodyIndex { get; set; } = -1;
+
+	public int FirstShellIndex { get; set; } = -1;
+
+	public int NextLumpIndex { get; set; } = -1;
 }
 
 public class AcisAttribute : AcisEntity
