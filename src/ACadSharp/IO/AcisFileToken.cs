@@ -16,7 +16,11 @@ internal class AcisFileToken
 
 	public const string Lump = "lump";
 
+	public const string Shell = "shell";
+
 	public const int Version101 = 101;
+
+	public const int Version107 = 107;
 
 	public const int Version200 = 200;
 

@@ -44,6 +44,19 @@ public class AcisLump : AcisEntity
 	public int NextLumpIndex { get; set; } = -1;
 }
 
+public class AcisShell : AcisEntity
+{
+	public int FirstFaceIndex { get; set; } = -1;
+
+	public int FirstSubShellIndex { get; set; } = -1;
+
+	public int LumpIndex { get; set; } = -1;
+
+	public int NextShellIndex { get; set; } = -1;
+
+	public int WireIndex { get; set; } = -1;
+}
+
 public class AcisAttribute : AcisEntity
 {
 }

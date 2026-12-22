@@ -99,6 +99,24 @@ public class AcisReader
 		return lump;
 	}
 
+	private AcisEntity readShell()
+	{
+		var shell = new AcisShell();
+
+		this.readCommonEntityProperties(shell);
+
+		shell.NextShellIndex = this._reader.ReadEntityReferenceIndex();
+		shell.FirstSubShellIndex = this._reader.ReadEntityReferenceIndex();
+		shell.FirstFaceIndex = this._reader.ReadEntityReferenceIndex();
+		if (this._acisVerison >= AcisFileToken.Version107)
+		{
+			shell.WireIndex = this._reader.ReadEntityReferenceIndex();
+		}
+		shell.LumpIndex = this._reader.ReadEntityReferenceIndex();
+
+		return shell;
+	}
+
 	private bool tryReadEntity(out AcisEntity entity)
 	{
 		string text = this._reader.ReadEntityType();
@@ -117,6 +135,9 @@ public class AcisReader
 				break;
 			case AcisFileToken.Lump:
 				entity = this.readLump();
+				break;
+			case AcisFileToken.Shell:
+				entity = this.readShell();
 				break;
 			default:
 				throw new NotImplementedException($"Acis Entity '{text}' is not implemented.");
