@@ -500,6 +500,9 @@ internal abstract class DwgStreamReaderBase : StreamIO, IDwgStreamReader
 
 	public override byte[] ReadBytes(int length)
 	{
+		if (length < 0 || length > this.Stream.Length - this.Stream.Position)
+			throw new EndOfStreamException();
+
 		byte[] numArray = new byte[length];
 		this.applyShiftToArr(length, numArray);
 		return numArray;
