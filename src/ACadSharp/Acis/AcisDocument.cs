@@ -1,0 +1,104 @@
+﻿using System.Collections.Generic;
+
+namespace ACadSharp.Acis;
+
+public class AcisBody : AcisEntity
+{
+	public int LumpIndex { get; set; }
+
+	public int ShellIndex { get; set; }
+
+	public int TransformIndex { get; set; }
+
+	public int WireIndex { get; set; }
+}
+
+/// <summary>
+/// Content of an ACIS save file.
+/// </summary>
+public class AcisDocument
+{
+	public IList<AcisEntity> Entities { get; } = new List<AcisEntity>();
+
+	/// <summary>
+	/// File header.
+	/// </summary>
+	public AcisHeader Header { get; } = new();
+}
+
+public class AcisEntity
+{
+	public int AttributeIndex { get; set; }
+
+	public int HistoryId { get; set; } = -1;
+
+	public int OwnerIndex { get; set; }
+}
+
+public class AcisFace : AcisEntity
+{
+	public bool ContainsOutside { get; set; }
+
+	public bool DoubleSided { get; set; }
+
+	public int LoopIndex { get; set; } = -1;
+
+	public int NextFaceIndex { get; set; } = -1;
+
+	public bool SenseReversed { get; set; }
+
+	public int ShellIndex { get; set; } = -1;
+
+	public int SubShellIndex { get; set; } = -1;
+
+	public int SurfaceIndex { get; set; } = -1;
+}
+
+public class AcisLoop : AcisEntity
+{
+	public int FaceIndex { get; set; } = -1;
+
+	public int FirstCoedgeIndex { get; set; } = -1;
+
+	public int NextLoopIndex { get; set; } = -1;
+}
+
+public class AcisLump : AcisEntity
+{
+	public int BodyIndex { get; set; } = -1;
+
+	public int FirstShellIndex { get; set; } = -1;
+
+	public int NextLumpIndex { get; set; } = -1;
+}
+
+public class AcisPersistentSubentityAttribute : AcisAttribute
+{
+	public int Value1 { get; set; }
+
+	public int Value2 { get; set; }
+
+	public int Value3 { get; set; }
+
+	public int Value4 { get; set; }
+}
+
+public class AcisShell : AcisEntity
+{
+	public int FirstFaceIndex { get; set; } = -1;
+
+	public int FirstSubShellIndex { get; set; } = -1;
+
+	public int LumpIndex { get; set; } = -1;
+
+	public int NextShellIndex { get; set; } = -1;
+
+	public int WireIndex { get; set; } = -1;
+}
+
+public class AcisAttribute : AcisEntity
+{
+	public int NextAttributeIndex { get; set; } = -1;
+
+	public int PreviousAttributeIndex { get; set; } = -1;
+}
