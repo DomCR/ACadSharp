@@ -1,5 +1,6 @@
 ﻿using ACadSharp.IO;
 using ACadSharp.Tests.TestModels;
+using System;
 using System.IO;
 using Xunit;
 using Xunit.Abstractions;
@@ -79,7 +80,7 @@ public class DwgReaderTests : CadReaderTestsBase<DwgReader>
 	[MemberData(nameof(DwgFilePaths))]
 	public void ReadPreviewTest(FileModel test)
 	{
-		if(test.FileVersion < ACadVersion.AC1012)
+		if (test.FileVersion < ACadVersion.AC1012)
 		{
 			return;
 		}

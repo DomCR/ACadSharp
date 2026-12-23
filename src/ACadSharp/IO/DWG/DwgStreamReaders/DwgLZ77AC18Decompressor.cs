@@ -47,7 +47,7 @@ internal static class DwgLZ77AC18Decompressor
 			{
 				compressedBytes = (opcode1 >> 4) - 1;
 				//Read the next byte(call it opcode2):
-				byte opcode2 = (byte)src.ReadByte();
+				byte opcode2 = readByte(src);
 				compOffset = ((opcode1 >> 2 & 3) | (opcode2 << 2)) + 1;
 			}
 			//0x12 – 0x1F
@@ -83,7 +83,7 @@ internal static class DwgLZ77AC18Decompressor
 			//0x00 : litCount is read as the next Literal Length (see format below)
 			if (litCount == 0)
 			{
-				opcode1 = (byte)src.ReadByte();
+				opcode1 = readByte(src);
 				if ((opcode1 & 0b11110000) == 0)
 				{
 					litCount = literalCount(opcode1, src) + 3;
@@ -97,7 +97,7 @@ internal static class DwgLZ77AC18Decompressor
 			}
 		}
 	}
-	
+
 	private static byte copy(int count, Stream src, Stream dst, ref byte[] tempBuf)
 	{
 		if (tempBuf.Length < count)
@@ -108,7 +108,7 @@ internal static class DwgLZ77AC18Decompressor
 		_ = src.Read(tempBuf, 0, count);
 		dst.Write(tempBuf, 0, count);
 
-		return (byte)src.ReadByte();
+		return readByte(src);
 	}
 
 	private static int literalCount(int code, Stream src)
@@ -118,7 +118,7 @@ internal static class DwgLZ77AC18Decompressor
 		if (lowbits == 0)
 		{
 			byte lastByte;
-			for (lastByte = (byte)src.ReadByte(); lastByte == 0; lastByte = (byte)src.ReadByte())
+			for (lastByte = readByte(src); lastByte == 0; lastByte = readByte(src))
 			{
 				lowbits += byte.MaxValue;  //0xFF
 			}
@@ -126,6 +126,17 @@ internal static class DwgLZ77AC18Decompressor
 			lowbits += 0xF + lastByte;
 		}
 		return lowbits;
+	}
+
+	private static byte readByte(Stream stream)
+	{
+		int b = stream.ReadByte();
+		if (b == -1)
+		{
+			throw new EndOfStreamException("Unexpected end of stream");
+		}
+
+		return (byte)b;
 	}
 
 	private static int readCompressedBytes(int opcode1, int validBits, Stream compressed)
@@ -136,7 +147,7 @@ internal static class DwgLZ77AC18Decompressor
 		{
 			byte lastByte;
 
-			for (lastByte = (byte)compressed.ReadByte(); lastByte == 0; lastByte = (byte)compressed.ReadByte())
+			for (lastByte = readByte(compressed); lastByte == 0; lastByte = readByte(compressed))
 			{
 				compressedBytes += byte.MaxValue;
 			}
@@ -149,10 +160,10 @@ internal static class DwgLZ77AC18Decompressor
 
 	private static int twoByteOffset(ref int offset, int addedValue, Stream stream)
 	{
-		int firstByte = stream.ReadByte();
+		int firstByte = readByte(stream);
 
 		offset |= firstByte >> 2;
-		offset |= stream.ReadByte() << 6;
+		offset |= readByte(stream) << 6;
 		offset += addedValue;
 
 		return firstByte;

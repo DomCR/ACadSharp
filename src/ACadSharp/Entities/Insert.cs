@@ -270,6 +270,33 @@ public class Insert : Entity, IOrientable
 	public IEnumerable<Entity> Explode()
 	{
 		Transform transform = this.GetTransform();
+		if (!this.IsMultiple)
+		{
+			return this.explode(transform);
+		}
+
+		return this.explodeMultiple(transform);
+	}
+
+	private IEnumerable<Entity> explodeMultiple(Transform transform)
+	{
+		var axes = new Transform(Matrix4.GetArbitraryAxis(this.Normal) * Transform.CreateRotation(XYZ.AxisZ, this.Rotation).Matrix);
+		for (int row = 0; row < Math.Max(1, (int)this.RowCount); row++)
+		{
+			for (int column = 0; column < Math.Max(1, (int)this.ColumnCount); column++)
+			{
+				var offset = new XYZ(column * this.ColumnSpacing, row * this.RowSpacing, 0);
+				var translation = Transform.CreateTranslation(axes.ApplyTransform(offset));
+				foreach (var entity in this.explode(new Transform(translation.Matrix * transform.Matrix)))
+				{
+					yield return entity;
+				}
+			}
+		}
+	}
+
+	private IEnumerable<Entity> explode(Transform transform)
+	{
 		foreach (var e in this.Block.Entities)
 		{
 			Entity c;

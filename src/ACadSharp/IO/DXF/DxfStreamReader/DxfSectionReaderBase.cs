@@ -695,20 +695,6 @@ internal abstract class DxfSectionReaderBase
 		}
 	}
 
-	private bool tryAssignToAnySubclass(CadObject cadObject, DxfMap map)
-	{
-		//The most derived subclass is checked first, its codes take precedence over the ones of its parents.
-		foreach (DxfClassMap classMap in map.SubClasses.Values.Reverse())
-		{
-			if (this.tryAssignCurrentValue(cadObject, classMap))
-			{
-				return true;
-			}
-		}
-
-		return false;
-	}
-
 	protected bool tryAssignCurrentValue(object cadObject, DxfClassMap map)
 	{
 		try
@@ -1874,7 +1860,7 @@ internal abstract class DxfSectionReaderBase
 			case 73:
 				return true;
 			case 310:
-				tmp.Chunks.Add(this._reader.ValueAsBinaryChunk);
+				tmp.CadObject.BinaryData = this.readByteEntries(310)?.ToArray();
 				return true;
 			default:
 				return this.tryAssignCurrentValue(template.CadObject, map);
@@ -2644,5 +2630,19 @@ internal abstract class DxfSectionReaderBase
 			default:
 				return this.tryAssignCurrentValue(template.CadObject, map);
 		}
+	}
+
+	private bool tryAssignToAnySubclass(CadObject cadObject, DxfMap map)
+	{
+		//The most derived subclass is checked first, its codes take precedence over the ones of its parents.
+		foreach (DxfClassMap classMap in map.SubClasses.Values.Reverse())
+		{
+			if (this.tryAssignCurrentValue(cadObject, classMap))
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 }
