@@ -979,6 +979,8 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 						DecompressedSize = descriptor.DecompressedSize
 					});
 					decompressSizeCounter += descriptor.DecompressedSize;
+
+					checkDecompressedSize(localmap.CompressedSize, decompressSizeCounter - localmap.Offset);
 				}
 
 				//same decompressed size and seeker (temporal values)
