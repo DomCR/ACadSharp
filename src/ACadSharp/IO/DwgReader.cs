@@ -19,6 +19,8 @@ namespace ACadSharp.IO;
 /// </summary>
 public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 {
+	private const ulong _maxCompressionRatio = 0x10000;
+
 	private DwgDocumentBuilder _builder;
 
 	private DwgFileHeader _fileHeader;
@@ -147,7 +149,7 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 		{
 			DwgHeaderReaderAC09 hReader = new DwgHeaderReaderAC09(
 				this._fileHeader.AcadVersion,
-				DwgStreamReaderBase.GetStreamHandler(this._fileHeader.AcadVersion, this._fileStream.Stream, this._encoding), 
+				DwgStreamReaderBase.GetStreamHandler(this._fileHeader.AcadVersion, this._fileStream.Stream, this._encoding),
 				fileHeaderAC09,
 				header);
 			hReader.OnNotification += onNotificationEvent;
@@ -165,7 +167,9 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 		}
 
 		if (this._builder != null)
+		{
 			this._builder.HeaderHandles = headerHandles;
+		}
 
 		return header;
 	}
@@ -183,7 +187,9 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 
 		//Check if the preview exist
 		if (this._fileHeader.PreviewAddress < 0)
+		{
 			return null;
+		}
 
 		IDwgStreamReader streamReader = this.getSectionStream(DwgSectionDefinition.Preview);
 		if (streamReader == null)
@@ -215,68 +221,20 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 
 		IDwgStreamReader reader = this.getSectionStream(DwgSectionDefinition.SummaryInfo);
 		if (reader == null)
+		{
 			return new CadSummaryInfo();
+		}
 
 		DwgSummaryInfoReader summaryReader = new DwgSummaryInfoReader(this._fileHeader.AcadVersion, reader);
 		return summaryReader.Read();
 	}
 
-	/// <summary>
-	/// Read the file header data.
-	/// </summary>
-	/// <returns></returns>
-	internal DwgFileHeader readFileHeader()
+	private static void checkDecompressedSize(ulong compressedSize, ulong decompressedSize)
 	{
-		//Reset the stream position at the beginning
-		this._fileStream.Position = 0L;
-
-		//0x00	6	“ACXXXX” version string
-		ACadVersion version = CadUtils.GetVersionFromName(this._fileStream.ReadString(6, Encoding.ASCII));
-		DwgFileHeader fileHeader = DwgFileHeader.CreateFileHeader(version);
-
-		//Get the stream reader
-		IDwgStreamReader sreader = DwgStreamReaderBase.GetStreamHandler(fileHeader.AcadVersion, this._fileStream.Stream);
-
-		//Read the file header
-		switch (fileHeader.AcadVersion)
+		if (decompressedSize > int.MaxValue || decompressedSize / _maxCompressionRatio > compressedSize)
 		{
-			case ACadVersion.Unknown:
-				throw new CadNotSupportedException();
-			case ACadVersion.MC0_0:
-			case ACadVersion.AC1_2:
-			case ACadVersion.AC1_4:
-			case ACadVersion.AC1_50:
-			case ACadVersion.AC2_10:
-			case ACadVersion.AC1002:
-			case ACadVersion.AC1003:
-			case ACadVersion.AC1004:
-				throw new CadNotSupportedException(this._fileHeader.AcadVersion);
-			case ACadVersion.AC1006:
-			case ACadVersion.AC1009:
-				this.readFileHeaderAC09(fileHeader as DwgFileHeaderAC09, sreader);
-				break;
-			case ACadVersion.AC1012:
-			case ACadVersion.AC1014:
-			case ACadVersion.AC1015:
-				this.readFileHeaderAC15(fileHeader as DwgFileHeaderAC15, sreader);
-				break;
-			case ACadVersion.AC1018:
-				this.readFileHeaderAC18(fileHeader as DwgFileHeaderAC18, sreader);
-				break;
-			case ACadVersion.AC1021:
-				this.readFileHeaderAC21(fileHeader as DwgFileHeaderAC21, sreader);
-				break;
-			case ACadVersion.AC1024:
-			case ACadVersion.AC1027:
-			case ACadVersion.AC1032:
-				//Check if it works...
-				this.readFileHeaderAC18(fileHeader as DwgFileHeaderAC18, sreader);
-				break;
-			default:
-				break;
+			throw new DwgException($"Page declares {decompressedSize} decompressed bytes for {compressedSize} compressed bytes.");
 		}
-
-		return fileHeader;
 	}
 
 	private void decryptDataSection(DwgLocalSectionMap section, IDwgStreamReader sreader)
@@ -303,33 +261,29 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 		var oda = (uint)(sreader.ReadRawLong() ^ secMask);
 	}
 
-	/// <summary>
-	/// Get the buffer to read the dwg page.
-	/// </summary>
-	/// <param name="pageOffset"></param>
-	/// <param name="compressedSize"></param>
-	/// <param name="uncompressedSize"></param>
-	/// <param name="correctionFactor"></param>
-	/// <param name="blockSize"></param>
-	/// <param name="stream"></param>
-	/// <returns></returns>
 	private byte[] getPageBuffer(ulong pageOffset, ulong compressedSize, ulong uncompressedSize, ulong correctionFactor, int blockSize, Stream stream)
 	{
 		//The sizes come from the file header, check them before allocating: the encoded page cannot be larger than the file
 		ulong fileLength = (ulong)stream.Length;
 		if (pageOffset > fileLength || compressedSize > fileLength)
+		{
 			throw new DwgException($"Page at offset {pageOffset} with {compressedSize} compressed bytes does not fit in the file.");
+		}
 
 		//Avoid shifted bits
 		ulong v = compressedSize + 7L;
 		ulong v1 = v & 0b11111111_11111111_11111111_11111000L;
 
 		if (correctionFactor != 0 && v1 > fileLength / correctionFactor)
+		{
 			throw new DwgException($"Page at offset {pageOffset} with {compressedSize} compressed bytes does not fit in the file.");
+		}
 
 		ulong encodedSize = (v1 * correctionFactor + (ulong)blockSize - 1) / (ulong)blockSize * byte.MaxValue;
 		if (encodedSize > int.MaxValue || encodedSize > fileLength)
+		{
 			throw new DwgException($"Page at offset {pageOffset} with {compressedSize} compressed bytes does not fit in the file.");
+		}
 
 		checkDecompressedSize(compressedSize, uncompressedSize);
 
@@ -352,18 +306,6 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 		new DwgLZ77AC21Decompressor().Decompress(compressedData, 0U, (uint)compressedSize, decompressedData);
 
 		return decompressedData;
-	}
-
-	/// <summary>
-	/// An AC21 LZ77 instruction of 5 bytes copies at most 65791 bytes, so a page cannot decompress to more than
-	/// this many times its compressed size.
-	/// </summary>
-	private const ulong MaxCompressionRatio = 0x10000;
-
-	private static void checkDecompressedSize(ulong compressedSize, ulong decompressedSize)
-	{
-		if (decompressedSize > int.MaxValue || decompressedSize / MaxCompressionRatio > compressedSize)
-			throw new DwgException($"Page declares {decompressedSize} decompressed bytes for {compressedSize} compressed bytes.");
 	}
 
 	private void getPageHeaderData(IDwgStreamReader sreader,
@@ -397,8 +339,10 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 		var sectionLocator = DwgSectionDefinition.GetSectionLocatorByName(sectionName);
 
 		if (!sectionLocator.HasValue)
+		{
 			//There is no section for this version
 			return null;
+		}
 
 		if (fileheader.Records.TryGetValue(sectionLocator.Value, out DwgSectionLocatorRecord record))
 		{
@@ -413,7 +357,9 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 	private Stream getSectionBuffer18(DwgFileHeaderAC18 fileheader, string sectionName)
 	{
 		if (!fileheader.Descriptors.TryGetValue(sectionName, out DwgSectionDescriptor descriptor))
+		{
 			return null;
+		}
 
 		//get the total size of the page
 		MemoryStream memoryStream = HugeMemoryStream.Create((long)descriptor.DecompressedSize * descriptor.LocalSections.Count);
@@ -459,7 +405,9 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 	private Stream getSectionBuffer21(DwgFileHeaderAC21 fileheader, string sectionName)
 	{
 		if (!fileheader.Descriptors.TryGetValue(sectionName, out DwgSectionDescriptor section))
+		{
 			return null;
+		}
 
 		//Get the total lenght of all uncompressed pages
 		ulong totalLength = 0;
@@ -468,10 +416,14 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 			//The sizes come from the section map, check them before allocating:
 			//a page lies inside the section's data size and decompresses from what it holds
 			if (page.Offset > section.CompressedSize || page.DecompressedSize > section.CompressedSize - page.Offset)
+			{
 				throw new DwgException($"Page at offset {page.Offset} of section {sectionName} is outside the section size {section.CompressedSize}.");
+			}
 
 			if (!page.IsEmpty)
+			{
 				checkDecompressedSize(page.CompressedSize, page.DecompressedSize);
+			}
 
 			totalLength += page.DecompressedSize;
 		}
@@ -494,7 +446,9 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 				DwgSectionLocatorRecord pageData = fileheader.Records[page.PageNumber];
 
 				if (pageData.Size < 0 || pageData.Size > this._fileStream.Stream.Length)
+				{
 					throw new DwgException($"Page {page.PageNumber} of section {sectionName} has an invalid size {pageData.Size}.");
+				}
 
 				//Set the pointer on the current page
 				this._fileStream.Position = pageData.Seeker + 0x480L;
@@ -653,6 +607,60 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 		var reader = new DwgPrototype1bReader(this._fileHeader.AcadVersion, this._builder, sreader);
 		reader.OnNotification += this.onNotificationEvent;
 		reader.Read();
+	}
+
+	private DwgFileHeader readFileHeader()
+	{
+		//Reset the stream position at the beginning
+		this._fileStream.Position = 0L;
+
+		//0x00	6	“ACXXXX” version string
+		ACadVersion version = CadUtils.GetVersionFromName(this._fileStream.ReadString(6, Encoding.ASCII));
+		DwgFileHeader fileHeader = DwgFileHeader.CreateFileHeader(version);
+
+		//Get the stream reader
+		IDwgStreamReader sreader = DwgStreamReaderBase.GetStreamHandler(fileHeader.AcadVersion, this._fileStream.Stream);
+
+		//Read the file header
+		switch (fileHeader.AcadVersion)
+		{
+			case ACadVersion.Unknown:
+				throw new CadNotSupportedException();
+			case ACadVersion.MC0_0:
+			case ACadVersion.AC1_2:
+			case ACadVersion.AC1_4:
+			case ACadVersion.AC1_50:
+			case ACadVersion.AC2_10:
+			case ACadVersion.AC1002:
+			case ACadVersion.AC1003:
+			case ACadVersion.AC1004:
+				throw new CadNotSupportedException(this._fileHeader.AcadVersion);
+			case ACadVersion.AC1006:
+			case ACadVersion.AC1009:
+				this.readFileHeaderAC09(fileHeader as DwgFileHeaderAC09, sreader);
+				break;
+			case ACadVersion.AC1012:
+			case ACadVersion.AC1014:
+			case ACadVersion.AC1015:
+				this.readFileHeaderAC15(fileHeader as DwgFileHeaderAC15, sreader);
+				break;
+			case ACadVersion.AC1018:
+				this.readFileHeaderAC18(fileHeader as DwgFileHeaderAC18, sreader);
+				break;
+			case ACadVersion.AC1021:
+				this.readFileHeaderAC21(fileHeader as DwgFileHeaderAC21, sreader);
+				break;
+			case ACadVersion.AC1024:
+			case ACadVersion.AC1027:
+			case ACadVersion.AC1032:
+				//Check if it works...
+				this.readFileHeaderAC18(fileHeader as DwgFileHeaderAC18, sreader);
+				break;
+			default:
+				break;
+		}
+
+		return fileHeader;
 	}
 
 	/// <summary>
@@ -1000,7 +1008,9 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 			//Get the final size for the local section
 			uint sizeLeft = (uint)(descriptor.CompressedSize % descriptor.DecompressedSize);
 			if (sizeLeft > 0U && descriptor.LocalSections.Count > 0)
+			{
 				descriptor.LocalSections[descriptor.LocalSections.Count - 1].DecompressedSize = sizeLeft;
+			}
 
 			fileheader.Descriptors.Add(descriptor.Name, descriptor);
 		}
@@ -1187,7 +1197,9 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 
 			//The name lies in the section map, check its length before allocating it
 			if (sectionNameLength < 0 || sectionNameLength > sectionMapStream.Length - sectionMapStream.Position)
+			{
 				throw new DwgException($"Section name length {sectionNameLength} is outside the section map.");
+			}
 
 			//Read the name
 			if (sectionNameLength > 0)
@@ -1240,7 +1252,9 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 				currentOffset = page.Offset + page.DecompressedSize;
 			}
 			if (sectionNameLength > 0)
+			{
 				fileheader.Descriptors.Add(section.Name, section);
+			}
 		}
 	}
 
@@ -1318,24 +1332,6 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 	}
 
 	/// <summary>
-	/// Read the tables, blocks and entities of the drawings older than R13.
-	/// </summary>
-	private void readObjectsAC09()
-	{
-		DwgObjectReaderAC09 sectionReader = new DwgObjectReaderAC09(
-			this._fileHeader.AcadVersion,
-			this._builder,
-			(DwgStreamReaderAC09)DwgStreamReaderBase.GetStreamHandler(this._fileHeader.AcadVersion, this._fileStream.Stream, this._encoding),
-			this._fileHeader as DwgFileHeaderAC09);
-		sectionReader.OnNotification += this.onNotificationEvent;
-
-		sectionReader.Read();
-
-		//The drawings don't store the handles, the next one follows the ones assigned by the reader
-		this._document.Header.HandleSeed = this._builder.InitialHandSeed + 1;
-	}
-
-	/// <summary>
 	/// Read the objects section of the files, this section contains all the entities.
 	/// </summary>
 	/// <remarks>
@@ -1346,7 +1342,7 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 		Dictionary<ulong, long> handles = this.readHandles();
 
 		IDwgStreamReader sreader = null;
-		if(this._fileHeader.AcadVersion < ACadVersion.AC1012)
+		if (this._fileHeader.AcadVersion < ACadVersion.AC1012)
 		{
 			sreader = DwgStreamReaderBase.GetStreamHandler(this._fileHeader.AcadVersion, this._fileStream.Stream, this._encoding);
 			DwgObjectReaderAC09 readerAC09 = new DwgObjectReaderAC09(
@@ -1398,7 +1394,9 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 		this._fileHeader = this._fileHeader ?? this.readFileHeader();
 
 		if (this._fileHeader.AcadVersion < ACadVersion.AC1018)
+		{
 			return 0;
+		}
 
 		IDwgStreamReader sreader = this.getSectionStream(DwgSectionDefinition.ObjFreeSpace);
 
@@ -1424,20 +1422,26 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 
 		IDwgStreamReader sreader = this.getSectionStream(DwgSectionDefinition.Template);
 		if (sreader == null)
+		{
 			return;
+		}
 
 		long sectionSize = this._fileHeader is DwgFileHeaderAC15 header15
 			? header15.Records[DwgSectionDefinition.GetSectionLocatorByName(DwgSectionDefinition.Template).Value].Size
 			: sreader.Stream.Length;
 		if (sectionSize < 4)
+		{
 			return;
+		}
 
 		// Template description string length in bytes (the ODA always writes 0 here)
 		short descriptionLength = (short)(sreader.ReadShort() * (this._fileHeader.AcadVersion >= ACadVersion.AC1021 ? 2 : 1));
 		if (descriptionLength > 0)
 		{
 			if (sectionSize < 4 + descriptionLength)
+			{
 				return;
+			}
 
 			//Skip the description string when present
 			sreader.ReadBytes(descriptionLength);
@@ -1448,13 +1452,6 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 		this._document.Header.MeasurementUnits = (MeasurementUnits)measurement;
 	}
 
-	/// <summary>
-	/// Apply a simple reed Solomon decoding to a byte array.
-	/// </summary>
-	/// <param name="encoded"></param>
-	/// <param name="buffer"></param>
-	/// <param name="factor"></param>
-	/// <param name="blockSize"></param>
 	private void reedSolomonDecoding(byte[] encoded, byte[] buffer, int factor, int blockSize)
 	{
 		int index = 0;
