@@ -231,7 +231,9 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 
 	private static void checkDecompressedSize(ulong compressedSize, ulong decompressedSize)
 	{
-		if (decompressedSize > int.MaxValue || decompressedSize / _maxCompressionRatio > compressedSize)
+		if ( compressedSize > int.MaxValue 
+			|| decompressedSize > int.MaxValue
+			|| decompressedSize / _maxCompressionRatio > compressedSize)
 		{
 			throw new DwgException($"Page declares {decompressedSize} decompressed bytes for {compressedSize} compressed bytes.");
 		}
@@ -360,6 +362,8 @@ public class DwgReader : CadReaderBase<DwgReaderConfiguration>
 		{
 			return null;
 		}
+
+		checkDecompressedSize(descriptor.CompressedSize, descriptor.DecompressedSize);
 
 		//get the total size of the page
 		MemoryStream memoryStream = HugeMemoryStream.Create((long)descriptor.DecompressedSize * descriptor.LocalSections.Count);
