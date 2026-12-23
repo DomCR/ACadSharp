@@ -52,6 +52,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data.Add(new(nameof(SingleCaseGenerator.HeaderLineWeightAndDisplayLW)));
 		Data.Add(new(nameof(SingleCaseGenerator.ByEntityColor)));
 		Data.Add(new(nameof(SingleCaseGenerator.DefaultLayer)));
+		Data.Add(new(nameof(SingleCaseGenerator.LayerOffTrueColor)));
 		Data.Add(new(nameof(SingleCaseGenerator.LayerTrueColor)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleMTextCases)));
 		Data.Add(new(nameof(SingleCaseGenerator.SingleLongMText)));
@@ -2300,6 +2301,23 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 			{
 				Assert.NotNull(doc.ModelSpace);
 				Assert.NotNull(doc.Layers);
+			};
+		}
+
+		public void LayerOffTrueColor()
+		{
+			Layer layer = new Layer("Layer_off_true_color");
+			layer.Color = new Color(0, 0, 0);
+			layer.IsOn = false;
+
+			this.Document.Layers.Add(layer);
+
+			this.AssertRoundtrip = (doc) =>
+			{
+				Layer result = doc.GetCadObject<Layer>(layer.Handle);
+
+				Assert.NotNull(result);
+				Assert.False(result.IsOn);
 			};
 		}
 

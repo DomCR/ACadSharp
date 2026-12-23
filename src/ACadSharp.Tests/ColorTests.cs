@@ -90,6 +90,17 @@ public class ColorTests
 		Assert.Equal(b, rgb[2]);
 	}
 
+	[Theory]
+	[InlineData(0, 0, 0, 250)]
+	[InlineData(0, 255, 0, 3)]
+	[InlineData(12, 34, 56, 138)]
+	[InlineData(250, 5, 5, 1)]
+	[InlineData(255, 255, 255, 7)]
+	public void ApproxIndexTest(byte r, byte g, byte b, byte expected)
+	{
+		Assert.Equal(expected, Color.ApproxIndex(r, g, b));
+	}
+
 	[Fact]
 	public void ByLayerTest()
 	{
