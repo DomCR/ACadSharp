@@ -1,0 +1,646 @@
+{
+  "schema": "acadsharp-cleanroom-tch-numeric-witness-v1",
+  "source": "Native T30-Arch v30 / AutoCAD 2021 AC1032 drawings; requested values read back after Update and SaveAs.",
+  "heightCases": [
+    {
+      "file": "heights/h-1.dwg",
+      "id": "h-1",
+      "sha256": "9d3e527bf1ac8d5e4acf95021e5f1aab695b0d396ad8c2ab14c522bb5e275d41",
+      "handle": "0x2B6",
+      "requestedHeight": 1.0,
+      "expectedHeight": 1.0
+    },
+    {
+      "file": "heights/h-7.dwg",
+      "id": "h-7",
+      "sha256": "0b98c15bcf0b8a7014c2733406a7a06df5bf3d9a10a53041e78d77672b35fff2",
+      "handle": "0x2B6",
+      "requestedHeight": 7.0,
+      "expectedHeight": 7.0
+    },
+    {
+      "file": "heights/h-12.dwg",
+      "id": "h-12",
+      "sha256": "e3b21fce1c5eff8cab5ba476a724abb800a66fdf3d5a0de6eba8b2d736b60ab7",
+      "handle": "0x2B6",
+      "requestedHeight": 12.0,
+      "expectedHeight": 12.0
+    },
+    {
+      "file": "heights/h-123.dwg",
+      "id": "h-123",
+      "sha256": "6702d9ffb46b250a6bfb0f752622418b464df61414a0d9c1d77600e8b592d0ac",
+      "handle": "0x2B6",
+      "requestedHeight": 123.0,
+      "expectedHeight": 123.0
+    },
+    {
+      "file": "heights/h-999.dwg",
+      "id": "h-999",
+      "sha256": "a573916cd35c0158f2e14cd14fcc9b14252143f34974d510bcf7c6f5b99a0d3f",
+      "handle": "0x2B6",
+      "requestedHeight": 999.0,
+      "expectedHeight": 999.0
+    },
+    {
+      "file": "heights/h-1234.dwg",
+      "id": "h-1234",
+      "sha256": "e494751c56b687626ec0eef79557658442a1969f336ea08ba12cc9338c783f38",
+      "handle": "0x2B6",
+      "requestedHeight": 1234.0,
+      "expectedHeight": 1234.0
+    },
+    {
+      "file": "heights/h-10000.dwg",
+      "id": "h-10000",
+      "sha256": "a0847d9c9958cc7acdc57077b9fdba54a391c1cd9c57e9df3124d7a5bbe63828",
+      "handle": "0x2B6",
+      "requestedHeight": 10000.0,
+      "expectedHeight": 10000.0
+    },
+    {
+      "file": "heights/h-10000p01.dwg",
+      "id": "h-10000p01",
+      "sha256": "5ca302f3aa662429b0627b24cf6bbb919e45a25bbcb7f11ed2abaa898f09e2e8",
+      "handle": "0x2B6",
+      "requestedHeight": 10000.01,
+      "expectedHeight": 10000.01
+    },
+    {
+      "file": "heights/h-350p125.dwg",
+      "id": "h-350p125",
+      "sha256": "1df2ad41553cc78527a1caee63676e963b7f7e0bb2999eaf40f8f470830de0df",
+      "handle": "0x2B6",
+      "requestedHeight": 350.125,
+      "expectedHeight": 350.125
+    },
+    {
+      "file": "heights/h-1p5.dwg",
+      "id": "h-1p5",
+      "sha256": "3dfff6d97dfad0c143abd563335758e2e8336dae94c5e11b8bb7e139df4d7b09",
+      "handle": "0x2B6",
+      "requestedHeight": 1.5,
+      "expectedHeight": 1.5
+    },
+    {
+      "file": "heights/h-999p999.dwg",
+      "id": "h-999p999",
+      "sha256": "9042fb0fcb3f8544d2871ddf1ec98c02ac5e4307b41725d0725188936654bd32",
+      "handle": "0x2B6",
+      "requestedHeight": 999.999,
+      "expectedHeight": 999.999
+    }
+  ],
+  "rotationCases": [
+    {
+      "file": "rotations/r-0p5.dwg",
+      "id": "r-0p5",
+      "sha256": "187f33889c12b65054da8ec47a2193d495b4e6d3478c57de9cfca8d58126a337",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-holdout",
+      "requestedDegrees": 0.5,
+      "expectedDegrees": 0.5,
+      "expectedRadians": 0.008726646259971648
+    },
+    {
+      "file": "rotations/r-60.dwg",
+      "id": "r-60",
+      "sha256": "4b5c862996d9c77df4e08fbddad549d16b1c3ca7287e6902c1bf57aa5888161e",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-holdout",
+      "requestedDegrees": 60.0,
+      "expectedDegrees": 60.0,
+      "expectedRadians": 1.0471975511965976
+    },
+    {
+      "file": "rotations/r-90a.dwg",
+      "id": "r-90a",
+      "sha256": "706c7dda95e718ce9bbeef4a7de5e4882248bf0d38574247f7038fba3b4fd33a",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-holdout",
+      "requestedDegrees": 90.0,
+      "expectedDegrees": 90.0,
+      "expectedRadians": 1.5707963267948966
+    },
+    {
+      "file": "rotations/r-90b.dwg",
+      "id": "r-90b",
+      "sha256": "746c8b56ecb25b40cf1973f12c6cc8f2bcbb272e69385121c8897c6843b2c3b8",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-holdout",
+      "requestedDegrees": 90.0,
+      "expectedDegrees": 90.0,
+      "expectedRadians": 1.5707963267948966
+    },
+    {
+      "file": "rotations/r-120.dwg",
+      "id": "r-120",
+      "sha256": "d9209033c0220dfb5f042e7673a0fd0fc86db777580e3969eb36ec271d7e0358",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-holdout",
+      "requestedDegrees": 120.0,
+      "expectedDegrees": 120.0,
+      "expectedRadians": 2.0943951023931953
+    },
+    {
+      "file": "rotations/r-180.dwg",
+      "id": "r-180",
+      "sha256": "2a13db01e0c53095698aec43db6972060e00c06b63fe148803721f516049bb4f",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-holdout",
+      "requestedDegrees": 180.0,
+      "expectedDegrees": 180.0,
+      "expectedRadians": 3.141592653589793
+    },
+    {
+      "file": "rotations/r-270.dwg",
+      "id": "r-270",
+      "sha256": "58aeeaa85ef05b693383a93c827440b202785a0658103dc4d2763b0e5304ac4b",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-holdout",
+      "requestedDegrees": 270.0,
+      "expectedDegrees": 270.0,
+      "expectedRadians": 4.71238898038469
+    },
+    {
+      "file": "rotations/r-359p5.dwg",
+      "id": "r-359p5",
+      "sha256": "481ce126cde2cc638bbd921801e520f508c9ce921c137e31a3f60382131176a8",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-holdout",
+      "requestedDegrees": 359.5,
+      "expectedDegrees": 359.5,
+      "expectedRadians": 6.274458660919615
+    },
+    {
+      "file": "rotations/r-720.dwg",
+      "id": "r-720",
+      "sha256": "db2d3790006fdfe2f06d96b7207e3b0a39eecee97d4824829f22ebecdad3b081",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-holdout",
+      "requestedDegrees": 720.0,
+      "expectedDegrees": 720.0,
+      "expectedRadians": 12.566370614359172
+    },
+    {
+      "file": "rotations/r-neg45.dwg",
+      "id": "r-neg45",
+      "sha256": "15c873c0e4b496ff4da0340114292209c2d46258ed430f62cf303109966a79a7",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-holdout",
+      "requestedDegrees": -45.0,
+      "expectedDegrees": -45.0,
+      "expectedRadians": -0.7853981633974483
+    },
+    {
+      "file": "rotations/neg90a.dwg",
+      "id": "neg90a",
+      "sha256": "8452c99f6cf45025549ed4e2dacba4e34f4ea840956ee715f174b0242571fceb",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-extremes",
+      "requestedDegrees": -90.0,
+      "expectedDegrees": -90.0,
+      "expectedRadians": -1.5707963267948966
+    },
+    {
+      "file": "rotations/neg90b.dwg",
+      "id": "neg90b",
+      "sha256": "b9e269d610b76d98c0ae038d74b3b5830b46a3abd9195259ef2e790e16f2a615",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-extremes",
+      "requestedDegrees": -90.0,
+      "expectedDegrees": -90.0,
+      "expectedRadians": -1.5707963267948966
+    },
+    {
+      "file": "rotations/neg120.dwg",
+      "id": "neg120",
+      "sha256": "8602bf7e22a8f8a0128f4a5737dde9c440007fc9483bb07eccfa3297f958f74c",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-extremes",
+      "requestedDegrees": -120.0,
+      "expectedDegrees": -120.0,
+      "expectedRadians": -2.0943951023931953
+    },
+    {
+      "file": "rotations/neg180.dwg",
+      "id": "neg180",
+      "sha256": "6f82586bc2e8ab635f41d57007d1e24cfa90148e9660e47ae87da48ca0fd5018",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-extremes",
+      "requestedDegrees": -180.0,
+      "expectedDegrees": -180.0,
+      "expectedRadians": -3.141592653589793
+    },
+    {
+      "file": "rotations/neg270.dwg",
+      "id": "neg270",
+      "sha256": "4b14da0e314f92592089d297d552cd466e19c03c342e086d72a6947aca66a80a",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-extremes",
+      "requestedDegrees": -270.0,
+      "expectedDegrees": -270.0,
+      "expectedRadians": -4.71238898038469
+    },
+    {
+      "file": "rotations/neg720.dwg",
+      "id": "neg720",
+      "sha256": "4be3ac6870970f1aaab8936c4a9862591d1f1126d0d597508326520add99f069",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-extremes",
+      "requestedDegrees": -720.0,
+      "expectedDegrees": -720.0,
+      "expectedRadians": -12.566370614359172
+    },
+    {
+      "file": "rotations/p600.dwg",
+      "id": "p600",
+      "sha256": "fdda969bc4377b90303e938d4968c64ff6faccc9da3437f225c5d31973973ce7",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-extremes",
+      "requestedDegrees": 600.0,
+      "expectedDegrees": 600.0,
+      "expectedRadians": 10.471975511965978
+    },
+    {
+      "file": "rotations/p630.dwg",
+      "id": "p630",
+      "sha256": "e7fc7283b8dd3af2772e420631e13f196cbce6452790065457ae5da61d2d1f45",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-extremes",
+      "requestedDegrees": 630.0,
+      "expectedDegrees": 630.0,
+      "expectedRadians": 10.995574287564276
+    },
+    {
+      "file": "rotations/p660.dwg",
+      "id": "p660",
+      "sha256": "73c07d2d167d0135849170a2971d31039cc96848c2ac6e9360fd2f153c26a654",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-extremes",
+      "requestedDegrees": 660.0,
+      "expectedDegrees": 660.0,
+      "expectedRadians": 11.519173063162574
+    },
+    {
+      "file": "rotations/p720a.dwg",
+      "id": "p720a",
+      "sha256": "2c775fb0b5cce5cf88754c19502884de34e60cf8ad4f36cbb4e9b7ef208ed8f4",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-extremes",
+      "requestedDegrees": 720.0,
+      "expectedDegrees": 720.0,
+      "expectedRadians": 12.566370614359172
+    },
+    {
+      "file": "rotations/p720b.dwg",
+      "id": "p720b",
+      "sha256": "a1da10d261c0ae4779ef33ef8de1c5e65dee24f3fcfb2c8076ea1d48d8f8de79",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-extremes",
+      "requestedDegrees": 720.0,
+      "expectedDegrees": 720.0,
+      "expectedRadians": 12.566370614359172
+    },
+    {
+      "file": "rotations/p1200.dwg",
+      "id": "p1200",
+      "sha256": "1519ee78b88b9942d47572aba5c3feca42e1dc1fca0ad615c687ed90d752a3b9",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-extremes",
+      "requestedDegrees": 1200.0,
+      "expectedDegrees": 1200.0,
+      "expectedRadians": 20.943951023931955
+    },
+    {
+      "file": "rotations/p3600.dwg",
+      "id": "p3600",
+      "sha256": "46a63c464de25b894a5419f11a8391ca9451b87c7018c38edb8d515a4c9b57f0",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-extremes",
+      "requestedDegrees": 3600.0,
+      "expectedDegrees": 3600.0,
+      "expectedRadians": 62.83185307179586
+    },
+    {
+      "file": "rotations/p90half.dwg",
+      "id": "p90half",
+      "sha256": "0966028cab160acb016b7de28326561207f68fbd7ec875ba69e782641b414d0c",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-extremes",
+      "requestedDegrees": 90.5,
+      "expectedDegrees": 90.5,
+      "expectedRadians": 1.579522973054868
+    },
+    {
+      "file": "rotations/p123.dwg",
+      "id": "p123",
+      "sha256": "4b49a4434ea3405eb0573300a07552fc2a42daddd34f43427ccc5acc7382a98a",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-extremes",
+      "requestedDegrees": 123.4567,
+      "expectedDegrees": 123.4567,
+      "expectedRadians": 2.1547258986468836
+    },
+    {
+      "file": "rotations/neg57.dwg",
+      "id": "neg57",
+      "sha256": "3fa4a6a490b74c994ddaa2ac8f8fe9a4f35830ba3fbe7378fc3f735255750481",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-extremes",
+      "requestedDegrees": -57.3,
+      "expectedDegrees": -57.3,
+      "expectedRadians": -1.0000736613927508
+    },
+    {
+      "file": "rotations/neg059.dwg",
+      "id": "neg059",
+      "sha256": "7a110d771087607f5c3d2ee404ba7add6a376cefad9961041e1b8f5f70db365a",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-extremes",
+      "requestedDegrees": -0.59,
+      "expectedDegrees": -0.59,
+      "expectedRadians": -0.010297442586766544
+    },
+    {
+      "file": "rotations/p359.dwg",
+      "id": "p359",
+      "sha256": "202b4ecde12d988266069d17ce156d9aeb2eb4496fbdcae4d03d6fe0416c44b6",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-extremes",
+      "requestedDegrees": 359.0,
+      "expectedDegrees": 359.0,
+      "expectedRadians": 6.265732014659642
+    },
+    {
+      "file": "rotations/p360.dwg",
+      "id": "p360",
+      "sha256": "f05184622d6f9883527fa4ba0a86c3835c5725b1d5d59ae56c62f0d31ae59758",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-extremes",
+      "requestedDegrees": 360.0,
+      "expectedDegrees": 360.0,
+      "expectedRadians": 6.283185307179586
+    },
+    {
+      "file": "rotations/p0p5.dwg",
+      "id": "p0p5",
+      "sha256": "bcf1dfc39a6ee3614831e3697ee3be1ba78c471e65970ad8f279932ff3dd3080",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": 28.64788975654116,
+      "expectedDegrees": 28.64788975654116,
+      "expectedRadians": 0.5
+    },
+    {
+      "file": "rotations/p1p5.dwg",
+      "id": "p1p5",
+      "sha256": "85c58c6e44e8a4f45815c0cd8dea6f49bf773629c0157e13653db0d463c52a53",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": 85.94366926962348,
+      "expectedDegrees": 85.94366926962348,
+      "expectedRadians": 1.5
+    },
+    {
+      "file": "rotations/p2p5.dwg",
+      "id": "p2p5",
+      "sha256": "d162814065a91f0ec5f8468d2a93c2c358ca961d325a0e2574ae9c8a7d3f1452",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": 143.2394487827058,
+      "expectedDegrees": 143.2394487827058,
+      "expectedRadians": 2.5
+    },
+    {
+      "file": "rotations/p3p5.dwg",
+      "id": "p3p5",
+      "sha256": "f997208b9f9643b5666283fe327adff1ad383214ad2d0a6d5e4cd299a32b05df",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": 200.53522829578813,
+      "expectedDegrees": 200.53522829578813,
+      "expectedRadians": 3.5
+    },
+    {
+      "file": "rotations/p4p5.dwg",
+      "id": "p4p5",
+      "sha256": "7690077da3b6d6b1393a09758bec633c25cd6b5a2579f38f6e1e3810050970cd",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": 257.8310078088705,
+      "expectedDegrees": 257.8310078088705,
+      "expectedRadians": 4.500000000000001
+    },
+    {
+      "file": "rotations/p5p5.dwg",
+      "id": "p5p5",
+      "sha256": "09d20a4b71321b596d5a80515aec51da37a720f39fd908e521751af72c2565ae",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": 315.1267873219528,
+      "expectedDegrees": 315.1267873219528,
+      "expectedRadians": 5.500000000000001
+    },
+    {
+      "file": "rotations/p6p5.dwg",
+      "id": "p6p5",
+      "sha256": "d757ed92406e001ff1fcffe0fd482a5a2f55f62e055b9f2e0eaba7bdbe7639c3",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": 372.4225668350351,
+      "expectedDegrees": 372.4225668350351,
+      "expectedRadians": 6.5
+    },
+    {
+      "file": "rotations/p7p5.dwg",
+      "id": "p7p5",
+      "sha256": "056d99a37e32b6a1fb78bb95cb132fc095c399682a334b2734e8003d95f9585b",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": 429.71834634811745,
+      "expectedDegrees": 429.71834634811745,
+      "expectedRadians": 7.5
+    },
+    {
+      "file": "rotations/p8p5.dwg",
+      "id": "p8p5",
+      "sha256": "5ccad5d788874ff5c7ff25ce2226bff50d505a00e093192b1e51af39c5d0f825",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": 487.0141258611998,
+      "expectedDegrees": 487.0141258611998,
+      "expectedRadians": 8.5
+    },
+    {
+      "file": "rotations/p9p5.dwg",
+      "id": "p9p5",
+      "sha256": "6fbd54c10275bdde581a82650fe3ce837852f1af6b65e37baed1a7e40a2bf030",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": 544.309905374282,
+      "expectedDegrees": 544.309905374282,
+      "expectedRadians": 9.5
+    },
+    {
+      "file": "rotations/p10p5.dwg",
+      "id": "p10p5",
+      "sha256": "9bd4467ef809631fb41f1d678bb0737134a81722a0199eec0f646d44a45994da",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": 601.6056848873644,
+      "expectedDegrees": 601.6056848873644,
+      "expectedRadians": 10.5
+    },
+    {
+      "file": "rotations/p11p5.dwg",
+      "id": "p11p5",
+      "sha256": "a3b8baeed90e013efc00eb85b5e2dec7c654b68e8cceada918969ab2b0516b06",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": 658.9014644004467,
+      "expectedDegrees": 658.9014644004467,
+      "expectedRadians": 11.5
+    },
+    {
+      "file": "rotations/p12p5.dwg",
+      "id": "p12p5",
+      "sha256": "b7ced4344966269af1b5b9391e83a346c784e2fb67de3d5d5305053cd074fd2f",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": 716.1972439135291,
+      "expectedDegrees": 716.1972439135291,
+      "expectedRadians": 12.5
+    },
+    {
+      "file": "rotations/p15p5.dwg",
+      "id": "p15p5",
+      "sha256": "3045dbfbe4b08e8b64230eb27a2612bb975f4f2314e4404f64000ca19262739d",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": 888.084582452776,
+      "expectedDegrees": 888.084582452776,
+      "expectedRadians": 15.5
+    },
+    {
+      "file": "rotations/p34p5.dwg",
+      "id": "p34p5",
+      "sha256": "329b70ebae59a89e2d644da9f31870f4d895b1e966fb425e0cdf4f5e4a06b497",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": 1976.70439320134,
+      "expectedDegrees": 1976.70439320134,
+      "expectedRadians": 34.5
+    },
+    {
+      "file": "rotations/p99p5.dwg",
+      "id": "p99p5",
+      "sha256": "744ed64ace2703c8b952454f7c0303ac11bc179c7fb360254fce2d6079859875",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": 5700.930061551691,
+      "expectedDegrees": 5700.930061551691,
+      "expectedRadians": 99.5
+    },
+    {
+      "file": "rotations/p123p5.dwg",
+      "id": "p123p5",
+      "sha256": "ec3f577ae323996ec60c033f035a31615d054839cb8e8df16ebc7516f7148d1c",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": 7076.028769865667,
+      "expectedDegrees": 7076.028769865667,
+      "expectedRadians": 123.5
+    },
+    {
+      "file": "rotations/p999p5.dwg",
+      "id": "p999p5",
+      "sha256": "d5f4f8951e838a45ced59a12f160a0c3bb90ff9154412f7f68f0c20ca980fe47",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": 57267.13162332578,
+      "expectedDegrees": 57267.13162332578,
+      "expectedRadians": 999.5
+    },
+    {
+      "file": "rotations/p1234p5.dwg",
+      "id": "p1234p5",
+      "sha256": "d6822172e3093fe3910f0e85c5b126a9446e396138a9cc4bdff20669d4075fe2",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": 70731.63980890013,
+      "expectedDegrees": 70731.63980890013,
+      "expectedRadians": 1234.5
+    },
+    {
+      "file": "rotations/nneg0p5.dwg",
+      "id": "nneg0p5",
+      "sha256": "b88424a4c50c95e31c09624a507b2e4c0ad45a05f629b16abdd14706a4542593",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": -28.64788975654116,
+      "expectedDegrees": -28.64788975654116,
+      "expectedRadians": -0.5
+    },
+    {
+      "file": "rotations/nneg1p5.dwg",
+      "id": "nneg1p5",
+      "sha256": "7c984ef5510cb85e8b54bd6e13616d4caf6d2baf46fe7a1f166887669aaf6fb4",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": -85.94366926962348,
+      "expectedDegrees": -85.94366926962348,
+      "expectedRadians": -1.5
+    },
+    {
+      "file": "rotations/nneg5p5.dwg",
+      "id": "nneg5p5",
+      "sha256": "e6c3c13dafc316ab43000c2e929614c0c0f77315e409a376cdc09beb7634ef1c",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": -315.1267873219528,
+      "expectedDegrees": -315.1267873219528,
+      "expectedRadians": -5.500000000000001
+    },
+    {
+      "file": "rotations/nneg12p5.dwg",
+      "id": "nneg12p5",
+      "sha256": "816a932d951500f2a13e89eae5de1ef2483683a6d1301012bdaea6f68dc2c2ff",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": -716.1972439135291,
+      "expectedDegrees": -716.1972439135291,
+      "expectedRadians": -12.5
+    },
+    {
+      "file": "rotations/nneg34p5.dwg",
+      "id": "nneg34p5",
+      "sha256": "8ba3a5c93b9c6c53c7d963a1327d084abeb73eb6d17535e34f34d4861b199724",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": -1976.70439320134,
+      "expectedDegrees": -1976.70439320134,
+      "expectedRadians": -34.5
+    },
+    {
+      "file": "rotations/nneg123p5.dwg",
+      "id": "nneg123p5",
+      "sha256": "a5275e1d4df0f9ba4e911ea045d1826eeefec65e2797751c26b37c56f22a4e25",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": -7076.028769865667,
+      "expectedDegrees": -7076.028769865667,
+      "expectedRadians": -123.5
+    },
+    {
+      "file": "rotations/nneg999p5.dwg",
+      "id": "nneg999p5",
+      "sha256": "4319650b5dc14a069e16c578ac9ac824e6eb35e48630fe90ad98e67d520e684d",
+      "handle": "0x2B6",
+      "sourceGroup": "rotation-ints",
+      "requestedDegrees": -57267.13162332578,
+      "expectedDegrees": -57267.13162332578,
+      "expectedRadians": -999.5
+    }
+  ]
+}
