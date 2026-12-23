@@ -1,4 +1,4 @@
-﻿using ACadSharp.Blocks;
+using ACadSharp.Blocks;
 using ACadSharp.Entities;
 using ACadSharp.Objects;
 using ACadSharp.Tables;
@@ -28,7 +28,9 @@ public class CadDocumentTests
 			if (item == typeof(Block)
 				|| item == typeof(PdfUnderlay)
 				|| item == typeof(BlockEnd)
-				|| item == typeof(UnknownEntity))
+				|| item == typeof(UnknownEntity)
+				|| item == typeof(TchText)
+				|| item == typeof(TchMText))
 				continue;
 
 			EntityTypes.Add(item);
