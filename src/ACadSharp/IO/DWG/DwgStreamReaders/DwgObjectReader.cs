@@ -5578,6 +5578,27 @@ namespace ACadSharp.IO.DWG
 			return template;
 		}
 
+		private CadTemplate readCellStyleMap()
+		{
+			var map = new CadCellStyleMapTemplate();
+			this.readCommonNonEntityData(map);
+			int count = this._mergedReaders.ReadBitLong();
+			if (count < 0 || count > this._size)
+				throw new InvalidDataException("Invalid CELLSTYLEMAP entry count.");
+
+			// Unlike TABLESTYLE, the entries have no leading index or table-level style.
+			for (int i = 0; i < count; i++)
+			{
+				var item = new CadTableStyleTemplate.CadCellStyleTemplate();
+				this.readCellStyle(item);
+				item.CellStyle.Id = this._mergedReaders.ReadBitLong();
+				item.CellStyle.StyleClass = (TableStyle.CellStyleClass)this._mergedReaders.ReadBitLong();
+				item.CellStyle.Name = this._mergedReaders.ReadVariableText();
+				map.Styles.Add(item);
+			}
+			return map;
+		}
+
 		private CadTemplate readTableStyle()
 		{
 			TableStyle style = new TableStyle();
@@ -6038,6 +6059,9 @@ namespace ACadSharp.IO.DWG
 					break;
 				case DxfFileToken.ObjectPlotSettings:
 					template = this.readPlotSettings();
+					break;
+				case DxfFileToken.ObjectCellStyleMap:
+					template = this.readCellStyleMap();
 					break;
 				case DxfFileToken.ObjectTableStyle:
 					template = this.readTableStyle();
@@ -6747,7 +6771,7 @@ namespace ACadSharp.IO.DWG
 						xRecord.CreateEntry(code, this._objectReader.ReadRawULong());
 						break;
 					case GroupCodeValueType.Handle:
-						string hex = this._objectReader.ReadTextUnicode();
+						string hex = this._objectReader.ReadTextUnicode().TrimEnd('\0');
 						if (ulong.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out ulong result))
 						{
 							entry = xRecord.CreateEntry(code, result);

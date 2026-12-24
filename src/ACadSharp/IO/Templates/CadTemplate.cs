@@ -105,6 +105,16 @@ internal abstract class CadTemplate : ICadObjectTemplate
 		{
 			if (builder.TryGetCadObject(item.Key, out AppId app))
 			{
+				// R2018 text styles can carry a terminated TTF family in the ACAD
+				// 1000/1071 pair. Do not strip arbitrary XData or XRecord payloads.
+				if (builder is DWG.DwgDocumentBuilder && builder.Version >= ACadVersion.AC1032
+					&& this.CadObject is TextStyle && app.Name == AppId.DefaultName
+					&& item.Value.Count == 2 && item.Value[0] is ExtendedDataString family
+					&& item.Value[1] is ExtendedDataInteger32)
+				{
+					family.Value = family.Value.TrimEnd('\0');
+				}
+
 				this.CadObject.ExtendedData.Add(app, item.Value);
 			}
 			else

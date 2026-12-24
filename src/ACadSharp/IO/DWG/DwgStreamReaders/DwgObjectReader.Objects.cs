@@ -1155,7 +1155,7 @@ internal partial class DwgObjectReader : DwgSectionIO
 		if (this.R2010Plus)
 		{
 			this._mergedReaders.ReadBitShort();
-			this._mergedReaders.ReadBit();
+			style.InternalUseOnlyFlag = this._mergedReaders.ReadBit();
 		}
 
 		//Read face
@@ -1231,7 +1231,11 @@ internal partial class DwgObjectReader : DwgSectionIO
 
 		//read display
 		style.DisplaySettings = this.readVisualStyleProperty(this._mergedReaders.ReadBitLong);
-		style.Brightness = this.readVisualStyleProperty(this._mergedReaders.ReadBitLong);
+		// Since R2010 the display brightness is a bit double. Reading a bit long
+		// here shifts all following properties when the value is non-zero.
+		style.Brightness = this.R2010Plus
+			? this.readVisualStyleProperty(this._mergedReaders.ReadBitDouble)
+			: this.readVisualStyleProperty(this._mergedReaders.ReadBitLong);
 		style.ShadowType = this.readVisualStyleProperty(() => (short)this._mergedReaders.ReadBitLong());
 
 		if (this._version == ACadVersion.AC1021)
@@ -1241,7 +1245,7 @@ internal partial class DwgObjectReader : DwgSectionIO
 
 		if (this.R2007Pre)
 		{
-			var unknown = this._mergedReaders.ReadBit();
+			style.InternalUseOnlyFlag = this._mergedReaders.ReadBit();
 		}
 
 		if (this.R2013Plus)

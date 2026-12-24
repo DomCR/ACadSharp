@@ -1,4 +1,5 @@
 ﻿using ACadSharp.Header;
+using ACadSharp.Objects;
 using ACadSharp.Tables;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
@@ -87,9 +88,17 @@ namespace ACadSharp.IO.DWG
 				header.CurrentLineTypeName = entry.Name;
 			}
 
-			if (builder.TryGetCadObject(this.CMLSTYLE, out entry))
+			// MLINESTYLE is a dictionary object, not a table entry.
+			var styles = builder.DocumentToBuild.MLineStyles;
+			if (builder.TryGetCadObject(this.CMLSTYLE, out MLineStyle style)
+				&& !string.IsNullOrEmpty(style.Name)
+				&& styles.TryGet(style.Name, out MLineStyle current))
 			{
-				header.CurrentMLineStyleName = entry.Name;
+				header.CurrentMLineStyleName = current.Name;
+			}
+			else if (!styles.ContainsKey(header.CurrentMLineStyleName))
+			{
+				header.CurrentMLineStyleName = styles.TryAdd(MLineStyle.Default).Name;
 			}
 
 			if (builder.TryGetCadObject(this.TEXTSTYLE, out entry))
