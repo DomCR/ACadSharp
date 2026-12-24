@@ -1,6 +1,7 @@
 ﻿using ACadSharp.Objects;
 using ACadSharp.Objects.AEC;
 using ACadSharp.Objects.Evaluations;
+using ACadSharp.Tables;
 using CSMath;
 using CSUtilities.Converters;
 using CSUtilities.IO;
@@ -1520,6 +1521,30 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		this._writer.WriteBitDouble(m.M33);
 	}
 
+	private short getMLineLinetypeIndex(LineType lineType)
+	{
+		// Before R2018 these two names have reserved indices. The remaining
+		// entries follow the soft-owner order in writeLTypeControlObject.
+		if (string.Equals(lineType?.Name, LineType.ByLayerName, StringComparison.OrdinalIgnoreCase))
+			return short.MaxValue;
+		if (string.Equals(lineType?.Name, LineType.ByBlockName, StringComparison.OrdinalIgnoreCase))
+			return short.MaxValue - 1;
+
+		int index = 0;
+		foreach (LineType entry in this._document.LineTypes)
+		{
+			if (entry.Name.Equals(LineType.ByBlockName, StringComparison.OrdinalIgnoreCase)
+				|| entry.Name.Equals(LineType.ByLayerName, StringComparison.OrdinalIgnoreCase))
+				continue;
+
+			if (entry.Name.Equals(lineType?.Name, StringComparison.OrdinalIgnoreCase) && index < short.MaxValue - 1)
+				return (short)index;
+			index++;
+		}
+
+		throw new InvalidDataException($"Invalid multiline linetype index for '{lineType?.Name}'.");
+	}
+
 	private void writeMLineStyle(MLineStyle mlineStyle)
 	{
 		//Common:
@@ -1589,9 +1614,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			//Before R2018:
 			else
 			{
-				//TODO: Fix the Linetype index for dwgReader and DwgWriter
-				//Ltindex BS Linetype index (yes, index)
-				this._writer.WriteBitShort(0);
+				this._writer.WriteBitShort(this.getMLineLinetypeIndex(element.LineType));
 			}
 		}
 	}
@@ -1893,6 +1916,13 @@ internal partial class DwgObjectWriter : DwgSectionIO
 				break;
 			case SpatialFilter spatialFilter:
 				this.writeSpatialFilter(spatialFilter);
+				break;
+			case CellStyleMap map:
+				this._writer.WriteBitLong(map.Styles.Count);
+				foreach (var style in map.Styles)
+				{
+					this.writeCellStyleWithId(style);
+				}
 				break;
 			case TableStyle tableStyle:
 				this.writeTableStyle(tableStyle);
@@ -2244,16 +2274,12 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			ms.Write<short>((short)text.Length);
 			ms.Write(text, System.Text.Encoding.Unicode);
 		}
-		else if (string.IsNullOrEmpty(text))
-		{
-			ms.Write<short>(0);
-			ms.Write((byte)CadUtils.GetCodeIndex((CodePage)this._writer.Encoding.CodePage));
-		}
 		else
 		{
-			ms.Write<short>((short)text.Length);
+			byte[] bytes = this._writer.Encoding.GetBytes(text ?? string.Empty);
+			ms.Write<short>(checked((short)bytes.Length));
 			ms.Write((byte)CadUtils.GetCodeIndex((CodePage)this._writer.Encoding.CodePage));
-			ms.Write(text, this._writer.Encoding);
+			ms.WriteBytes(bytes);
 		}
 	}
 
@@ -2436,7 +2462,14 @@ internal partial class DwgObjectWriter : DwgSectionIO
 
 		//Write display
 		this.writeVisualStyleProperty(() => this._writer.WriteBitLong(visualStyle.DisplaySettings));
-		this.writeVisualStyleProperty(() => this._writer.WriteBitLong((int)visualStyle.Brightness));
+		if (this.R2010Plus)
+		{
+			this.writeVisualStyleProperty(() => this._writer.WriteBitDouble(visualStyle.Brightness));
+		}
+		else
+		{
+			this.writeVisualStyleProperty(() => this._writer.WriteBitLong((int)visualStyle.Brightness));
+		}
 		this.writeVisualStyleProperty(() => this._writer.WriteBitLong(visualStyle.ShadowType));
 
 		if (this._version == ACadVersion.AC1021)

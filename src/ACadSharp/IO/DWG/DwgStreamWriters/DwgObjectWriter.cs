@@ -1167,20 +1167,20 @@ internal partial class DwgObjectWriter : DwgSectionIO
 						//same as ReadTextUnicode()
 						if (this.R2007Plus)
 						{
-							mstream.Write(LittleEndianConverter.Instance.GetBytes((ushort)str.Value.Length + 1), 0, 2);
+							// XData strings are length-prefixed. An extra NUL becomes part of the value.
 							byte[] bytes = Encoding.Unicode.GetBytes(str.Value);
-
+							mstream.Write(LittleEndianConverter.Instance.GetBytes((ushort)str.Value.Length), 0, 2);
 							mstream.Write(bytes, 0, bytes.Length);
-							mstream.WriteByte(0);
-							mstream.WriteByte(0);
 						}
 						else
 						{
 							var encodingIndex = CadUtils.GetCodeIndex((CSUtilities.Text.CodePage)this._writer.Encoding.CodePage);
-							byte[] bytes = this._writer.Encoding.GetBytes(string.IsNullOrEmpty(str.Value) ? string.Empty : str.Value);
+							byte[] bytes = this._writer.Encoding.GetBytes(str.Value ?? string.Empty);
 
-							mstream.Write(LittleEndianConverter.Instance.GetBytes((ushort)str.Value.Length), 0, 2);
-							mstream.WriteByte((byte)encodingIndex);
+							// R13-R2004 EED has a one-byte encoded length and a two-byte code page.
+							// Reject overflow instead of shifting the following record.
+							mstream.WriteByte(checked((byte)bytes.Length));
+							mstream.Write(BigEndianConverter.Instance.GetBytes(checked((ushort)encodingIndex)), 0, 2);
 							mstream.Write(bytes, 0, bytes.Length);
 						}
 						break;

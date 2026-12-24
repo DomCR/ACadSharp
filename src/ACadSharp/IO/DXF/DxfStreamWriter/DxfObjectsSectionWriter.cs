@@ -741,6 +741,7 @@ internal class DxfObjectsSectionWriter : DxfSectionWriterBase
 			case BlockRepresentationData when !this.Configuration.WriteDynamicBlockData:
 			case DynamicBlockPurgePreventer when !this.Configuration.WriteDynamicBlockData:
 				return false;
+			case CellStyleMap:
 			case AecWallStyle:
 			case AecCleanupGroup:
 			case AecBinRecord:

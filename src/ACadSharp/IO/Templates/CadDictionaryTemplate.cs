@@ -20,16 +20,18 @@ internal class CadDictionaryTemplate : CadTemplate<CadDictionary>, ICadDictionar
 	{
 		base.build(builder);
 
-		if (this.OwnerHandle.HasValue
-			&& this.OwnerHandle == 0
-			&& builder.DocumentToBuild.RootDictionary == null)
+		// Older DWGs may also have owner 0 on ACAD_GROUP and ACAD_MLINESTYLE.
+		// Prefer the named objects dictionary identified by the header, regardless of read order.
+		if (builder.DocumentToBuild.RootDictionary == null)
 		{
-			if (builder is DwgDocumentBuilder dwgBuilder
-				&& this.CadObject.Handle == dwgBuilder.HeaderHandles.DICTIONARY_NAMED_OBJECTS)
+			bool isRoot = this.OwnerHandle == 0;
+			if (builder is DwgDocumentBuilder dwg &&
+				builder.TryGetCadObject(dwg.HeaderHandles.DICTIONARY_NAMED_OBJECTS, out CadDictionary namedObjects))
 			{
-				builder.DocumentToBuild.RootDictionary = this.CadObject;
+				isRoot = this.CadObject == namedObjects;
 			}
-			else
+
+			if (isRoot)
 			{
 				builder.DocumentToBuild.RootDictionary = this.CadObject;
 			}

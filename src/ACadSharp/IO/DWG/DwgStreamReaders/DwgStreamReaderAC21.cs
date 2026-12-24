@@ -11,20 +11,10 @@ namespace ACadSharp.IO.DWG
 		
 		public override string ReadTextUnicode()
 		{
-			short textLength = this.ReadShort<LittleEndianConverter>();
-			string value;
-			if (textLength == 0)
-			{
-				value = string.Empty;
-			}
-			else
-			{
-				//Correct the text length by shifting 1 bit
-				short length = (short)(textLength << 1);
-				//Read the string and get rid of the empty bytes
-				value = this.ReadString(length, Encoding.Unicode).Replace("\0", "");
-			}
-			return value;
+			// XData and XRecord strings carry an explicit UTF-16 code-unit count.
+			// Preserve embedded or trailing NULs that are part of the original payload.
+			int textLength = this.ReadShort<LittleEndianConverter>();
+			return textLength == 0 ? string.Empty : this.ReadString(textLength * 2, Encoding.Unicode);
 		}
 	
 		public override string ReadVariableText()
