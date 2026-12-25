@@ -1,6 +1,7 @@
 ﻿using ACadSharp.Attributes;
 using ACadSharp.Classes;
 using ACadSharp.Extensions;
+using System.Collections.Generic;
 
 namespace ACadSharp.Objects;
 
@@ -65,11 +66,15 @@ public class TableContent : FormattedTableData, IDxfClassDefined
 	{
 		TableContent clone = (TableContent)base.Clone();
 
+		clone.FieldReferences = new List<Field>(this.FieldReferences);
 		clone.Style = this.Style?.CloneTyped();
 		clone.StyleOverride = this.StyleOverride?.CloneTyped();
 
 		return clone;
 	}
+
+	/// <summary>Fields owned by the table content.</summary>
+	public List<Field> FieldReferences { get; private set; } = new();
 
 	/// <inheritdoc/>
 	public DxfClass GetDxfClass()

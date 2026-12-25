@@ -33,6 +33,12 @@ namespace ACadSharp.IO
 		/// </remarks>
 		public double PointRadius { get; set; } = 0.1;
 
+		/// <summary>Background used to resolve adaptive ACI 7 colors.</summary>
+		public Color? BackgroundColor { get; set; }
+
+		/// <summary>Include entity handles and insertion paths as SVG data attributes.</summary>
+		public bool WriteObjectIds { get; set; }
+
 		public int ArcPoints { get; set; } = 256;
 
 		/// <summary>

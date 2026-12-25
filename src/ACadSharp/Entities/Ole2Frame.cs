@@ -20,6 +20,9 @@ public class Ole2Frame : Entity
 	[DxfCodeValue(310)]
 	public byte[] BinaryData { get; set; }
 
+	/// <summary>Gets or sets the DWG aspect-lock flags.</summary>
+	public byte LockAspect { get; set; } = 3;
+
 	/// <summary>
 	/// Gets or sets a value indicating whether the object resides in paper space.
 	/// </summary>

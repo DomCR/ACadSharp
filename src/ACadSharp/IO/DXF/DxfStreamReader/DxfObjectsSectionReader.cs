@@ -799,6 +799,7 @@ internal class DxfObjectsSectionReader : DxfSectionReaderBase
 	private void readCellMargin(CadCellStyleTemplate template)
 	{
 		var style = template.Format as TableStyle.CellStyle;
+		style.HasData = true;
 
 		this._reader.ReadNext();
 
@@ -859,10 +860,13 @@ internal class DxfObjectsSectionReader : DxfSectionReaderBase
 		this._reader.ReadNext();
 
 		bool end = false;
-		while (this._reader.Code != 1)
+		while (this._reader.DxfCode != DxfCode.Start)
 		{
 			switch (this._reader.Code)
 			{
+				case 90: template.CellStyle.Id = this._reader.ValueAsInt; break;
+				case 91: template.CellStyle.StyleClass = (TableStyle.CellStyleClass)this._reader.ValueAsInt; break;
+				case 300: template.CellStyle.Name = this._reader.ValueAsString; break;
 				case 309:
 					end = this._reader.ValueAsString.Equals("CELLSTYLE_END", StringComparison.InvariantCultureIgnoreCase);
 					break;
@@ -880,6 +884,19 @@ internal class DxfObjectsSectionReader : DxfSectionReaderBase
 			}
 
 			this._reader.ReadNext();
+		}
+	}
+
+	private bool readCellStyleMap(CadTemplate template, DxfMap map)
+	{
+		var tmp = (CadCellStyleMapTemplate)template;
+		switch (this._reader.Code)
+		{
+			case 90: return true;
+			case 300 when this._reader.ValueAsString == "CELLSTYLE": tmp.AddEntry(); return true;
+			case 1 when tmp.Current != null && this._reader.ValueAsString == "TABLEFORMAT_BEGIN": this.readStyleOverride(tmp.Current); return true;
+			case 1 when tmp.Current != null && this._reader.ValueAsString == "CELLSTYLE_BEGIN": this.readCellStyle(tmp.Current); return true;
+			default: return this.tryAssignCurrentValue(tmp.CadObject, map);
 		}
 	}
 
@@ -920,7 +937,7 @@ internal class DxfObjectsSectionReader : DxfSectionReaderBase
 	private void readContentFormat(CellContentFormatTemplate template)
 	{
 		var format = template.Format;
-		var map = DxfClassMap.Create(format.GetType(), "CONTENTFORMAT_BEGIN");
+		var map = DxfClassMap.Create(typeof(TableStyle.ContentFormat), "CONTENTFORMAT_BEGIN");
 
 		this._reader.ReadNext();
 
@@ -2156,6 +2173,8 @@ internal class DxfObjectsSectionReader : DxfSectionReaderBase
 				return this.readObjectCodes<Material>(new CadMaterialTemplate(), this.readMaterial);
 			case DxfFileToken.ObjectScale:
 				return this.readObjectCodes<Scale>(new CadTemplate<Scale>(new Scale()), this.readScale);
+			case DxfFileToken.ObjectCellStyleMap:
+				return this.readObjectCodes<CellStyleMap>(new CadCellStyleMapTemplate(), this.readCellStyleMap);
 			case DxfFileToken.ObjectTableContent:
 				return this.readObjectCodes<TableContent>(new CadTableContentTemplate(), this.readTableContent);
 			case DxfFileToken.ObjectVisualStyle:
@@ -2602,13 +2621,15 @@ internal class DxfObjectsSectionReader : DxfSectionReaderBase
 		{
 			switch (this._reader.Code)
 			{
+				case 93:
+				case 94: break;
 				case 95:
 					currBorder = (TableStyle.CellEdgeFlags)this._reader.ValueAsInt;
 					break;
 				case 1 when this._reader.ValueAsString.Equals("TABLEFORMAT_BEGIN", StringComparison.InvariantCultureIgnoreCase):
 					break;
 				case 300 when this._reader.ValueAsString.Equals("CONTENTFORMAT", StringComparison.InvariantCultureIgnoreCase):
-					readContentFormat(new CellContentFormatTemplate(new TableStyle.ContentFormat()));
+					this.readContentFormat(template);
 					break;
 				case 301 when this._reader.ValueAsString.Equals("MARGIN", StringComparison.InvariantCultureIgnoreCase):
 					this.readCellMargin(template);

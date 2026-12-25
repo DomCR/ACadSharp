@@ -38,5 +38,6 @@ internal partial class CadTableStyleTemplate
 				}
 			}
 		}
+
 	}
 }

@@ -566,6 +566,9 @@ internal class DxfObjectsSectionWriter : DxfSectionWriterBase
 			case SortEntitiesTable sortensTable:
 				this.writeSortentsTable(sortensTable);
 				break;
+			case CellStyleMap cellStyleMap:
+				this.writeCellStyleMap(cellStyleMap);
+				break;
 			case TableStyle tableStyle:
 				this.writeTableStyle(tableStyle);
 				break;
@@ -1594,6 +1597,7 @@ internal class DxfObjectsSectionWriter : DxfSectionWriterBase
 		foreach (var item in field.Children)
 		{
 			this._writer.WriteHandle(360, item);
+			this.Holder.Objects.Enqueue(item);
 		}
 
 		this._writer.Write(97, field.CadObjects.Count);
@@ -1750,6 +1754,43 @@ internal class DxfObjectsSectionWriter : DxfSectionWriterBase
 		for (int i = 0; i < array.Length; i++)
 		{
 			this._writer.Write(40, array[i]);
+		}
+	}
+
+	private void writeCellStyleMap(CellStyleMap map)
+	{
+		this._writer.Write(100, map.SubclassMarker);
+		this._writer.Write(90, map.CellStyles.Count);
+		foreach (var style in map.CellStyles)
+		{
+			this._writer.Write(300, "CELLSTYLE");
+			this._writer.Write(1, "TABLEFORMAT_BEGIN");
+			this._writer.Write(90, (int)style.Type);
+			this._writer.Write(170, (short)style.CellAlignment);
+			this._writer.Write(91, (int)style.StyleClass);
+			this._writer.Write(92, (int)style.TableCellStylePropertyFlags);
+			this._writer.Write(62, style.TextColor.Index);
+			this._writer.Write(300, "CONTENTFORMAT");
+			this._writer.Write(1, "CONTENTFORMAT_BEGIN");
+			this._writer.Write(90, style.PropertyFlags);
+			this._writer.Write(91, (int)style.PropertyOverrideFlags);
+			this._writer.Write(92, style.ValueDataType);
+			this._writer.Write(93, style.ValueUnitType);
+			this._writer.Write(300, style.ValueFormatString);
+			this._writer.Write(40, style.Rotation * 180 / System.Math.PI);
+			this._writer.Write(140, style.TextHeight);
+			this._writer.Write(94, style.Alignment);
+			this._writer.Write(62, style.Color.Index);
+			if (style.TextStyle != null) this._writer.WriteHandle(340, style.TextStyle);
+			this._writer.Write(144, style.Scale);
+			this._writer.Write(309, "CONTENTFORMAT_END");
+			this._writer.Write(171, (short)style.MarginOverrideFlags);
+			this._writer.Write(309, "TABLEFORMAT_END");
+			this._writer.Write(1, "CELLSTYLE_BEGIN");
+			this._writer.Write(90, style.Id);
+			this._writer.Write(91, (int)style.StyleClass);
+			this._writer.Write(300, style.Name);
+			this._writer.Write(309, "CELLSTYLE_END");
 		}
 	}
 

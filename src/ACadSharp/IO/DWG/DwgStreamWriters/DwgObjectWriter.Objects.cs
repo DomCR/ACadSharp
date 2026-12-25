@@ -23,6 +23,8 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		}
 	}
 
+	private readonly HashSet<ulong> _warnedProxyHandles = new();
+
 	private bool skipEntry(NonGraphicalObject entry)
 	{
 		return this.skipEntry(entry, out _);
@@ -30,6 +32,18 @@ internal partial class DwgObjectWriter : DwgSectionIO
 
 	private bool skipEntry(NonGraphicalObject entry, out bool notify)
 	{
+		if (this.R2007Plus && entry is XRecord legacy
+			&& legacy.Entries.Count(e => e.Code == 102) == 1
+			&& legacy.Entries.Any(e => e.Code == 102 && e.Value as string == "ACAD_ROUNDTRIP_PRE2007_TABLESTYLE"))
+		{
+			notify = false;
+			return true;
+		}
+		if (entry is CellStyleMap && entry.Owner is CadDictionary dictionary && dictionary.Owner is TableStyle)
+		{
+			notify = false;
+			return true;
+		}
 		if (!entry.IsValid(CadFileFormat.DWG, this._version))
 		{
 			notify = false;
@@ -49,9 +63,12 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			case AecWallStyle:
 			case AecCleanupGroup:
 			case AecBinRecord:
-			case DimensionAssociation:
 			case UnknownNonGraphicalObject:
-			case ProxyObject:
+				return true;
+			case ProxyObject proxy:
+				notify = false;
+				if (this._warnedProxyHandles.Add(proxy.Handle))
+					this.notify($"Proxy object {proxy.DxfClass?.DxfName ?? proxy.ObjectName} with handle {proxy.Handle:X} is omitted because DWG proxy payload writing is unsupported.", NotificationType.Warning);
 				return true;
 		}
 
@@ -411,7 +428,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 	private void writeBlockRepresentationData(BlockRepresentationData representation)
 	{
 		this._writer.WriteBitShort(representation.Version);
-		this._writer.HandleReference(DwgReferenceType.HardPointer, representation.Block);
+		this._writer.HandleReference(DwgReferenceType.HardOwnership, representation.Block);
 	}
 
 	private void writeBlockRotationAction(BlockRotationAction action)
@@ -1589,11 +1606,20 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			//Before R2018:
 			else
 			{
-				//TODO: Fix the Linetype index for dwgReader and DwgWriter
 				//Ltindex BS Linetype index (yes, index)
-				this._writer.WriteBitShort(0);
+				this._writer.WriteBitShort(this.mlineStyleLineTypeIndex(element.LineType));
 			}
 		}
+	}
+
+	private short mlineStyleLineTypeIndex(ACadSharp.Tables.LineType lineType)
+	{
+		if (lineType == null || lineType.Name.Equals(ACadSharp.Tables.LineType.ByLayerName, StringComparison.OrdinalIgnoreCase)) return short.MaxValue;
+		if (lineType.Name.Equals(ACadSharp.Tables.LineType.ByBlockName, StringComparison.OrdinalIgnoreCase)) return short.MaxValue - 1;
+		var entries = this._document.LineTypes.Where(l => !l.Name.Equals(ACadSharp.Tables.LineType.ByLayerName, StringComparison.OrdinalIgnoreCase)
+			&& !l.Name.Equals(ACadSharp.Tables.LineType.ByBlockName, StringComparison.OrdinalIgnoreCase)).ToList();
+		int index = entries.FindIndex(l => l.Name.Equals(lineType.Name, StringComparison.OrdinalIgnoreCase));
+		return index < 0 ? short.MaxValue : checked((short)index);
 	}
 
 	private void writeMTextAttributeObjectContextData(MTextAttributeObjectContextData mtextContextData)
@@ -1725,6 +1751,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 
 	private void writeObject(NonGraphicalObject obj)
 	{
+		if (obj == null || this.Map.ContainsKey(obj.Handle)) return;
 		if (this.skipEntry(obj, out bool notify))
 		{
 			if (notify)
@@ -1942,15 +1969,36 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		}
 	}
 
-	private void writeOsnapPointRef(DimensionAssociation.OsnapPointRef osnap)
+	private void writeOsnapPointRef(DimensionAssociation.OsnapPointRef osnap, int depth = 0)
 	{
-		//1
+		if (depth > 16) throw new InvalidDataException("Excessive nested dimension point references.");
+		osnap ??= new DimensionAssociation.OsnapPointRef();
 		this._writer.WriteVariableText(DimensionAssociation.OsnapPointRefClassName);
-
-		//72
 		this._writer.WriteByte((byte)osnap.ObjectOsnapType);
-		//331
-		this._writer.HandleReference(DwgReferenceType.Undefined, osnap.Geometry);
+		var geometry = osnap.GeometryPath.Count > 0 ? osnap.GeometryPath
+			: osnap.Geometry == null ? new List<CadObject>() : new List<CadObject> { osnap.Geometry };
+		this._writer.WriteBitLong(geometry.Count);
+		foreach (var obj in geometry) this._writer.HandleReference(DwgReferenceType.SoftPointer, obj);
+		if (osnap.ObjectOsnapType != ObjectOsnapType.None)
+		{
+			this._writer.WriteBitLong((int)osnap.SubentType);
+			this._writer.WriteBitLong(osnap.GsMarker);
+			this._writer.WriteBitLong(osnap.XrefPaths.Count);
+			foreach (var path in osnap.XrefPaths) this._writer.WriteVariableText(path);
+		}
+		this._writer.WriteBitDouble(osnap.GeometryParameter);
+		this._writer.Write3BitDouble(osnap.OsnapPoint);
+		if (osnap.ObjectOsnapType == ObjectOsnapType.Intersection || osnap.ObjectOsnapType == ObjectOsnapType.ApparentIntersection)
+		{
+			this._writer.WriteBitLong(osnap.IntersectionGeometry.Count);
+			foreach (var obj in osnap.IntersectionGeometry) this._writer.HandleReference(DwgReferenceType.HardPointer, obj);
+			this._writer.WriteBitLong((int)osnap.IntersectionSubType);
+			this._writer.WriteBitLong(osnap.IntersectionGsMarker);
+			this._writer.WriteBitLong(osnap.IntersectionXrefPaths.Count);
+			foreach (var path in osnap.IntersectionXrefPaths) this._writer.WriteVariableText(path);
+		}
+		this._writer.WriteBit(osnap.HasLastPointRef);
+		if (osnap.HasLastPointRef) this.writeOsnapPointRef(osnap.LastPointRef, depth + 1);
 	}
 
 	private void writeParameterValueSet(ParameterValueSet valueSet)
@@ -2211,6 +2259,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		if (string.IsNullOrEmpty(value))
 		{
 			this._writer.WriteBitLong(0);
+			return;
 		}
 
 		byte[] bytes;
@@ -2259,7 +2308,24 @@ internal partial class DwgObjectWriter : DwgSectionIO
 
 	private void writeTableStyle(TableStyle tableStyle)
 	{
-		if (this.R2007Pre)
+		if (this.R2007Plus)
+		{
+			var legacy = tableStyle.XDictionary?.GetEntry<XRecord>("ACAD_XREC_ROUNDTRIP");
+			if (legacy != null && legacy.Entries.Any(e => e.Code == 102 && e.Value as string == "ACAD_ROUNDTRIP_PRE2007_TABLESTYLE"))
+			{
+				var legacyStyles = new[] { tableStyle.DataCellStyle, tableStyle.TitleCellStyle, tableStyle.HeaderCellStyle };
+				for (int i = 0; i < legacyStyles.Length; i++)
+				{
+					object type = legacy.Entries.FirstOrDefault(e => e.Code == 90 + i * 2)?.Value;
+					object unit = legacy.Entries.FirstOrDefault(e => e.Code == 91 + i * 2)?.Value;
+					object format = legacy.Entries.FirstOrDefault(e => e.Code == 1 + i)?.Value;
+					if (type is int dataType) legacyStyles[i].ValueDataType = dataType;
+					if (unit is int unitType) legacyStyles[i].ValueUnitType = unitType;
+					if (format is string text) legacyStyles[i].ValueFormatString = text;
+				}
+			}
+		}
+		if (!this.R2010Plus)
 		{
 			//TABLESTYLE format until R21
 			//Common:
@@ -2318,7 +2384,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			styles.Add(tableStyle.DataCellStyle);
 		}
 
-		styles.AddRange(tableStyle.CellStyles);
+		styles.AddRange(tableStyle.CellStyles.Concat(tableStyle.XDictionary?.OfType<CellStyleMap>().SelectMany(m => m.CellStyles) ?? Enumerable.Empty<TableStyle.CellStyle>()).GroupBy(style => style.Id).Select(group => group.First()));
 
 		this._writer.WriteBitLong(styles.Count);
 		for (int i = 0; i < 3; i++)
@@ -2329,7 +2395,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		}
 
 		int index = 101;
-		foreach (var cellStyle in tableStyle.CellStyles)
+		foreach (var cellStyle in tableStyle.CellStyles.Concat(tableStyle.XDictionary?.OfType<CellStyleMap>().SelectMany(m => m.CellStyles) ?? Enumerable.Empty<TableStyle.CellStyle>()).GroupBy(style => style.Id).Select(group => group.First()))
 		{
 			if (cellStyle == tableStyle.TitleCellStyle
 				|| cellStyle == tableStyle.HeaderCellStyle
@@ -2348,6 +2414,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 
 	private void writeVisualStyle(VisualStyle visualStyle)
 	{
+		int propertyIndex = 0;
 		//WARNING: this object is not documented, the fields have been found using exploration methods and matching them with the dxf file
 
 		//2 Name
@@ -2358,75 +2425,75 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		if (this.R2010Plus)
 		{
 			//177 Unknown, extended lighting model
-			this._writer.WriteBitShort(this.R2013Plus ? (short)3 : (short)2);
+			this._writer.WriteBitShort(visualStyle.DwgLightingModel ?? (this.R2013Plus ? (short)3 : (short)2));
 			//291
 			this._writer.WriteBit(visualStyle.InternalUseOnlyFlag);
 		}
 
 		//Write face
-		this.writeVisualStyleProperty(() => this._writer.WriteBitLong((int)visualStyle.FaceLightingModel));
-		this.writeVisualStyleProperty(() => this._writer.WriteBitLong((int)visualStyle.FaceLightingQuality));
-		this.writeVisualStyleProperty(() => this._writer.WriteBitLong((int)visualStyle.FaceColorMode));
+		this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong((int)visualStyle.FaceLightingModel));
+		this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong((int)visualStyle.FaceLightingQuality));
+		this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong((int)visualStyle.FaceColorMode));
 
 		if (this.R2010Plus)
 		{
-			this.writeVisualStyleProperty(() => this._writer.WriteBitLong((int)visualStyle.FaceModifiers));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong((int)visualStyle.FaceModifiers));
 		}
 
-		this.writeVisualStyleProperty(() => this._writer.WriteBitDouble(visualStyle.FaceSpecularLevel));
-		this.writeVisualStyleProperty(() => this._writer.WriteBitDouble(visualStyle.FaceOpacityLevel));
-		this.writeVisualStyleProperty(() => this._writer.WriteCmColor(visualStyle.FaceStyleMonoColor));
+		this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitDouble(visualStyle.FaceSpecularLevel));
+		this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitDouble(visualStyle.FaceOpacityLevel));
+		this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteCmColor(visualStyle.FaceStyleMonoColor));
 
 		if (!this.R2010Plus)
 		{
-			this.writeVisualStyleProperty(() => this._writer.WriteBitLong((int)visualStyle.FaceModifiers));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong((int)visualStyle.FaceModifiers));
 		}
 
 		//Write edge
-		this.writeVisualStyleProperty(() => this._writer.WriteBitLong((int)visualStyle.EdgeStyleModel));
-		this.writeVisualStyleProperty(() => this._writer.WriteBitLong(visualStyle.EdgeStyle));
-		this.writeVisualStyleProperty(() => this._writer.WriteCmColor(visualStyle.EdgeIntersectionColor));
-		this.writeVisualStyleProperty(() => this._writer.WriteCmColor(visualStyle.EdgeObscuredColor));
-		this.writeVisualStyleProperty(() => this._writer.WriteBitLong((int)visualStyle.EdgeObscuredLineType));
+		this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong((int)visualStyle.EdgeStyleModel));
+		this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong(visualStyle.EdgeStyle));
+		this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteCmColor(visualStyle.EdgeIntersectionColor));
+		this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteCmColor(visualStyle.EdgeObscuredColor));
+		this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong((int)visualStyle.EdgeObscuredLineType));
 
 		if (this.R2010Plus)
 		{
-			this.writeVisualStyleProperty(() => this._writer.WriteBitLong((int)visualStyle.EdgeIntersectionLineType));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong((int)visualStyle.EdgeIntersectionLineType));
 		}
 
-		this.writeVisualStyleProperty(() => this._writer.WriteBitDouble(visualStyle.EdgeCreaseAngle));
-		this.writeVisualStyleProperty(() => this._writer.WriteBitLong(visualStyle.EdgeModifiers));
-		this.writeVisualStyleProperty(() => this._writer.WriteCmColor(visualStyle.EdgeColor));
-		this.writeVisualStyleProperty(() => this._writer.WriteBitDouble(visualStyle.OpacityLevel));
+		this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitDouble(visualStyle.EdgeCreaseAngle));
+		this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong(visualStyle.EdgeModifiers));
+		this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteCmColor(visualStyle.EdgeColor));
+		this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitDouble(visualStyle.OpacityLevel));
 
 		if (this.R2010Plus)
 		{
-			this.writeVisualStyleProperty(() => this._writer.WriteBitLong(visualStyle.EdgeWidth));
-			this.writeVisualStyleProperty(() => this._writer.WriteBitLong(visualStyle.EdgeOverhang));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong(visualStyle.EdgeWidth));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong(visualStyle.EdgeOverhang));
 		}
 		else
 		{
-			this.writeVisualStyleProperty(() => this._writer.WriteBitShort((short)visualStyle.EdgeWidth));
-			this.writeVisualStyleProperty(() => this._writer.WriteBitShort((short)visualStyle.EdgeOverhang));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitShort((short)visualStyle.EdgeWidth));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitShort((short)visualStyle.EdgeOverhang));
 		}
 
-		this.writeVisualStyleProperty(() => this._writer.WriteBitLong(visualStyle.EdgeJitter));
-		this.writeVisualStyleProperty(() => this._writer.WriteCmColor(visualStyle.EdgeSilhouetteColor));
+		this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong(visualStyle.EdgeJitter));
+		this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteCmColor(visualStyle.EdgeSilhouetteColor));
 
 		if (this.R2010Plus)
 		{
-			this.writeVisualStyleProperty(() => this._writer.WriteBitLong(visualStyle.EdgeSilhouetteWidth));
-			this.writeVisualStyleProperty(() => this._writer.WriteBitLong(visualStyle.HaloGap));
-			this.writeVisualStyleProperty(() => this._writer.WriteBitLong(visualStyle.EdgeIsolineCount));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong(visualStyle.EdgeSilhouetteWidth));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong(visualStyle.HaloGap));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong(visualStyle.EdgeIsolineCount));
 		}
 		else
 		{
-			this.writeVisualStyleProperty(() => this._writer.WriteBitShort((short)visualStyle.EdgeSilhouetteWidth));
-			this.writeVisualStyleProperty(() => this._writer.WriteByte((byte)visualStyle.HaloGap));
-			this.writeVisualStyleProperty(() => this._writer.WriteBitShort((short)visualStyle.EdgeIsolineCount));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitShort((short)visualStyle.EdgeSilhouetteWidth));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteByte((byte)visualStyle.HaloGap));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitShort((short)visualStyle.EdgeIsolineCount));
 		}
 
-		this.writeVisualStyleProperty(() => this._writer.WriteBit(visualStyle.PrecisionFlag));
+		this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBit(visualStyle.PrecisionFlag));
 
 		if (!this.R2010Plus)
 		{
@@ -2435,9 +2502,9 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		}
 
 		//Write display
-		this.writeVisualStyleProperty(() => this._writer.WriteBitLong(visualStyle.DisplaySettings));
-		this.writeVisualStyleProperty(() => this._writer.WriteBitLong((int)visualStyle.Brightness));
-		this.writeVisualStyleProperty(() => this._writer.WriteBitLong(visualStyle.ShadowType));
+		this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong(visualStyle.DisplaySettings));
+		this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitDouble(visualStyle.Brightness));
+		this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong(visualStyle.ShadowType));
 
 		if (this._version == ACadVersion.AC1021)
 		{
@@ -2453,47 +2520,48 @@ internal partial class DwgObjectWriter : DwgSectionIO
 
 		if (this.R2013Plus)
 		{
-			this.writeVisualStyleProperty(() => this._writer.WriteBit(visualStyle.DrawOrderEnabled));
-			this.writeVisualStyleProperty(() => this._writer.WriteBit(visualStyle.ViewportTransparencyEnabled));
-			this.writeVisualStyleProperty(() => this._writer.WriteBit(visualStyle.LightingEnabled));
-			this.writeVisualStyleProperty(() => this._writer.WriteBit(visualStyle.PosterEffectEnabled));
-			this.writeVisualStyleProperty(() => this._writer.WriteBit(visualStyle.MonoEffectEnabled));
-			this.writeVisualStyleProperty(() => this._writer.WriteBit(visualStyle.BlurEffectEnabled));
-			this.writeVisualStyleProperty(() => this._writer.WriteBit(visualStyle.PencilEffectEnabled));
-			this.writeVisualStyleProperty(() => this._writer.WriteBit(visualStyle.BloomEffectEnabled));
-			this.writeVisualStyleProperty(() => this._writer.WriteBit(visualStyle.PastelEffectEnabled));
-			this.writeVisualStyleProperty(() => this._writer.WriteBitLong(visualStyle.BlurAmount));
-			this.writeVisualStyleProperty(() => this._writer.WriteBitDouble(visualStyle.PencilAngle));
-			this.writeVisualStyleProperty(() => this._writer.WriteBitDouble(visualStyle.PencilScale));
-			this.writeVisualStyleProperty(() => this._writer.WriteBitLong(visualStyle.PencilPattern));
-			this.writeVisualStyleProperty(() => this._writer.WriteCmColor(visualStyle.PencilColor));
-			this.writeVisualStyleProperty(() => this._writer.WriteBitLong(visualStyle.BloomThreshold));
-			this.writeVisualStyleProperty(() => this._writer.WriteBitLong(visualStyle.BloomRadius));
-			this.writeVisualStyleProperty(() => this._writer.WriteCmColor(visualStyle.TintColor));
-			this.writeVisualStyleProperty(() => this._writer.WriteBit(visualStyle.FaceAdjustmentEnabled));
-			this.writeVisualStyleProperty(() => this._writer.WriteBitLong(visualStyle.PostContrast));
-			this.writeVisualStyleProperty(() => this._writer.WriteBitLong(visualStyle.PostBrightness));
-			this.writeVisualStyleProperty(() => this._writer.WriteBitLong(visualStyle.PostPower));
-			this.writeVisualStyleProperty(() => this._writer.WriteBit(visualStyle.TintEffectEnabled));
-			this.writeVisualStyleProperty(() => this._writer.WriteBitLong(visualStyle.BloomIntensity));
-			this.writeVisualStyleProperty(() => this._writer.WriteCmColor(visualStyle.Color));
-			this.writeVisualStyleProperty(() => this._writer.WriteBitDouble(visualStyle.Transparency));
-			this.writeVisualStyleProperty(() => this._writer.WriteBitLong((int)visualStyle.EdgeWiggleAmount));
-			this.writeVisualStyleProperty(() => this._writer.WriteVariableText(visualStyle.EdgeTexturePath));
-			this.writeVisualStyleProperty(() => this._writer.WriteBit(visualStyle.DepthOfFieldEnabled));
-			this.writeVisualStyleProperty(() => this._writer.WriteBitDouble(visualStyle.FocusDistance));
-			this.writeVisualStyleProperty(() => this._writer.WriteBitDouble(visualStyle.FocusWidth));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBit(visualStyle.DrawOrderEnabled));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBit(visualStyle.ViewportTransparencyEnabled));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBit(visualStyle.LightingEnabled));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBit(visualStyle.PosterEffectEnabled));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBit(visualStyle.MonoEffectEnabled));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBit(visualStyle.BlurEffectEnabled));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBit(visualStyle.PencilEffectEnabled));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBit(visualStyle.BloomEffectEnabled));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBit(visualStyle.PastelEffectEnabled));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong(visualStyle.BlurAmount));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitDouble(visualStyle.PencilAngle));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitDouble(visualStyle.PencilScale));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong(visualStyle.PencilPattern));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteCmColor(visualStyle.PencilColor));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong(visualStyle.BloomThreshold));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong(visualStyle.BloomRadius));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteCmColor(visualStyle.TintColor));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBit(visualStyle.FaceAdjustmentEnabled));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong(visualStyle.PostContrast));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong(visualStyle.PostBrightness));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong(visualStyle.PostPower));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBit(visualStyle.TintEffectEnabled));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong(visualStyle.BloomIntensity));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteCmColor(visualStyle.Color));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitDouble(visualStyle.Transparency));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitLong((int)visualStyle.EdgeWiggleAmount));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteVariableText(visualStyle.EdgeTexturePath));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBit(visualStyle.DepthOfFieldEnabled));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitDouble(visualStyle.FocusDistance));
+			this.writeVisualStyleProperty(visualStyle, ref propertyIndex, () => this._writer.WriteBitDouble(visualStyle.FocusWidth));
 		}
 	}
 
-	private void writeVisualStyleProperty(Action write)
+	private void writeVisualStyleProperty(VisualStyle style, ref int index, Action write)
 	{
 		write();
 
 		if (this.R2010Plus)
 		{
 			//Unknown short S, 176 in the dxf, usually 1
-			this._writer.WriteBitShort(1);
+			this._writer.WriteBitShort(index < style.DwgPropertyOperations.Count ? style.DwgPropertyOperations[index] : (short)1);
+			index++;
 		}
 	}
 
@@ -2556,14 +2624,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 					break;
 				case GroupCodeValueType.Handle:
 					var obj = entry.GetReference();
-					if (obj == null)
-					{
-						this.writeStringInStream(ms, string.Empty);
-					}
-					else
-					{
-						this.writeStringInStream(ms, obj.Handle.ToString("X", CultureInfo.InvariantCulture));
-					}
+					ms.Write<ulong>(obj?.Handle ?? 0);
 					break;
 				case GroupCodeValueType.String:
 				case GroupCodeValueType.ExtendedDataString:

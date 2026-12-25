@@ -65,11 +65,9 @@ internal partial class CadTableStyleTemplate : CadTemplate<TableStyle>
 	private bool tryGetCellStyle(string name, out CellStyle cellStyle)
 	{
 		var cellStyleTemplate = this.CellStyleTemplates
-			.FirstOrDefault(s =>
-			s.CellStyle.Name != null
-			&& s.CellStyle.Name.Equals(
-			name,
-			System.StringComparison.OrdinalIgnoreCase));
+		.FirstOrDefault(s =>
+		(s.CellStyle.Name != null && s.CellStyle.Name.Equals(name, System.StringComparison.OrdinalIgnoreCase))
+		|| s.CellStyle.Id == (name == CellStyle.TitleCellStyleName ? 1 : name == CellStyle.HeaderCellStyleName ? 2 : 3));
 
 		if (cellStyleTemplate != null)
 		{

@@ -14,6 +14,17 @@ namespace ACadSharp.Objects;
 [DxfSubClass(DxfSubclassMarker.VisualStyle)]
 public partial class VisualStyle : NonGraphicalObject, IDxfClassDefined
 {
+	internal System.Collections.Generic.List<short> DwgPropertyOperations { get; private set; } = new();
+	internal short? DwgLightingModel { get; set; }
+
+	/// <inheritdoc/>
+	public override CadObject Clone()
+	{
+		var clone = (VisualStyle)base.Clone();
+		clone.DwgPropertyOperations = new System.Collections.Generic.List<short>(this.DwgPropertyOperations);
+		return clone;
+	}
+
 	/// <summary>
 	/// Gets or sets a value indicating whether the bloom effect is enabled.
 	/// </summary>

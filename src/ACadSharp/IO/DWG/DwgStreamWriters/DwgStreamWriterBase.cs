@@ -672,7 +672,22 @@ internal abstract class DwgStreamWriterBase : StreamIO, IDwgStreamWriter
 			return;
 		}
 
-		byte[] bytes = this.Encoding.GetBytes(value);
+		var strictEncoding = (System.Text.Encoding)this.Encoding.Clone();
+		strictEncoding.EncoderFallback = System.Text.EncoderFallback.ExceptionFallback;
+		var escaped = new System.Text.StringBuilder(value.Length);
+		foreach (char character in value)
+		{
+			try
+			{
+				strictEncoding.GetByteCount(new[] { character });
+				escaped.Append(character);
+			}
+			catch (System.Text.EncoderFallbackException)
+			{
+				escaped.Append("\\U+").Append(((int)character).ToString("X4", System.Globalization.CultureInfo.InvariantCulture));
+			}
+		}
+		byte[] bytes = this.Encoding.GetBytes(escaped.ToString());
 		this.WriteBitShort((short)bytes.Length);
 		this.WriteBytes(bytes);
 	}
