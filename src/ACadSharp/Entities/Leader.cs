@@ -86,7 +86,9 @@ public class Leader : Entity, IOrientable
 	[DxfCodeValue(211, 221, 231)]
 	public XYZ HorizontalDirection { get; set; } = XYZ.AxisX;
 
-	//77	Color to use if leader's DIMCLRD = BYBLOCK
+	/// <summary>Gets or sets the color used when DIMCLRD is ByBlock.</summary>
+	[DxfCodeValue(77)]
+	public Color ByBlockColor { get; set; } = Color.ByBlock;
 	/// <inheritdoc/>
 	[DxfCodeValue(210, 220, 230)]
 	public XYZ Normal { get; set; } = XYZ.AxisZ;
