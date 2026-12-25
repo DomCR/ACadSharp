@@ -23,6 +23,12 @@ namespace ACadSharp.IO.SVG
 		public SvgConfiguration Configuration { get; } = new();
 
 		public Layout Layout { get; set; }
+		private Color _insertColor = Color.Default;
+		private string _insertPath = string.Empty;
+		private int _patternId;
+		private readonly HashSet<BlockRecord> _activeBlocks = new();
+		private readonly Dictionary<BlockRecord, string> _blockSymbols = new();
+		private readonly Dictionary<BlockRecord, BoundingBox> _blockBounds = new();
 
 		public UnitsType Units { get; protected set; }
 
@@ -48,8 +54,10 @@ namespace ACadSharp.IO.SVG
 		public void WriteBlock(BlockRecord record)
 		{
 			this.Units = record.Units;
+			this._blockBounds.Clear();
 
-			BoundingBox box = record.GetBoundingBox();
+			BoundingBox box = this.visibleBounds(record, new HashSet<BlockRecord>());
+			if (double.IsNaN(box.Min.X)) box = new BoundingBox(XYZ.Zero, new XYZ(1, 1, 0));
 
 			this.startDocument(box, box, this.Units);
 
@@ -115,6 +123,24 @@ namespace ACadSharp.IO.SVG
 
 		protected void writeEntity(Entity entity, Transform transform)
 		{
+			if (!this.isVisible(entity)) return;
+			if (this.Configuration.WriteObjectIds)
+			{
+				this.WriteStartElement("g");
+				this.WriteAttributeString("data-handle", entity.Handle.ToString("X"));
+				if (this._insertPath.Length > 0) this.WriteAttributeString("data-block-path", this._insertPath);
+			}
+			bool ocs = entity is Circle circleEntity && circleEntity.Normal != XYZ.AxisZ;
+			if (ocs)
+			{
+				var circle = (Circle)entity;
+				var frame = Matrix4.GetArbitraryAxis(circle.Normal);
+				frame.M30 = frame.M20 * circle.Center.Z;
+				frame.M31 = frame.M21 * circle.Center.Z;
+				this.WriteStartElement("g"); this.writeTransform(transform);
+				this.WriteStartElement("g"); this.writeTransform(new Transform(frame));
+				transform = new Transform();
+			}
 			this.WriteComment($"{entity.ObjectName} | {entity.Handle}");
 
 			switch (entity)
@@ -124,6 +150,9 @@ namespace ACadSharp.IO.SVG
 					break;
 				case Dimension dimension:
 					this.writeDimension(dimension, transform);
+					break;
+				case Leader leader:
+					this.writeLeader(leader, transform);
 					break;
 				case Line line:
 					this.writeLine(line, transform);
@@ -159,11 +188,57 @@ namespace ACadSharp.IO.SVG
 					this.notify($"[{entity.ObjectName}] Entity not implemented.", NotificationType.NotImplemented);
 					break;
 			}
+			if (ocs) { this.WriteEndElement(); this.WriteEndElement(); }
+			if (this.Configuration.WriteObjectIds) this.WriteEndElement();
 		}
+
+		private bool isVisible(Entity entity) => !entity.IsInvisible && entity.Layer.IsOn
+			&& !entity.Layer.Flags.HasFlag(LayerFlags.Frozen)
+			&& (entity is not IText text || !string.IsNullOrWhiteSpace(text.Value));
+
+		private BoundingBox visibleBounds(BlockRecord record, HashSet<BlockRecord> visiting)
+		{
+			if (record == null || !visiting.Add(record)) return BoundingBox.Null;
+			if (this._blockBounds.TryGetValue(record, out var cached)) { visiting.Remove(record); return cached; }
+			var box = BoundingBox.Null;
+			foreach (var entity in record.Entities.Where(this.isVisible))
+			{
+				BoundingBox bounds;
+				if (entity is Insert insert)
+				{
+					var block = this.visibleBounds(insert.Block, visiting);
+					var points = new List<XYZ>();
+					foreach (double x in new[] { block.Min.X, block.Max.X })
+					foreach (double y in new[] { block.Min.Y, block.Max.Y })
+					foreach (double z in new[] { block.Min.Z, block.Max.Z }) points.Add(insert.GetTransform().ApplyTransform(new XYZ(x, y, z)));
+					bounds = BoundingBox.FromPoints(points);
+				}
+				else if (entity is Circle circle) bounds = BoundingBox.FromPoints(circle.PolygonalVertexes(this.Configuration.ArcPoints));
+				else bounds = entity.GetBoundingBox();
+				if (!double.IsNaN(bounds.Min.X) && !double.IsInfinity(bounds.Min.X)) box = box.Merge(bounds);
+			}
+			visiting.Remove(record);
+			this._blockBounds[record] = box;
+			return box;
+		}
+
+		private Color resolveColor(IEntity entity)
+		{
+			if (entity.Color.IsByBlock) return this._insertColor;
+			var color = entity.GetActiveColor();
+			return color.IsByBlock || color.IsByLayer ? Color.Default : color;
+		}
+
+		private string colorSvg(IEntity entity) => this.colorSvg(this.resolveColor(entity));
 
 		private string colorSvg(Color color)
 		{
-			if (this.Layout != null && color.Equals(Color.Default))
+			if (color.Index == 7 && this.Configuration.BackgroundColor.HasValue)
+			{
+				var background = this.Configuration.BackgroundColor.Value;
+				color = 0.2126 * background.R + 0.7152 * background.G + 0.0722 * background.B > 127 ? Color.Black : Color.Default;
+			}
+			else if (this.Layout != null && color.Equals(Color.Default))
 			{
 				color = Color.Black;
 			}
@@ -276,8 +351,11 @@ namespace ACadSharp.IO.SVG
 
 			//A rx ry rotation large-arc-flag sweep-flag x y
 
-			arc.GetEndVertices(out XYZ start, out XYZ end);
-			var largeArc = Math.Abs(arc.Sweep) > MathHelper.PI ? 1 : 0;
+			XYZ start = arc.Center + arc.Radius * new XYZ(Math.Cos(arc.StartAngle), Math.Sin(arc.StartAngle), 0);
+			XYZ end = arc.Center + arc.Radius * new XYZ(Math.Cos(arc.EndAngle), Math.Sin(arc.EndAngle), 0);
+			double sweep = (arc.EndAngle - arc.StartAngle) % (2 * Math.PI);
+			if (sweep < 0) sweep += 2 * Math.PI;
+			var largeArc = sweep > Math.PI ? 1 : 0;
 
 			StringBuilder sb = new StringBuilder();
 
@@ -308,7 +386,7 @@ namespace ACadSharp.IO.SVG
 
 		private void writeCircle(Circle circle, Transform transform)
 		{
-			var loc = transform.ApplyTransform(circle.Center);
+			var loc = circle.Center;
 
 			this.WriteStartElement("circle");
 
@@ -435,7 +513,7 @@ namespace ACadSharp.IO.SVG
 
 		private void writeEntityHeader(IEntity entity, Transform transform, bool drawStroke = true)
 		{
-			Color color = entity.GetActiveColor();
+			Color color = this.resolveColor(entity);
 
 			this.WriteAttributeString("vector-effect", "non-scaling-stroke");
 
@@ -464,7 +542,7 @@ namespace ACadSharp.IO.SVG
 		{
 			this.WriteStartElement("g");
 
-			var patternId = this.writePattern(hatch);
+			var patternId = hatch.IsSolid ? null : this.writePattern(hatch);
 
 			List<Polyline3D> plines = new List<Polyline3D>();
 			foreach (Hatch.BoundaryPath path in hatch.Paths)
@@ -479,7 +557,7 @@ namespace ACadSharp.IO.SVG
 
 			this.WriteAttributeString("d", this.createPath(plines));
 
-			this.WriteAttributeString("fill", $"url(#{patternId})");
+			this.WriteAttributeString("fill", patternId == null ? this.colorSvg(hatch) : $"url(#{patternId})");
 
 			this.WriteEndElement();
 
@@ -496,7 +574,7 @@ namespace ACadSharp.IO.SVG
 
 		private string writePatternHeader(Hatch hatch)
 		{
-			string id = $"{hatch.Pattern.GetHashCode()}_{hatch.Pattern.Name}";
+			string id = $"hatch_{this._patternId++}_pattern";
 
 			this.WriteStartElement("pattern");
 
@@ -517,7 +595,7 @@ namespace ACadSharp.IO.SVG
 
 			this.WriteAttributeString("width", "100%");
 			this.WriteAttributeString("height", "100%");
-			this.WriteAttributeString("fill", this.colorSvg(hatch.Color));
+			this.WriteAttributeString("fill", this.colorSvg(hatch));
 
 			//rect
 			this.WriteEndElement();
@@ -538,7 +616,7 @@ namespace ACadSharp.IO.SVG
 			Dictionary<string, BoundingBox> patterns = new();
 			foreach (var item in hatch.Pattern.Lines)
 			{
-				var i = $"{item.GetHashCode()}_line";
+				var i = $"hatch_{this._patternId++}_line";
 				patterns.Add(i, new BoundingBox(XYZ.Zero, new XYZ(item.LineOffset, item.LineOffset, 0)));
 
 				//Each line works individually repeating itself every offset
@@ -571,7 +649,7 @@ namespace ACadSharp.IO.SVG
 				//this.WriteAttributeString("x2", 1.0d.ToSvg(this.Units));
 				//this.WriteAttributeString("y2", (item.LineOffset / 2).ToSvg(this.Units));
 
-				this.WriteAttributeString("stroke", this.colorSvg(hatch.GetActiveColor()));
+				this.WriteAttributeString("stroke", this.colorSvg(hatch));
 				this.WriteAttributeString("stroke-width", $"{this.Configuration.GetLineWeightValue(hatch.GetActiveLineWeightType(), this.Units).ToSvg(UnitsType.Millimeters)}");
 
 				if (item.DashLengths.Any())
@@ -620,18 +698,64 @@ namespace ACadSharp.IO.SVG
 
 		private void writeInsert(Insert insert, Transform transform)
 		{
-			var insertTransform = insert.GetTransform();
-			var merged = new Transform(transform.Matrix * insertTransform.Matrix);
-
-			this.WriteStartElement("g");
-			this.writeTransform(merged);
-
-			foreach (var e in insert.Block.Entities)
+			if (insert.Block == null || !this._activeBlocks.Add(insert.Block)) return;
+			this.WriteStartElement("g"); this.writeTransform(transform);
+			this.WriteStartElement("g"); this.writeTransform(insert.GetTransform());
+			var parentColor = this._insertColor; var parentPath = this._insertPath;
+			this._insertColor = this.resolveColor(insert);
+			this._insertPath = parentPath.Length == 0 ? insert.Handle.ToString("X") : parentPath + "/" + insert.Handle.ToString("X");
+			try
 			{
-				this.writeEntity(e);
+				var tags = new HashSet<string>(insert.Attributes.Select(a => a.Tag), StringComparer.OrdinalIgnoreCase);
+				bool reusable = !this.Configuration.WriteObjectIds && insert.Attributes.Count == 0
+					&& insert.Block.Entities.Any() && insert.Block.Entities.All(e => e is Hatch hatch && hatch.IsSolid && hatch.Color.IsTrueColor);
+				if (reusable)
+				{
+					if (!this._blockSymbols.TryGetValue(insert.Block, out string id))
+					{
+						id = "cad_block_" + this._blockSymbols.Count;
+						this._blockSymbols.Add(insert.Block, id);
+						this.WriteStartElement("defs"); this.WriteStartElement("g"); this.WriteAttributeString("id", id);
+						foreach (var entity in insert.Block.Entities) this.writeEntity(entity);
+						this.WriteEndElement(); this.WriteEndElement();
+					}
+					this.WriteStartElement("use"); this.WriteAttributeString("href", "#" + this._blockSymbols[insert.Block]); this.WriteEndElement();
+				}
+				else
+				{
+				foreach (var entity in insert.Block.Entities)
+				{
+					if (entity is AttributeDefinition definition && (definition.Flags.HasFlag(AttributeFlags.Hidden) || tags.Contains(definition.Tag))) continue;
+					this.writeEntity(entity);
+				}
+				}
+				this.WriteEndElement();
+				foreach (var attribute in insert.Attributes.Where(a => !a.Flags.HasFlag(AttributeFlags.Hidden))) this.writeEntity(attribute);
 			}
-
+			finally { this._insertColor = parentColor; this._insertPath = parentPath; this._activeBlocks.Remove(insert.Block); }
 			this.WriteEndElement();
+		}
+
+		private void writeLeader(Leader leader, Transform transform)
+		{
+			if (leader.Vertices.Count < 2) return;
+			IEnumerable<XYZ> points = leader.Vertices;
+			if (leader.PathType == LeaderPathType.Spline)
+			{
+				var spline = new Spline(); spline.FitPoints.AddRange(leader.Vertices);
+				spline.UpdateFromFitPoints(); points = spline.PolygonalVertexes(this.Configuration.ArcPoints);
+			}
+			this.WriteStartElement("polyline"); this.writeEntityHeader(leader, transform);
+			this.WriteAttributeString("points", this.svgPoints(points, transform)); this.WriteAttributeString("fill", "none"); this.WriteEndElement();
+			if (!leader.ArrowHeadEnabled) return;
+			var tip = leader.Vertices[0]; var next = leader.Vertices.FirstOrDefault(p => p.X != tip.X || p.Y != tip.Y);
+			double length = Math.Sqrt((next.X - tip.X) * (next.X - tip.X) + (next.Y - tip.Y) * (next.Y - tip.Y));
+			if (length == 0) return;
+			double size = leader.Style.ArrowSize * leader.Style.ScaleFactor;
+			double dx = (next.X - tip.X) / length * size, dy = (next.Y - tip.Y) / length * size;
+			var corners = new[] { tip, new XYZ(tip.X + dx - dy / 3, tip.Y + dy + dx / 3, 0), new XYZ(tip.X + dx + dy / 3, tip.Y + dy - dx / 3, 0) };
+			this.WriteStartElement("polygon"); this.writeEntityHeader(leader, transform, false);
+			this.WriteAttributeString("points", this.svgPoints(corners, transform)); this.WriteAttributeString("fill", this.colorSvg(leader)); this.WriteEndElement();
 		}
 
 		private void writeLine(Line line, Transform transform)
@@ -658,7 +782,7 @@ namespace ACadSharp.IO.SVG
 			this.WriteAttributeString("cx", point.Location.X);
 			this.WriteAttributeString("cy", point.Location.Y);
 
-			this.WriteAttributeString("fill", this.colorSvg(point.GetActiveColor()));
+			this.WriteAttributeString("fill", this.colorSvg(point));
 
 			this.WriteEndElement();
 		}
@@ -708,30 +832,12 @@ namespace ACadSharp.IO.SVG
 
 			this.writeTransform(translation: insert.ToPixelSize(this.Units), scale: new XYZ(1, -1, 0), rotation: text.Rotation != 0 ? text.Rotation : null);
 
-			this.WriteAttributeString("fill", this.colorSvg(text.GetActiveColor()));
+			this.WriteAttributeString("fill", this.colorSvg(text));
 
-			//<text x="20" y="35" class="small">My</text>
-			this.WriteStartAttribute("style");
-			this.WriteValue("font:");
-			this.WriteValue(text.Height.ToSvg(this.Units));
-			if (this.Units == UnitsType.Unitless)
-			{
-				this.WriteValue("px");
-			}
-
-			if (text.Style.TrueType.HasFlag(FontFlags.Bold))
-			{
-				this.WriteValue("bold");
-			}
-
-			if (text.Style.TrueType.HasFlag(FontFlags.Italic))
-			{
-				this.WriteValue("italic");
-			}
-
-			this.WriteValue(" ");
-			this.WriteValue(Path.GetFileNameWithoutExtension(text.Style.Filename));
-			this.WriteEndAttribute();
+			this.WriteAttributeString("font-size", text.Height.ToSvg(this.Units) + (this.Units == UnitsType.Unitless ? "px" : ""));
+			if (text.Style.TrueType.HasFlag(FontFlags.Bold)) this.WriteAttributeString("font-weight", "bold");
+			if (text.Style.TrueType.HasFlag(FontFlags.Italic)) this.WriteAttributeString("font-style", "italic");
+			this.WriteAttributeString("font-family", Path.GetFileNameWithoutExtension(text.Style.Filename));
 
 			switch (text)
 			{
@@ -841,7 +947,7 @@ namespace ACadSharp.IO.SVG
 
 			string pts = this.svgPoints([solid.FirstCorner, solid.SecondCorner, solid.ThirdCorner, solid.FourthCorner], transform);
 			this.WriteAttributeString("points", pts);
-			this.WriteAttributeString("fill", this.colorSvg(solid.GetActiveColor()));
+			this.WriteAttributeString("fill", this.colorSvg(solid));
 
 			this.WriteEndElement();
 		}
@@ -854,11 +960,9 @@ namespace ACadSharp.IO.SVG
 
 		private void writeTransform(Transform transform)
 		{
-			XYZ? translation = transform.Translation != XYZ.Zero ? transform.Translation : null;
-			XYZ? scale = transform.Scale != new XYZ(1) ? transform.Scale : null;
-			double? rotation = transform.EulerRotation.Z != 0 ? transform.EulerRotation.Z : null;
-
-			this.writeTransform(translation: translation, scale: scale, rotation: rotation);
+			var m = transform.Matrix;
+			var values = new[] { m.M00, m.M01, m.M10, m.M11, m.M30.ToPixelSize(this.Units), m.M31.ToPixelSize(this.Units) };
+			this.WriteAttributeString("transform", "matrix(" + string.Join(",", values.Select(v => v.ToString("R", CultureInfo.InvariantCulture))) + ")");
 		}
 
 		private void writeTransform(string name = "transform", XYZ? translation = null, XYZ? scale = null, double? rotation = null)
