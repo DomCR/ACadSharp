@@ -116,6 +116,7 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 		Data.Add(new(nameof(SingleCaseGenerator.SingleMaterial)));
 		Data.Add(new(nameof(SingleCaseGenerator.LeaderWithArrowHead)));
 		Data.Add(new(nameof(SingleCaseGenerator.SortedXRecords)));
+		Data.Add(new(nameof(SingleCaseGenerator.LargeDictionary)));
 		Data.Add(new(nameof(SingleCaseGenerator.ProxyEntityTrueColor)));
 		Data.Add(new(nameof(SingleCaseGenerator.ProxyGraphics)));
 		Data.Add(new(nameof(SingleCaseGenerator.ProxyGraphicsLwPolyline)));
@@ -3467,6 +3468,29 @@ public abstract class WriterSingleObjectTests : IOTestsBase
 
 				Assert.NotNull(result);
 				EntityComparator.IsEqual(wipeout, result);
+			};
+		}
+
+		public void LargeDictionary()
+		{
+			CadDictionary dictionary = new CadDictionary("LARGE_DICTIONARY");
+			for (int i = 0; i < 2000; i++)
+			{
+				XRecord record = new XRecord($"RECORD_{i}");
+				record.CreateEntry(90, i);
+				dictionary.Add(record);
+			}
+			this.Document.RootDictionary.Add(dictionary);
+
+			this.AssertRoundtrip = (doc) =>
+			{
+				Assert.True(doc.RootDictionary.TryGetEntry("LARGE_DICTIONARY", out CadDictionary result));
+				Assert.Equal(2000, result.EntryNames.Length);
+				for (int i = 0; i < 2000; i++)
+				{
+					Assert.True(result.TryGetEntry($"RECORD_{i}", out XRecord record));
+					Assert.Equal(i, Convert.ToInt32(record.Entries.Single().Value));
+				}
 			};
 		}
 
