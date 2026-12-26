@@ -859,10 +859,13 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		//Numitems L number of dictionary items
 		List<NonGraphicalObject> entries = new List<NonGraphicalObject>();
 		List<(string, ulong)> handleNamePair = new();
-		for (int i = 0; i < dictionary.EntryHandles.Length; i++)
+		// EntryHandles and EntryNames build a new array on every access: read them once
+		ulong[] entryHandles = dictionary.EntryHandles;
+		string[] entryNames = dictionary.EntryNames;
+		for (int i = 0; i < entryHandles.Length; i++)
 		{
-			var handle = dictionary.EntryHandles[i];
-			var name = dictionary.EntryNames[i];
+			var handle = entryHandles[i];
+			var name = entryNames[i];
 			var item = dictionary.GetEntry<NonGraphicalObject>(name);
 
 			if (this.skipEntry(item))

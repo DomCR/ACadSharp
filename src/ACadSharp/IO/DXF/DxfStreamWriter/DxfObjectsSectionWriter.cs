@@ -39,10 +39,13 @@ internal class DxfObjectsSectionWriter : DxfSectionWriterBase
 		this._writer.Write(280, dict.HardOwnerFlag);
 		this._writer.Write(281, (int)dict.ClonningFlags);
 
-		for (int i = 0; i < dict.EntryHandles.Length; i++)
+		// EntryHandles and EntryNames build a new array on every access: read them once
+		ulong[] entryHandles = dict.EntryHandles;
+		string[] entryNames = dict.EntryNames;
+		for (int i = 0; i < entryHandles.Length; i++)
 		{
-			var handle = dict.EntryHandles[i];
-			var entryName = dict.EntryNames[i];
+			var handle = entryHandles[i];
+			var entryName = entryNames[i];
 			var entry = dict.GetEntry<NonGraphicalObject>(entryName);
 
 			if (entry is XRecord && !this.Configuration.WriteXRecords)
