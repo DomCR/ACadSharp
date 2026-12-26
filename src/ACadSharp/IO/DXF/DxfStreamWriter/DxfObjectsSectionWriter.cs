@@ -303,7 +303,7 @@ internal class DxfObjectsSectionWriter : DxfSectionWriterBase
 
 		this._writer.Write(146, layout.Elevation, map);
 
-		this._writer.Write(76, (short)0, map);
+		this._writer.Write(76, (short)layout.UcsOrthographicType, map);
 
 		this._writer.WriteHandle(330, layout.AssociatedBlock, map);
 	}
@@ -646,7 +646,7 @@ internal class DxfObjectsSectionWriter : DxfSectionWriterBase
 		this._writer.Write(90, variables.ClassVersion, map);
 		this._writer.Write(70, variables.IsDisplayFrameShown ? 1 : 0, map);
 		this._writer.Write(71, (short)variables.DisplayQuality, map);
-		this._writer.Write(72, (short)variables.DisplayQuality, map);
+		this._writer.Write(72, (short)variables.Units, map);
 	}
 
 	protected void writeScale(Scale scale)
@@ -713,7 +713,7 @@ internal class DxfObjectsSectionWriter : DxfSectionWriterBase
 				case GroupCodeValueType.ObjectId:
 				case GroupCodeValueType.ExtendedDataHandle:
 					var obj = e.Value as IHandledCadObject;
-					if(obj == null)
+					if (obj == null)
 					{
 						continue;
 					}
@@ -1412,7 +1412,11 @@ internal class DxfObjectsSectionWriter : DxfSectionWriterBase
 		this._writer.Write(170, cellStyle.CellAlignment);
 
 		this._writer.Write(62, cellStyle.ContentColor.GetApproxIndex());
+		if (cellStyle.IsFillColorOn)
+		{
 		this._writer.Write(63, cellStyle.BackgroundColor.GetApproxIndex());
+		}
+
 		this._writer.Write(283, cellStyle.IsFillColorOn ? 1 : 0);
 
 		this._writer.Write(90, (int)cellStyle.Type);

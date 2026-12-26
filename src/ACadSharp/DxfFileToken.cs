@@ -8,6 +8,8 @@ public static class DxfFileToken
 
 	public const string AcdsSchema = "ACDSSCHEMA";
 
+	public const string AcIdBlockReference = "ACIDBLOCKREFERENCE";
+
 	public const string AcmBalloon = "ACMBALLOON";
 
 	public const string AcmPartList = "ACMPARTLIST";
@@ -23,6 +25,8 @@ public static class DxfFileToken
 	public const string Block = "BLOCK";
 
 	public const string BlocksSection = "BLOCKS";
+
+	public const string CellValue = "CELL_VALUE";
 
 	public const string ClassEntry = "CLASS";
 

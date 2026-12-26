@@ -1515,13 +1515,13 @@ namespace ACadSharp.IO.DWG
 				//DIMLIM B 72
 				dimStyle.LimitsGeneration = this._objectReader.ReadBit();
 				//DIMTIH B 73
-				dimStyle.TextOutsideHorizontal = this._objectReader.ReadBit();
-				//DIMTOH B 74
-				dimStyle.SuppressFirstExtensionLine = this._objectReader.ReadBit();
-				//DIMSE1 B 75
-				dimStyle.SuppressSecondExtensionLine = this._objectReader.ReadBit();
-				//DIMSE2 B 76
 				dimStyle.TextInsideHorizontal = this._objectReader.ReadBit();
+				//DIMTOH B 74
+				dimStyle.TextOutsideHorizontal = this._objectReader.ReadBit();
+				//DIMSE1 B 75
+				dimStyle.SuppressFirstExtensionLine = this._objectReader.ReadBit();
+				//DIMSE2 B 76
+				dimStyle.SuppressSecondExtensionLine = this._objectReader.ReadBit();
 				//DIMALT B 170
 				dimStyle.AlternateUnitDimensioning = this._objectReader.ReadBit();
 				//DIMTOFL B 172
@@ -1951,8 +1951,10 @@ namespace ACadSharp.IO.DWG
 
 				//Isbylayerlt B 1 if bylayer linetype, else 0
 				if (!this._objectReader.ReadBit())
+				{
 					//6 [LTYPE (hard pointer)] (present if Isbylayerlt is 0)
 					template.LineTypeHandle = this.handleReference();
+				}
 			}
 
 			//R13-R2000 Only:
@@ -3924,9 +3926,9 @@ namespace ACadSharp.IO.DWG
 			//Drawing dir BS 72 Left to right, etc.; see DXF doc
 			mtext.DrawingDirection = (DrawingDirectionType)this._objectReader.ReadBitShort();
 			//Extents ht BD ---Undocumented and not present in DXF or entget
-			this._objectReader.ReadBitDouble();
+			mtext.VerticalHeight = this._objectReader.ReadBitDouble();
 			//Extents wid BD ---Undocumented and not present in DXF or entget
-			this._objectReader.ReadBitDouble();
+			mtext.HorizontalWidth = this._objectReader.ReadBitDouble();
 			//Text TV 1 All text in one long string
 			mtext.Value = this._textReader.ReadVariableText();
 
@@ -5429,17 +5431,6 @@ namespace ACadSharp.IO.DWG
 			return template;
 		}
 
-		private CadTemplate readSurface<T>(CadModelerGeometryTemplate<T> template)
-			where T : Surface, new()
-		{
-			this.readModelerGeometry(template);
-
-			//The AcDbSurface data (isoline counts) and the surface subclass data
-			//(sweep, loft and revolve parameters) that follow are not decoded yet;
-			//the object data is length delimited, so the unread tail is skipped
-			return template;
-		}
-
 		private CadTemplate readSortentsTable()
 		{
 			SortEntitiesTable sortTable = new SortEntitiesTable();
@@ -5809,6 +5800,9 @@ namespace ACadSharp.IO.DWG
 
 			switch (c.DxfName)
 			{
+				case DxfFileToken.AcIdBlockReference:
+					template = this.readInsert();
+					break;
 				case DxfFileToken.AcmPartRef:
 					template = this.readAcmPartRef();
 					break;
@@ -5912,10 +5906,10 @@ namespace ACadSharp.IO.DWG
 					template = this.readSurface(new CadModelerGeometryTemplate<Surface>());
 					break;
 				case DxfFileToken.EntityExtrudedSurface:
-					template = this.readSurface(new CadModelerGeometryTemplate<ExtrudedSurface>());
+					template = this.readExtrudedSurface();
 					break;
 				case DxfFileToken.EntityLoftedSurface:
-					template = this.readSurface(new CadModelerGeometryTemplate<LoftedSurface>());
+					template = this.readLoftedSurface();
 					break;
 				case DxfFileToken.EntityNurbSurface:
 					template = this.readSurface(new CadModelerGeometryTemplate<NurbSurface>());
@@ -5924,10 +5918,10 @@ namespace ACadSharp.IO.DWG
 					template = this.readSurface(new CadModelerGeometryTemplate<PlaneSurface>());
 					break;
 				case DxfFileToken.EntityRevolvedSurface:
-					template = this.readSurface(new CadModelerGeometryTemplate<RevolvedSurface>());
+					template = this.readRevolvedSurface();
 					break;
 				case DxfFileToken.EntitySweptSurface:
-					template = this.readSurface(new CadModelerGeometryTemplate<SweptSurface>());
+					template = this.readSweptSurface();
 					break;
 				case DxfFileToken.ObjectRasterVariables:
 					template = this.readRasterVariables();
@@ -6456,38 +6450,6 @@ namespace ACadSharp.IO.DWG
 			this.handleReference();
 			//External reference block handle (hard pointer)
 			template.BlockHandle = this.handleReference();
-
-			return template;
-		}
-
-		private CadTemplate readVisualStyle()
-		{
-			VisualStyle visualStyle = new VisualStyle();
-			CadTemplate<VisualStyle> template = new CadTemplate<VisualStyle>(visualStyle);
-
-			this.readCommonNonEntityData(template);
-
-			//WARNING: this object is not documented, the fields have been found using exploration methods and matching them with the dxf file
-
-			//2 Name
-			visualStyle.Name = this._textReader.ReadVariableText();
-			//70
-			visualStyle.Type = this._objectReader.ReadBitLong();
-
-			//177
-			var value177 = _objectReader.ReadBitShort();
-			//291 Internal use only flag
-			var value291 = this._objectReader.ReadBit();
-
-			//70 Count then repeat 90 and 176
-			int count = this._objectReader.ReadBitLong();
-
-#if TEST
-			var objValues = DwgStreamReaderBase.Explore(_objectReader);
-			var textValues = DwgStreamReaderBase.Explore(_textReader);
-#endif
-
-			//TODO: Finish dwg implementation for VisualStyle (avoids noise in the logs)
 
 			return template;
 		}

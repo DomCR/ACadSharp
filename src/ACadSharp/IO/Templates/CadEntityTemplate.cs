@@ -3,7 +3,6 @@ using ACadSharp.Entities.ProxyGraphics;
 using ACadSharp.Objects;
 using ACadSharp.Tables;
 using CSUtilities.Extensions;
-using System.Collections.Generic;
 
 namespace ACadSharp.IO.Templates;
 
@@ -117,7 +116,7 @@ internal class CadEntityTemplate : CadTemplate<Entity>
 			this.CadObject.Material = material;
 		}
 
-		if (this.ProxyGraphics != null && !builder.IgnoreProxyGraphics)
+		if (this.ProxyGraphics != null)
 		{
 			this.CadObject.ProxyGeometries.AddRange(ProxyGeometryReader.ReadGeometries(builder, this.ProxyGraphics));
 		}

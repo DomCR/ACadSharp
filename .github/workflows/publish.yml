@@ -3,23 +3,42 @@ name: Publish NuGet package
 on:
  workflow_dispatch:
  release:
-    branches: [ master ]
+    types: [published]
+
+defaults:
+  run:
+    working-directory: ./src
 
 jobs:
- build:
+ build-and-publish:
+   permissions:
+     contents: read
+     id-token: write
    runs-on: windows-latest
    steps:
-   - uses: actions/checkout@v3
-     with: 
-       submodules: true
+   - uses: actions/checkout@v4
+     with:
+       submodules: recursive
        fetch-depth: 0
-   - name: Publish NuGet package
-     working-directory: src
+   - name: Setup Submodules
+     run: git submodule update --force --recursive --init
+   - name: Restore and Build
      run: |
-         git submodule update --force --recursive --init --remote
          dotnet restore
          dotnet build --configuration Release
-         dotnet pack ./ACadSharp/ACadSharp.csproj --configuration Release
+   - name: Test with the dotnet CLI
+     run: dotnet test --configuration Release --no-build --no-restore --framework net9.0
+   - name: Pack
+     run: dotnet pack ./ACadSharp/ACadSharp.csproj --configuration Release --no-build
+   - name: NuGet login
+     uses: NuGet/login@v1
+     id: login
+     with:
+       user: ${{ secrets.NUGET_USER }}
+   - name: Publish NuGet package
+     env:
+       NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+     run: |
          foreach($file in (Get-ChildItem ./nupkg -Recurse -Include *.nupkg)) {
-              dotnet nuget push $file --api-key "${{ secrets.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+              dotnet nuget push $file --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json --skip-duplicate
          }

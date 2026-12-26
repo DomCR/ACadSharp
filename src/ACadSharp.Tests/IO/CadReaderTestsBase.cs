@@ -3,17 +3,14 @@ using ACadSharp.IO;
 using ACadSharp.Tables;
 using ACadSharp.Tests.TestModels;
 using System;
-using System.Collections.Generic;
 using Xunit;
 using Xunit.Abstractions;
 
 namespace ACadSharp.Tests.IO;
 
-public abstract class CadReaderTestsBase<T> : IOTestsBase, IDisposable
+public abstract class CadReaderTestsBase<T> : IOTestsBase
 	where T : ICadReader
 {
-	protected readonly Dictionary<string, CadDocument> _documents = new Dictionary<string, CadDocument>();  //TODO: this does not store the document readed
-
 	public CadReaderTestsBase(ITestOutputHelper output) : base(output)
 	{
 	}
@@ -27,29 +24,29 @@ public abstract class CadReaderTestsBase<T> : IOTestsBase, IDisposable
 
 	public virtual void AssertDocumentContent(FileModel test)
 	{
-		CadDocument doc = this.getDocument(test, false);
-
-		if (doc.Header.Version < ACadVersion.AC1012)
+		if (test.FileVersion < ACadVersion.AC1012)
 		{
 			//Older version do not keep the handles for tables and other objects like block_records
 			return;
 		}
+
+		CadDocument doc = this.getDocument(test, false);
 
 		this._docIntegrity.AssertDocumentContent(doc);
 	}
 
 	public virtual void AssertDocumentDefaults(FileModel test)
 	{
-		CadDocument doc = this.getDocument(test);
-
-		Assert.NotNull(doc.SummaryInfo);
-
-		if (doc.Header.Version < ACadVersion.AC1012)
+		if (test.FileVersion < ACadVersion.AC1012)
 		{
 			//Older version do not keep the handles for tables and other objects like block_records
 			//This can be fixed if the document creates the default entries manually
 			return;
 		}
+
+		CadDocument doc = this.getDocument(test);
+
+		Assert.NotNull(doc.SummaryInfo);
 
 		this._docIntegrity.AssertDocumentDefaults(doc);
 	}
@@ -71,6 +68,12 @@ public abstract class CadReaderTestsBase<T> : IOTestsBase, IDisposable
 
 	public virtual void AssertDocumentTree(FileModel test)
 	{
+		if (test.FileVersion < ACadVersion.AC1012)
+		{
+			//Older version do not keep the handles for tables and other objects like block_records
+			return;
+		}
+
 		CadDocument doc = this.getDocument(test, false);
 
 		this._docIntegrity.AssertDocumentTree(doc);
@@ -100,11 +103,6 @@ public abstract class CadReaderTestsBase<T> : IOTestsBase, IDisposable
 		}
 	}
 
-	public void Dispose()
-	{
-		this._documents.Clear();
-	}
-
 	public virtual void OnProgressTest(FileModel test)
 	{
 		CadDocument doc = this.getDocument(test, false, true);
@@ -128,9 +126,6 @@ public abstract class CadReaderTestsBase<T> : IOTestsBase, IDisposable
 
 	protected CadDocument getDocument(FileModel test, bool addNotificationEvent = true, bool addProgressEvent = false)
 	{
-		if (this._documents.TryGetValue(test.Path, out var doc))
-			return doc;
-
 		using (ICadReader reader = CadReaderFactory.CreateReader(test.Path))
 		{
 			if (addNotificationEvent)
@@ -143,11 +138,7 @@ public abstract class CadReaderTestsBase<T> : IOTestsBase, IDisposable
 				reader.OnProgress += this.onProgress;
 			}
 
-			doc = reader.Read();
+			return reader.Read();
 		}
-
-		this._documents.Add(test.Path, doc);
-
-		return doc;
 	}
 }

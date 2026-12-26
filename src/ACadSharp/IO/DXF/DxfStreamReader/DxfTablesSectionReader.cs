@@ -249,6 +249,15 @@ internal class DxfTablesSectionReader : DxfSectionReaderBase
 
 		while (this._reader.DxfCode != DxfCode.Start)
 		{
+			//Some applications write entries without a name: the name is left empty
+			//and Table.Add gives the entry a generated one
+			if (this._reader.Code == 2 && string.IsNullOrWhiteSpace(this._reader.ValueAsString))
+			{
+				this._builder.Notify($"Entry without a name found in {template.CadObject.ObjectName} at line {this._reader.Position}", NotificationType.Warning);
+				this._reader.ReadNext();
+				continue;
+			}
+
 			if (!readEntry(template, map.SubClasses[template.CadObject.SubclassMarker]))
 			{
 				this.readCommonTableEntryCodes(template, out bool isExtendedData, map);
@@ -692,6 +701,7 @@ internal class DxfTablesSectionReader : DxfSectionReaderBase
 					template.Segment.ShapeNumber = (short)this._reader.ValueAsInt;
 					break;
 				case 340:
+					template.StyleHandle = this._reader.ValueAsHandle;
 					break;
 				default:
 					this._builder.Notify($"[LineTypeSegment] Unhandeled dxf code {this._reader.Code} with value {this._reader.ValueAsString}, positon {this._reader.Position}", NotificationType.None);

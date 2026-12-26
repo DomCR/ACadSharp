@@ -5,6 +5,7 @@ using CSMath;
 using CSUtilities.Converters;
 using System;
 using System.IO;
+using System.Linq;
 using static ACadSharp.Entities.TableEntity;
 using static ACadSharp.Entities.TableEntity.TableBreakData;
 using static ACadSharp.IO.Templates.CadTableEntityTemplate;
@@ -88,26 +89,16 @@ internal partial class DwgObjectReader : DwgSectionIO
 			switch (size)
 			{
 				case 16:
-					{
-						int year = LittleEndianConverter.Instance.ToInt16(array, 0);
-						int month = LittleEndianConverter.Instance.ToInt16(array, 2);
-						int day = LittleEndianConverter.Instance.ToInt16(array, 6);
-						int hour = LittleEndianConverter.Instance.ToInt16(array, 8);
-						int minute = LittleEndianConverter.Instance.ToInt16(array, 10);
-						int second = LittleEndianConverter.Instance.ToInt16(array, 12);
-						int millisecond = LittleEndianConverter.Instance.ToInt16(array, 14);
-
-						return new System.DateTime(year, month, day, hour, minute, second, millisecond);
-					}
+					return CadUtils.FromSystemTime(array);
 				case 14:
 					{
-						int year = LittleEndianConverter.Instance.ToInt16(array, 0);
-						int month = LittleEndianConverter.Instance.ToInt16(array, 2);
-						int day = LittleEndianConverter.Instance.ToInt16(array, 4);
-						int hour = LittleEndianConverter.Instance.ToInt16(array, 6);
-						int minute = LittleEndianConverter.Instance.ToInt16(array, 8);
-						int second = LittleEndianConverter.Instance.ToInt16(array, 10);
-						int millisecond = LittleEndianConverter.Instance.ToInt16(array, 12);
+						int year = LittleEndianConverter.Instance.ToInt16(array.Take(2).ToArray());
+						int month = LittleEndianConverter.Instance.ToInt16(array.Skip(2).Take(2).ToArray());
+						int day = LittleEndianConverter.Instance.ToInt16(array.Skip(4).Take(2).ToArray());
+						int hour = LittleEndianConverter.Instance.ToInt16(array.Skip(6).Take(2).ToArray());
+						int minute = LittleEndianConverter.Instance.ToInt16(array.Skip(8).Take(2).ToArray());
+						int second = LittleEndianConverter.Instance.ToInt16(array.Skip(10).Take(2).ToArray());
+						int millisecond = LittleEndianConverter.Instance.ToInt16(array.Skip(12).Take(2).ToArray());
 
 						return new System.DateTime(year, month, day, hour, minute, second, millisecond);
 					}
@@ -122,13 +113,51 @@ internal partial class DwgObjectReader : DwgSectionIO
 				return null;
 			}
 
-			long high = BigEndianConverter.Instance.ToInt32(array, 0);
-			long low = BigEndianConverter.Instance.ToInt32(array, 4);
+			long high = BigEndianConverter.Instance.ToInt32(array.Take(4).ToArray());
+			long low = BigEndianConverter.Instance.ToInt32(array.Skip(4).Take(4).ToArray());
 
 			long seconds = (high << 32) | (low & 0xFFFFFFFFL);
 
 			return new System.DateTime(1970, 1, 1, 0, 0, 0, System.DateTimeKind.Utc).AddSeconds(seconds);
 		}
+	}
+
+	private CadTemplate readExtrudedSurface()
+	{
+		var surface = new ExtrudedSurface();
+		var template = new CadModelerGeometryTemplate<ExtrudedSurface>(surface);
+
+		this.readSurface(template);
+
+		surface.DraftAngle = this._mergedReaders.ReadBitDouble();
+		surface.DraftStartDistance = this._mergedReaders.ReadBitDouble();
+		surface.DraftEndDistance = this._mergedReaders.ReadBitDouble();
+		surface.TwistAngle = this._mergedReaders.ReadBitDouble();
+		surface.ScaleFactor = this._mergedReaders.ReadBitDouble();
+		surface.AlignAngle = this._mergedReaders.ReadBitDouble();
+		surface.IsSolid = this._mergedReaders.ReadBit();
+		surface.SweepAlignment = (SweepAlignment)this._mergedReaders.ReadBitShort();
+		surface.Unknown71 = this._mergedReaders.ReadBitShort();
+		surface.AlignStart = this._mergedReaders.ReadBit();
+		surface.Bank = this._mergedReaders.ReadBit();
+		surface.BasePointSet = this._mergedReaders.ReadBit();
+		surface.ReferenceVector = this._mergedReaders.Read3BitDouble();
+		surface.SweepEntityTransformComputed = this._mergedReaders.ReadBit();
+		surface.PathEntityTransformComputed = this._mergedReaders.ReadBit();
+		surface.SweepEntityTransform = this.readMatrix4();
+		surface.PathEntityTransform = this.readMatrix4();
+
+		surface.Direction = this._mergedReaders.Read3BitDouble();
+		surface.ExtrusionTransform = this.readMatrix4();
+
+		surface.ClassId = this._mergedReaders.ReadBitLong();
+		var dataSize = this._mergedReaders.ReadBitLong();
+		if (dataSize > 0)
+		{
+			surface.BinaryData = this._mergedReaders.ReadBytes((dataSize + 7) / 8);
+		}
+
+		return template;
 	}
 
 	private System.Guid readGuid()
@@ -147,6 +176,68 @@ internal partial class DwgObjectReader : DwgSectionIO
 		return new Guid(a, b, c, d, e, f, g, h, i, j, k);
 	}
 
+	private CadTemplate readLoftedSurface()
+	{
+		var surface = new LoftedSurface();
+		var template = new CadModelerGeometryTemplate<LoftedSurface>(surface);
+
+		this.readSurface(template);
+
+		surface.LoftTransform = this.readMatrix4();
+
+		int ncrosses = this._mergedReaders.ReadBitShort();
+		int nguides = this._mergedReaders.ReadBitShort();
+
+		bool hasPath = this._mergedReaders.ReadBit();
+
+		surface.StartDraftAngle = this._mergedReaders.ReadBitDouble();
+		surface.EndDraftAngle = this._mergedReaders.ReadBitDouble();
+		surface.StartDraftMagnitude = this._mergedReaders.ReadBitDouble();
+		surface.EndDraftMagnitude = this._mergedReaders.ReadBitDouble();
+		surface.ArcLengthParameterization = this._mergedReaders.ReadBit();
+		surface.NoTwist = this._mergedReaders.ReadBit();
+		surface.AlignDirection = this._mergedReaders.ReadBit();
+		surface.SimpleSurfaces = this._mergedReaders.ReadBit();
+		surface.ClosedSurfaces = this._mergedReaders.ReadBit();
+		surface.IsSolid = this._mergedReaders.ReadBit();
+		surface.RuledSurface = this._mergedReaders.ReadBit();
+		surface.VirtualGuide = this._mergedReaders.ReadBit();
+		surface.PlaneNormalLofting = (LoftPlaneNormalType)this._mergedReaders.ReadBitShort();
+
+		for (int i = 0; i < ncrosses; i++)
+		{
+			LoftedSurface.Profile cross = this.readLoftedSurfaceProfile();
+			surface.CrossSections.Add(cross);
+		}
+
+		for (int j = 0; j < nguides; j++)
+		{
+			LoftedSurface.Profile guide = this.readLoftedSurfaceProfile();
+			surface.Guides.Add(guide);
+		}
+
+		if (hasPath)
+		{
+			surface.Path = this.readLoftedSurfaceProfile();
+		}
+
+		return template;
+	}
+
+	private LoftedSurface.Profile readLoftedSurfaceProfile()
+	{
+		var profile = new LoftedSurface.Profile();
+		profile.ClassId = this._mergedReaders.ReadBitLong();
+
+		var dataSize = this._mergedReaders.ReadBitLong();
+		if (dataSize > 0)
+		{
+			profile.BinaryData = this._mergedReaders.ReadBytes((dataSize + 7) / 8);
+		}
+
+		return profile;
+	}
+
 	private CadModelerGeometryTemplate<T> readModelerGeometry<T>(CadModelerGeometryTemplate<T> template)
 		where T : ModelerGeometry, new()
 	{
@@ -161,8 +252,8 @@ internal partial class DwgObjectReader : DwgSectionIO
 			var hasData = this._mergedReaders.ReadBit();
 			if (!hasData)
 			{
-				this.readModelerGeometryData(template);
-				return template;
+				this.readModelerGeometryData(template, out byte[] data);
+				template.CadObject.AcisData = data;
 			}
 		}
 
@@ -201,7 +292,8 @@ internal partial class DwgObjectReader : DwgSectionIO
 				var silhouette = new ModelerGeometry.Silhouette();
 
 				//VP id BL X
-				silhouette.ViewportId = this._mergedReaders.ReadBitLongLong();
+				silhouette.ViewportId = this.R2010Plus ?
+					this._mergedReaders.ReadBitLongLong() : this._mergedReaders.ReadBitLong();
 				//VP Target 3BD X
 				silhouette.ViewportTarget = this._mergedReaders.Read3BitDouble();
 				//VP dir. From target 3BD X
@@ -233,7 +325,8 @@ internal partial class DwgObjectReader : DwgSectionIO
 			//for these items either).
 			if (!this._mergedReaders.ReadBit())
 			{
-				this.readModelerGeometryData(template);
+				this.readModelerGeometryData(template, out byte[] data);
+				template.CadObject.WireframeAcisData = data;
 			}
 		}
 
@@ -263,9 +356,11 @@ internal partial class DwgObjectReader : DwgSectionIO
 		return template;
 	}
 
-	private void readModelerGeometryData<T>(CadEntityTemplate<T> template)
-			where T : ModelerGeometry, new()
+	private void readModelerGeometryData<T>(CadEntityTemplate<T> template, out byte[] data)
+		where T : ModelerGeometry, new()
 	{
+		data = Array.Empty<byte>();
+
 		//Unknown bit B X
 		bool unknown = this._mergedReaders.ReadBit();
 
@@ -285,7 +380,8 @@ internal partial class DwgObjectReader : DwgSectionIO
 					int blockSize = this._mergedReaders.ReadBitLong();
 					while (blockSize > 0)
 					{
-						byte[] block = AcisTextCodec.Decode(this._mergedReaders.ReadBytes(blockSize));
+						var arr = this._mergedReaders.ReadBytes(blockSize);
+						byte[] block = AcisEncryption.Decode(arr);
 						stream.Write(block, 0, block.Length);
 
 						blockSize = this._mergedReaders.ReadBitLong();
@@ -293,7 +389,7 @@ internal partial class DwgObjectReader : DwgSectionIO
 
 					if (stream.Length > 0)
 					{
-						template.CadObject.AcisData = stream.ToArray();
+						data = stream.ToArray();
 					}
 				}
 				break;
@@ -312,8 +408,8 @@ internal partial class DwgObjectReader : DwgSectionIO
 
 				if (remainingBytes > 0)
 				{
-					byte[] data = this._mergedReaders.ReadBytes(remainingBytes);
-					template.CadObject.AcisData = AcisTextCodec.TrimAtAcisEnd(data, out byte[] remain);
+					byte[] raw = this._mergedReaders.ReadBytes(remainingBytes);
+					data = AcisEncryption.TrimAtAcisEnd(raw, out byte[] remain);
 
 					var pos = currentPos + remainingBytes * 8 - remain.Length * 8;
 					this._mergedReaders.SetPositionInBits(pos);
@@ -323,6 +419,36 @@ internal partial class DwgObjectReader : DwgSectionIO
 				this.notify($"Modeler geometry data version {version} not recognized for {template.CadObject.ObjectName}", NotificationType.Warning);
 				break;
 		}
+	}
+
+	private CadTemplate readRevolvedSurface()
+	{
+		var surface = new RevolvedSurface();
+		var template = new CadModelerGeometryTemplate<RevolvedSurface>(surface);
+
+		this.readSurface(template);
+
+		surface.DraftAngle = this._mergedReaders.ReadBitDouble();
+		surface.DraftStartDistance = this._mergedReaders.ReadBitDouble();
+		surface.DraftEndDistance = this._mergedReaders.ReadBitDouble();
+		surface.TwistAngle = this._mergedReaders.ReadBitDouble();
+		surface.IsSolid = this._mergedReaders.ReadBit();
+		surface.IsCloseToAxis = this._mergedReaders.ReadBit();
+
+		surface.AxisPoint = this._mergedReaders.Read3BitDouble();
+		surface.AxisVector = this._mergedReaders.Read3BitDouble();
+		surface.RevolveTransform = this.readMatrix4();
+		surface.RevolveAngle = this._mergedReaders.ReadBitDouble();
+		surface.StartAngle = this._mergedReaders.ReadBitDouble();
+
+		surface.ClassId = this._mergedReaders.ReadBitLong();
+		var dataSize = this._mergedReaders.ReadBitLong();
+		if (dataSize > 0)
+		{
+			surface.BinaryData = this._mergedReaders.ReadBytes((dataSize + 7) / 8);
+		}
+
+		return template;
 	}
 
 	private CadTemplate readSolid3D()
@@ -359,8 +485,64 @@ internal partial class DwgObjectReader : DwgSectionIO
 		}
 		else
 		{
-			return this._mergedReaders.Encoding.GetString(arr, 0, length);
+			return length < 1 ? string.Empty : this._mergedReaders.Encoding.GetString(arr, 0, length - 1);
 		}
+	}
+
+	private CadTemplate readSurface<T>(CadModelerGeometryTemplate<T> template)
+		where T : Surface, new()
+	{
+		this.readModelerGeometry(template);
+
+		template.CadObject.UIsolines = this._mergedReaders.ReadBitShort();
+		template.CadObject.VIsolines = this._mergedReaders.ReadBitShort();
+
+		return template;
+	}
+
+	private CadTemplate readSweptSurface()
+	{
+		var surface = new SweptSurface();
+		var template = new CadModelerGeometryTemplate<SweptSurface>(surface);
+
+		this.readSurface(template);
+
+		surface.DraftAngle = _mergedReaders.ReadBitDouble();
+		surface.DraftStartDistance = _mergedReaders.ReadBitDouble();
+		surface.DraftEndDistance = _mergedReaders.ReadBitDouble();
+		surface.TwistAngle = _mergedReaders.ReadBitDouble();
+		surface.ScaleFactor = _mergedReaders.ReadBitDouble();
+		surface.AlignAngle = _mergedReaders.ReadBitDouble();
+		surface.IsSolid = _mergedReaders.ReadBit();
+		surface.SweepAlignment = (SweepAlignment)_mergedReaders.ReadBitShort();
+		surface.Unknown71 = _mergedReaders.ReadBitShort();
+		surface.AlignStart = _mergedReaders.ReadBit();
+		surface.Bank = _mergedReaders.ReadBit();
+		surface.BasePointSet = _mergedReaders.ReadBit();
+		surface.ReferenceVector = _mergedReaders.Read3BitDouble();
+		surface.SweepEntityTransformComputed = _mergedReaders.ReadBit();
+		surface.PathEntityTransformComputed = _mergedReaders.ReadBit();
+		surface.SweepEntityTransform = this.readMatrix4();
+		surface.PathEntityTransform = this.readMatrix4();
+
+		surface.SweepTransform = this.readMatrix4();
+		surface.PathTransform = this.readMatrix4();
+
+		surface.ClassId = this._mergedReaders.ReadBitLong();
+		var dataSize = this._mergedReaders.ReadBitLong();
+		if (dataSize > 0)
+		{
+			surface.BinaryData = this._mergedReaders.ReadBytes((dataSize + 7) / 8);
+		}
+
+		surface.PathClassId = this._mergedReaders.ReadBitLong();
+		dataSize = this._mergedReaders.ReadBitLong();
+		if (dataSize > 0)
+		{
+			surface.PathBinaryData = this._mergedReaders.ReadBytes((dataSize + 7) / 8);
+		}
+
+		return template;
 	}
 
 	private void readTableCell(CadTableCellTemplate template)
@@ -388,7 +570,7 @@ internal partial class DwgObjectReader : DwgSectionIO
 		if (cell.HasLinkedData)
 		{
 			//H 340 Handle to data link object (hard pointer).
-			template.ValueHandle = this._mergedReaders.HandleReference();
+			template.BlockRecordHandle = this._mergedReaders.HandleReference();
 			//BL 93 Row count.
 			this._mergedReaders.ReadBitLong();
 			//BL 94 Column count.
@@ -505,7 +687,7 @@ internal partial class DwgObjectReader : DwgSectionIO
 		cell.EdgeFlags = this._mergedReaders.ReadByte();
 
 		//Cell merged value B 173 Determines whether this cell is merged with another cell.
-		cell.MergedValue = this._mergedReaders.ReadBit() ? (short)1 : (short)0;
+		cell.MergedValue = this._mergedReaders.ReadBit();
 		//Autofit flag B 174
 		cell.AutoFit = this._mergedReaders.ReadBit();
 		//Merged width flag BL 175 Represents the horizontal number of merged cells.
@@ -516,12 +698,12 @@ internal partial class DwgObjectReader : DwgSectionIO
 		cell.Rotation = this._mergedReaders.ReadBitDouble();
 
 		//H 344 for text cell, 340 for block cell (hard pointer)
-		template.ValueHandle = this.handleReference();
+		template.BlockRecordHandle = this.handleReference();
 
 		switch (cell.Type)
 		{
 			//In AutoCAD 2007 a cell can contain either 1 text block.
-			case CellType.Text when template.ValueHandle == 0 && this._version < ACadVersion.AC1021:
+			case CellType.Text when template.BlockRecordHandle == 0 && this._version < ACadVersion.AC1021:
 				//Text string TV 1 Present only if 344 value below is 0
 				var content = new CellContent();
 				content.CadValue.SetValue(this._mergedReaders.ReadVariableText(), CadValueType.String);
@@ -557,7 +739,8 @@ internal partial class DwgObjectReader : DwgSectionIO
 		if (this._mergedReaders.ReadBit())
 		{
 			//Cell flag override BL 177 (deprecated)
-			TableEntity.CellOverrideFlags flags = (CellOverrideFlags)this._mergedReaders.ReadBitLong();
+			TableStyle.CellOverrideFlags flags = (CellOverrideFlags)this._mergedReaders.ReadBitLong();
+			cell.StyleOverride.OverrideFlags = flags;
 
 			//Virtual edge flag RC 178 Determines which edges are virtual, see also the
 			//explanation on the cell edge flags above.When an
@@ -606,7 +789,7 @@ internal partial class DwgObjectReader : DwgSectionIO
 				//Top grid lineweight BS 279 Present only if bit 0x00400 is set in cell flag
 				cell.StyleOverride.TopBorder.LineWeight = (LineWeightType)this._mergedReaders.ReadBitShort();
 			}
-			if (flags.HasFlag(CellOverrideFlags.TopGridLineWeight))
+			if (flags.HasFlag(CellOverrideFlags.TopVisibility))
 			{
 				//Top visibility BS 289 Present only if bit 0x04000 is set in cell flag
 				cell.StyleOverride.TopBorder.IsInvisible = !this._mergedReaders.ReadBitShortAsBool();
@@ -622,7 +805,7 @@ internal partial class DwgObjectReader : DwgSectionIO
 				//Right grid lineweight BS 275 Present only if bit 0x00800 is set in cell flag
 				cell.StyleOverride.RightBorder.LineWeight = (LineWeightType)this._mergedReaders.ReadBitShort();
 			}
-			if (flags.HasFlag(CellOverrideFlags.RightGridLineWeight))
+			if (flags.HasFlag(CellOverrideFlags.RightVisibility))
 			{
 				//Right visibility BS 285 Present only if bit 0x08000 is set in cell flag
 				cell.StyleOverride.RightBorder.IsInvisible = !this._mergedReaders.ReadBitShortAsBool();
@@ -638,7 +821,7 @@ internal partial class DwgObjectReader : DwgSectionIO
 				//Bottom grid lineweight BS 276 Present only if bit 0x01000 is set in cell flag
 				cell.StyleOverride.BottomBorder.LineWeight = (LineWeightType)this._mergedReaders.ReadBitShort();
 			}
-			if (flags.HasFlag(CellOverrideFlags.BottomGridLineWeight))
+			if (flags.HasFlag(CellOverrideFlags.BottomVisibility))
 			{
 				//Bottom visibility BS 286 Present only if bit 0x10000 is set in cell flag
 				cell.StyleOverride.BottomBorder.IsInvisible = !this._mergedReaders.ReadBitShortAsBool();
@@ -654,7 +837,7 @@ internal partial class DwgObjectReader : DwgSectionIO
 				//Left grid lineweight BS 278 Present only if bit 0x02000 is set in cell flag
 				cell.StyleOverride.LeftBorder.LineWeight = (LineWeightType)this._mergedReaders.ReadBitShort();
 			}
-			if (flags.HasFlag(CellOverrideFlags.LeftGridLineWeight))
+			if (flags.HasFlag(CellOverrideFlags.LeftVisibility))
 			{
 				//Left visibility BS 288 Present only if bit 0x20000 is set in cell flag
 				cell.StyleOverride.LeftBorder.IsInvisible = !this._mergedReaders.ReadBitShortAsBool();

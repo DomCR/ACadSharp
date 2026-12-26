@@ -1,10 +1,15 @@
 ﻿using ACadSharp.Entities;
 using ACadSharp.Objects;
+using ACadSharp.Tables;
 using CSMath;
 using CSMath.Extensions;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using static ACadSharp.Entities.TableEntity;
+using static ACadSharp.IO.Templates.CadTableEntityTemplate;
+using static ACadSharp.Objects.TableStyle;
 
 namespace ACadSharp.IO.DWG;
 
@@ -113,6 +118,25 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		{
 			this.writeSeqend(seqend);
 		}
+	}
+
+	private void writeChunks(MemoryStream stream)
+	{
+		stream.Position = 0L;
+
+		byte[] buffer = new byte[4096];
+		var n = stream.Read(buffer, 0, buffer.Length);
+		while (n == buffer.Length)
+		{
+			this._writer.WriteBitLong(n);
+			this._writer.WriteBytes(buffer, 0, n);
+			n = stream.Read(buffer, 0, buffer.Length);
+		}
+
+		this._writer.WriteBitLong(n);
+		this._writer.WriteBytes(buffer, 0, n);
+
+		this._writer.WriteBitLong(0);
 	}
 
 	private void writeCircle(Circle circle)
@@ -636,6 +660,21 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			case Spline spline:
 				this.writeSpline(spline);
 				break;
+			case ExtrudedSurface extrudedSurface:
+				this.writeExtrudedSurface(extrudedSurface);
+				break;
+			case LoftedSurface loftedSurface:
+				this.writeLoftedSurface(loftedSurface);
+				break;
+			case RevolvedSurface revolvedSurface:
+				this.writeRevolvedSurface(revolvedSurface);
+				break;
+			case SweptSurface sweptSurface:
+				this.writeSweptSurface(sweptSurface);
+				break;
+			case Surface surface:
+				this.writeSurface(surface);
+				break;
 			case Region region:
 				this.writeModelerGeometry(region);
 				break;
@@ -695,6 +734,34 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		this.registerObject(entity);
 
 		this.writeChildEntities(children, seqend);
+	}
+
+	private void writeExtrudedSurface(ExtrudedSurface extrudedSurface)
+	{
+		this.writeSurface(extrudedSurface);
+
+		this._writer.WriteBitDouble(extrudedSurface.DraftAngle);
+		this._writer.WriteBitDouble(extrudedSurface.DraftStartDistance);
+		this._writer.WriteBitDouble(extrudedSurface.DraftEndDistance);
+		this._writer.WriteBitDouble(extrudedSurface.TwistAngle);
+		this._writer.WriteBitDouble(extrudedSurface.ScaleFactor);
+		this._writer.WriteBitDouble(extrudedSurface.AlignAngle);
+		this._writer.WriteBit(extrudedSurface.IsSolid);
+		this._writer.WriteBitShort((short)extrudedSurface.SweepAlignment);
+		this._writer.WriteBitShort(extrudedSurface.Unknown71);
+		this._writer.WriteBit(extrudedSurface.AlignStart);
+		this._writer.WriteBit(extrudedSurface.Bank);
+		this._writer.WriteBit(extrudedSurface.BasePointSet);
+		this._writer.Write3BitDouble(extrudedSurface.ReferenceVector);
+		this._writer.WriteBit(extrudedSurface.SweepEntityTransformComputed);
+		this._writer.WriteBit(extrudedSurface.PathEntityTransformComputed);
+		this.writeMatrix4(extrudedSurface.SweepEntityTransform);
+		this.writeMatrix4(extrudedSurface.PathEntityTransform);
+
+		this._writer.Write3BitDouble(extrudedSurface.Direction);
+		this.writeMatrix4(extrudedSurface.ExtrusionTransform);
+
+		this.writeSurfaceEntityData(extrudedSurface.ClassId ?? 0, extrudedSurface.BinaryData);
 	}
 
 	private void writeFace3D(Face3D face)
@@ -1263,10 +1330,57 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		this._writer.WriteBitExtrusion(line.Normal);
 	}
 
+	private void writeLoftedSurface(LoftedSurface loftedSurface)
+	{
+		this.writeSurface(loftedSurface);
+
+		this.writeMatrix4(loftedSurface.LoftTransform);
+
+		this._writer.WriteBitShort((short)loftedSurface.CrossSections.Count);
+		this._writer.WriteBitShort((short)loftedSurface.Guides.Count);
+
+		this._writer.WriteBit(loftedSurface.Path != null);
+
+		this._writer.WriteBitDouble(loftedSurface.StartDraftAngle);
+		this._writer.WriteBitDouble(loftedSurface.EndDraftAngle);
+		this._writer.WriteBitDouble(loftedSurface.StartDraftMagnitude);
+		this._writer.WriteBitDouble(loftedSurface.EndDraftMagnitude);
+		this._writer.WriteBit(loftedSurface.ArcLengthParameterization);
+		this._writer.WriteBit(loftedSurface.NoTwist);
+		this._writer.WriteBit(loftedSurface.AlignDirection);
+		this._writer.WriteBit(loftedSurface.SimpleSurfaces);
+		this._writer.WriteBit(loftedSurface.ClosedSurfaces);
+		this._writer.WriteBit(loftedSurface.IsSolid);
+		this._writer.WriteBit(loftedSurface.RuledSurface);
+		this._writer.WriteBit(loftedSurface.VirtualGuide);
+		this._writer.WriteBitShort((short)loftedSurface.PlaneNormalLofting);
+
+		foreach (LoftedSurface.Profile cross in loftedSurface.CrossSections)
+		{
+			this.writeLoftedSurfaceProfile(cross);
+		}
+
+		foreach (LoftedSurface.Profile guide in loftedSurface.Guides)
+		{
+			this.writeLoftedSurfaceProfile(guide);
+		}
+
+		if (loftedSurface.Path != null)
+		{
+			this.writeLoftedSurfaceProfile(loftedSurface.Path);
+		}
+	}
+
+	private void writeLoftedSurfaceProfile(LoftedSurface.Profile profile)
+	{
+		this.writeSurfaceEntityData(profile.ClassId, profile.BinaryData);
+	}
+
 	private void writeLwPolyline(LwPolyline lwPolyline)
 	{
 		bool nbulges = false;
 		bool ndiffwidth = false;
+		bool writeIds = this.R2010Plus && lwPolyline.Vertices.Any(vertex => vertex.Id != 0);
 		foreach (LwPolyline.Vertex item in lwPolyline.Vertices)
 		{
 			if (!nbulges && item.Bulge != 0.0)
@@ -1315,7 +1429,10 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		{
 			flags = (short)(flags | 0x10);
 		}
-		//Skip ids, not necessary
+		if (writeIds)
+		{
+			flags |= 0x400;
+		}
 		if (ndiffwidth)
 		{
 			flags = (short)(flags | 0x20);
@@ -1346,6 +1463,11 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		this._writer.WriteBitLong(lwPolyline.Vertices.Count);
 
 		if (nbulges)
+		{
+			this._writer.WriteBitLong(lwPolyline.Vertices.Count);
+		}
+
+		if (writeIds)
 		{
 			this._writer.WriteBitLong(lwPolyline.Vertices.Count);
 		}
@@ -1383,6 +1505,14 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			}
 		}
 
+		if (writeIds)
+		{
+			foreach (LwPolyline.Vertex vertex in lwPolyline.Vertices)
+			{
+				this._writer.WriteBitLong(vertex.Id);
+			}
+		}
+
 		if (ndiffwidth)
 		{
 			for (int l = 0; l < lwPolyline.Vertices.Count; l++)
@@ -1391,6 +1521,26 @@ internal partial class DwgObjectWriter : DwgSectionIO
 				this._writer.WriteBitDouble(lwPolyline.Vertices[l].EndWidth);
 			}
 		}
+	}
+
+	private void writeMatrix4(Matrix4 matrix)
+	{
+		this._writer.WriteBitDouble(matrix.M00);
+		this._writer.WriteBitDouble(matrix.M01);
+		this._writer.WriteBitDouble(matrix.M02);
+		this._writer.WriteBitDouble(matrix.M03);
+		this._writer.WriteBitDouble(matrix.M10);
+		this._writer.WriteBitDouble(matrix.M11);
+		this._writer.WriteBitDouble(matrix.M12);
+		this._writer.WriteBitDouble(matrix.M13);
+		this._writer.WriteBitDouble(matrix.M20);
+		this._writer.WriteBitDouble(matrix.M21);
+		this._writer.WriteBitDouble(matrix.M22);
+		this._writer.WriteBitDouble(matrix.M23);
+		this._writer.WriteBitDouble(matrix.M30);
+		this._writer.WriteBitDouble(matrix.M31);
+		this._writer.WriteBitDouble(matrix.M32);
+		this._writer.WriteBitDouble(matrix.M33);
 	}
 
 	private void writeMesh(Mesh mesh)
@@ -1518,22 +1668,12 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		//Chapter 24 - Info
 		if (!this.R2013Plus)
 		{
-			if (hasAcisData && geometry.IsBinaryAcisData)
-			{
-				//Version 2 (SAB) has no length in the stream, the reader has to
-				//consume the rest of the object, which cannot be written along
-				//with the wireframe data and the handle stream.
-				this.notify($"Binary ACIS data cannot be written for {geometry.ObjectName} in {this._version}, the geometry will be empty", NotificationType.Warning);
-				hasAcisData = false;
-			}
-
 			//ACIS Empty bit B X If 1, then no data follows
 			this._writer.WriteBit(!hasAcisData);
 
 			if (hasAcisData)
 			{
-				this.writeModelerGeometryData(geometry);
-				return;
+				this.writeModelerGeometryData(geometry, geometry.AcisData);
 			}
 		}
 
@@ -1573,7 +1713,15 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			foreach (ModelerGeometry.Silhouette silhouette in geometry.Silhouettes)
 			{
 				//VP id BL X
-				this._writer.WriteBitLongLong(silhouette.ViewportId);
+				if (this.R2010Plus)
+				{
+					this._writer.WriteBitLongLong(silhouette.ViewportId);
+				}
+				else
+				{
+					this._writer.WriteBitLong((int)silhouette.ViewportId);
+				}
+
 				//VP Target 3BD X
 				this._writer.Write3BitDouble(silhouette.ViewportTarget);
 				//VP dir. From target 3BD X
@@ -1597,7 +1745,15 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			}
 
 			//ACIS Empty bit B X Normally 1. If 0, then acis data follows.
-			this._writer.WriteBit(true);
+			if (geometry.WireframeAcisData != null && geometry.WireframeAcisData.Length > 0)
+			{
+				this._writer.WriteBit(false);
+				this.writeModelerGeometryData(geometry, geometry.WireframeAcisData);
+			}
+			else
+			{
+				this._writer.WriteBit(true);
+			}
 		}
 
 		//R2007 +:
@@ -1616,22 +1772,25 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		}
 	}
 
-	private void writeModelerGeometryData(ModelerGeometry geometry)
+	private void writeModelerGeometryData(ModelerGeometry geometry, byte[] data)
 	{
+		short version = (short)(this._version <= ACadVersion.AC1015 ? 1 : 2);
+
 		//Unknown bit B X
-		this._writer.WriteBit(false);
+		this._writer.WriteBit(version == 1);
 
 		//Version BS Can be 1 or 2.
-		this._writer.WriteBitShort(1);
+		this._writer.WriteBitShort(version);
 
-		//Version == 1 (following 2 items repeat until Block Size is 0):
-		//Block Size BL X Number of bytes of SAT data in this block.
-		byte[] data = AcisTextCodec.Decode(geometry.AcisData);
-		this._writer.WriteBitLong(data.Length);
-		this._writer.WriteBytes(data);
-
-		//End of the blocks
-		this._writer.WriteBitLong(0);
+		switch (version)
+		{
+			case 1:
+				this.writeChunks(new MemoryStream(AcisEncryption.Encode(data)));
+				break;
+			case 2:
+				this._writer.WriteBytes(data);
+				break;
+		}
 	}
 
 	private void writeMText(MText mtext)
@@ -1661,9 +1820,9 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		this._writer.WriteBitShort((short)mtext.DrawingDirection);
 
 		//Extents ht BD ---Undocumented and not present in DXF or entget
-		this._writer.WriteBitDouble(0);
+		this._writer.WriteBitDouble(mtext.VerticalHeight);
 		//Extents wid BD ---Undocumented and not present in DXF or entget
-		this._writer.WriteBitDouble(0);
+		this._writer.WriteBitDouble(mtext.HorizontalWidth);
 
 		//Text TV 1 All text in one long string
 		this._writer.WriteVariableText(mtext.Value);
@@ -2163,7 +2322,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 
 		//Common:
 		//H SEQEND(hard owner)
-		this._writer.HandleReference(DwgReferenceType.SoftPointer, fm.Vertices.Seqend);
+		this._writer.HandleReference(DwgReferenceType.HardOwnership, fm.Vertices.Seqend);
 	}
 
 	private void writePolygonMesh(PolygonMesh pline)
@@ -2344,6 +2503,26 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		this._writer.Write3BitDouble(ray.StartPoint);
 		//Vector 3BD 11
 		this._writer.Write3BitDouble(ray.Direction);
+	}
+
+	private void writeRevolvedSurface(RevolvedSurface revolvedSurface)
+	{
+		this.writeSurface(revolvedSurface);
+
+		this._writer.WriteBitDouble(revolvedSurface.DraftAngle);
+		this._writer.WriteBitDouble(revolvedSurface.DraftStartDistance);
+		this._writer.WriteBitDouble(revolvedSurface.DraftEndDistance);
+		this._writer.WriteBitDouble(revolvedSurface.TwistAngle);
+		this._writer.WriteBit(revolvedSurface.IsSolid);
+		this._writer.WriteBit(revolvedSurface.IsCloseToAxis);
+
+		this._writer.Write3BitDouble(revolvedSurface.AxisPoint);
+		this._writer.Write3BitDouble(revolvedSurface.AxisVector);
+		this.writeMatrix4(revolvedSurface.RevolveTransform);
+		this._writer.WriteBitDouble(revolvedSurface.RevolveAngle);
+		this._writer.WriteBitDouble(revolvedSurface.StartAngle);
+
+		this.writeSurfaceEntityData(revolvedSurface.ClassId ?? 0, revolvedSurface.BinaryData);
 	}
 
 	private void writeSeqend(Seqend seqend)
@@ -2536,6 +2715,59 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		}
 	}
 
+	private void writeSurface(Surface surface)
+	{
+		this.writeModelerGeometry(surface);
+
+		this._writer.WriteBitShort(surface.UIsolines);
+		this._writer.WriteBitShort(surface.VIsolines);
+	}
+
+	private void writeSurfaceEntityData(int classId, byte[] data)
+	{
+		this._writer.WriteBitLong(classId);
+
+		//Data size is expressed in bits
+		if (data != null && data.Length > 0)
+		{
+			this._writer.WriteBitLong(data.Length * 8);
+			this._writer.WriteBytes(data);
+		}
+		else
+		{
+			this._writer.WriteBitLong(0);
+		}
+	}
+
+	private void writeSweptSurface(SweptSurface sweptSurface)
+	{
+		this.writeSurface(sweptSurface);
+
+		this._writer.WriteBitDouble(sweptSurface.DraftAngle);
+		this._writer.WriteBitDouble(sweptSurface.DraftStartDistance);
+		this._writer.WriteBitDouble(sweptSurface.DraftEndDistance);
+		this._writer.WriteBitDouble(sweptSurface.TwistAngle);
+		this._writer.WriteBitDouble(sweptSurface.ScaleFactor);
+		this._writer.WriteBitDouble(sweptSurface.AlignAngle);
+		this._writer.WriteBit(sweptSurface.IsSolid);
+		this._writer.WriteBitShort((short)sweptSurface.SweepAlignment);
+		this._writer.WriteBitShort(sweptSurface.Unknown71);
+		this._writer.WriteBit(sweptSurface.AlignStart);
+		this._writer.WriteBit(sweptSurface.Bank);
+		this._writer.WriteBit(sweptSurface.BasePointSet);
+		this._writer.Write3BitDouble(sweptSurface.ReferenceVector);
+		this._writer.WriteBit(sweptSurface.SweepEntityTransformComputed);
+		this._writer.WriteBit(sweptSurface.PathEntityTransformComputed);
+		this.writeMatrix4(sweptSurface.SweepEntityTransform);
+		this.writeMatrix4(sweptSurface.PathEntityTransform);
+
+		this.writeMatrix4(sweptSurface.SweepTransform);
+		this.writeMatrix4(sweptSurface.PathTransform);
+
+		this.writeSurfaceEntityData(sweptSurface.ClassId ?? 0, sweptSurface.BinaryData);
+		this.writeSurfaceEntityData(sweptSurface.PathClassId ?? 0, sweptSurface.PathBinaryData);
+	}
+
 	private void writeTableCell(TableEntity.Cell cell)
 	{
 		//BL 90 Cell state flags:
@@ -2648,6 +2880,183 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		if (content.Format.HasData)
 		{
 			this.writeCellContentFormat(content.Format);
+		}
+	}
+
+	private void writeTableCellData(TableEntity.Cell cell)
+	{
+		//Cell type BS 171 1 = text, 2 = block.
+		//In AutoCAD 2007 a cell can contain either 1 text
+		//or 1 block.In AutoCAD 2008 this changed(TODO).
+		this._writer.WriteBitShort((short)cell.Type);
+
+		//Cell edge flags RC 172
+		this._writer.WriteByte((byte)cell.EdgeFlags);
+
+		//Cell merged value B 173 Determines whether this cell is merged with another cell.
+		this._writer.WriteBit(cell.MergedValue);
+		//Autofit flag B 174
+		this._writer.WriteBit(cell.AutoFit);
+		//Merged width flag BL 175 Represents the horizontal number of merged cells.
+		this._writer.WriteBitLong(cell.BorderWidth);
+		//Merged height flag BL 176 Represents the vertical number of merged cells.
+		this._writer.WriteBitLong(cell.BorderHeight);
+		//Rotation value BD 145
+		this._writer.WriteBitDouble(cell.Rotation);
+
+		//H 344 for text cell, 340 for block cell (hard pointer)
+		BlockRecord blockRecord = cell.Contents
+			.Select(c => c.CadValue.Value)
+			.OfType<BlockRecord>()
+			.FirstOrDefault();
+		this._writer.HandleReference(DwgReferenceType.HardPointer, blockRecord);
+
+		switch (cell.Type)
+		{
+			//In AutoCAD 2007 a cell can contain either 1 text block.
+			case CellType.Text when blockRecord == null && !this.R2007Plus:
+				//Text string TV 1 Present only if 344 value below is 0
+				string text = cell.Contents
+					.Select(c => c.CadValue)
+					.FirstOrDefault(v => v.Value is string)?.Value as string;
+				this._writer.WriteVariableText(text);
+				break;
+			case CellType.Block:
+				//Block scale BD 144
+				this._writer.WriteBitDouble(cell.BlockScale);
+				//Has attributes flag B
+				this._writer.WriteBit(false);
+				break;
+		}
+
+		//Common to both text and block cells:
+		//has override flag B
+		CellStyle styleOverride = cell.StyleOverride;
+		CellOverrideFlags flags = styleOverride.OverrideFlags;
+		this._writer.WriteBit(flags != CellOverrideFlags.None);
+		if (flags != CellOverrideFlags.None)
+		{
+			//Cell flag override BL 177 (deprecated)
+			this._writer.WriteBitLong((int)flags);
+
+			//Virtual edge flag RC 178 Determines which edges are virtual, see also the
+			//explanation on the cell edge flags above.When an
+			//edge is virtual, that edge has no border overrides.
+			//1 = top, 2 = right, 4 = bottom, 8 = left.
+			this._writer.WriteByte((byte)cell.VirtualEdgeFlag);
+
+			if (flags.HasFlag(CellOverrideFlags.CellAlignment))
+			{
+				//Cell alignment RS 170 Present only if bit 0x01 is set in cell flag
+				this._writer.WriteBitShort((short)styleOverride.CellAlignment);
+			}
+			if (flags.HasFlag(CellOverrideFlags.BackgroundFillNone))
+			{
+				//Background fill none B 283 Present only if bit 0x02 is set in cell flag
+				this._writer.WriteBit(styleOverride.IsFillColorOn);
+			}
+			if (flags.HasFlag(CellOverrideFlags.BackgroundColor))
+			{
+				//Background color CMC 63 Present only if bit 0x04 is set in cell flag
+				this._writer.WriteCmColor(styleOverride.BackgroundColor, this.R2004Pre);
+			}
+			if (flags.HasFlag(CellOverrideFlags.ContentColor))
+			{
+				//Content color CMC 64 Present only if bit 0x08 is set in cell flag
+				this._writer.WriteCmColor(styleOverride.ContentColor, this.R2004Pre);
+			}
+			if (flags.HasFlag(CellOverrideFlags.TextStyle))
+			{
+				//Text style H 7 Present only if bit 0x10 is set in cell flag
+				this._writer.HandleReference(DwgReferenceType.HardPointer, styleOverride.TextStyle);
+			}
+			if (flags.HasFlag(CellOverrideFlags.TextHeight))
+			{
+				//Text height BD 140 Present only if bit 0x20 is set in cell flag
+				this._writer.WriteBitDouble(styleOverride.TextHeight);
+			}
+
+			if (flags.HasFlag(CellOverrideFlags.TopGridColor))
+			{
+				//Top grid color CMC 69 Present only if bit 0x00040 is set in cell flag
+				this._writer.WriteCmColor(styleOverride.TopBorder.Color, this.R2004Pre);
+			}
+			if (flags.HasFlag(CellOverrideFlags.TopGridLineWeight))
+			{
+				//Top grid lineweight BS 279 Present only if bit 0x00400 is set in cell flag
+				this._writer.WriteBitShort((short)styleOverride.TopBorder.LineWeight);
+			}
+			if (flags.HasFlag(CellOverrideFlags.TopVisibility))
+			{
+				//Top visibility BS 289 Present only if bit 0x04000 is set in cell flag
+				this._writer.WriteBitShort((short)(styleOverride.TopBorder.IsInvisible ? 0 : 1));
+			}
+
+			if (flags.HasFlag(CellOverrideFlags.RightGridColor))
+			{
+				//Right grid color CMC 65 Present only if bit 0x00080 is set in cell flag
+				this._writer.WriteCmColor(styleOverride.RightBorder.Color, this.R2004Pre);
+			}
+			if (flags.HasFlag(CellOverrideFlags.RightGridLineWeight))
+			{
+				//Right grid lineweight BS 275 Present only if bit 0x00800 is set in cell flag
+				this._writer.WriteBitShort((short)styleOverride.RightBorder.LineWeight);
+			}
+			if (flags.HasFlag(CellOverrideFlags.RightVisibility))
+			{
+				//Right visibility BS 285 Present only if bit 0x08000 is set in cell flag
+				this._writer.WriteBitShort((short)(styleOverride.RightBorder.IsInvisible ? 0 : 1));
+			}
+
+			if (flags.HasFlag(CellOverrideFlags.BottomGridColor))
+			{
+				//Bottom grid color CMC 66 Present only if bit 0x00100 is set in cell flag
+				this._writer.WriteCmColor(styleOverride.BottomBorder.Color, this.R2004Pre);
+			}
+			if (flags.HasFlag(CellOverrideFlags.BottomGridLineWeight))
+			{
+				//Bottom grid lineweight BS 276 Present only if bit 0x01000 is set in cell flag
+				this._writer.WriteBitShort((short)styleOverride.BottomBorder.LineWeight);
+			}
+			if (flags.HasFlag(CellOverrideFlags.BottomVisibility))
+			{
+				//Bottom visibility BS 286 Present only if bit 0x10000 is set in cell flag
+				this._writer.WriteBitShort((short)(styleOverride.BottomBorder.IsInvisible ? 0 : 1));
+			}
+
+			if (flags.HasFlag(CellOverrideFlags.LeftGridColor))
+			{
+				//Left grid color CMC 68 Present only if bit 0x00200 is set in cell flag
+				this._writer.WriteCmColor(styleOverride.LeftBorder.Color, this.R2004Pre);
+			}
+			if (flags.HasFlag(CellOverrideFlags.LeftGridLineWeight))
+			{
+				//Left grid lineweight BS 278 Present only if bit 0x02000 is set in cell flag
+				this._writer.WriteBitShort((short)styleOverride.LeftBorder.LineWeight);
+			}
+			if (flags.HasFlag(CellOverrideFlags.LeftVisibility))
+			{
+				//Left visibility BS 288 Present only if bit 0x20000 is set in cell flag
+				this._writer.WriteBitShort((short)(styleOverride.LeftBorder.IsInvisible ? 0 : 1));
+			}
+		}
+
+		//R2007+:
+		if (this.R2007Plus)
+		{
+			//Unknown BL
+			this._writer.WriteBitLong(0);
+			//Value fields … See paragraph 20.4.98.
+			CadValue value = cell.Contents
+				.Select(c => c.CadValue)
+				.FirstOrDefault(v => v.Value is not BlockRecord);
+			if (value == null)
+			{
+				value = new CadValue();
+				value.IsEmpty = true;
+			}
+
+			this.writeCadValue(value);
 		}
 	}
 
@@ -2841,8 +3250,67 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		//	0x10: table direction, 0 = up, 1 = down,
 		//	0x20: title suppressed.
 		//	Normally 0x06 is always set.
+		this._writer.WriteBitShort((short)table.ValueFlag);
 
-		throw new NotImplementedException();
+		//Hor.Dir.Vector 3BD 11
+		this._writer.Write3BitDouble(table.HorizontalDirection);
+
+		//Number of columns BL 92
+		this._writer.WriteBitLong(table.Columns.Count);
+		//Number of rows BL 91
+		this._writer.WriteBitLong(table.Rows.Count);
+
+		//Column widths BD 142 Repeats “# of columns” times
+		foreach (var c in table.Columns)
+		{
+			//Column widths BD 142 Repeats “# of columns” times
+			this._writer.WriteBitDouble(c.Width);
+		}
+
+		//Row heights BD 141 Repeats “# of rows” times
+		foreach (var r in table.Rows)
+		{
+			//Row heights BD 141 Repeats “# of rows” times
+			this._writer.WriteBitDouble(r.Height);
+		}
+
+		//Cells have more handles
+		//H 342 Table Style ID (hard pointer)
+		this._writer.HandleReference(DwgReferenceType.HardPointer, table.Style);
+
+		for (int n = 0; n < table.Rows.Count; n++)
+		{
+			for (int m = 0; m < table.Columns.Count; m++)
+			{
+				//Cell data, repeats for all cells in n x m table:
+				//Rows without all the cells are completed with default ones
+				var cells = table.Rows[n].Cells;
+				TableEntity.Cell cell = m < cells.Count ? cells[m] : new TableEntity.Cell();
+				this.writeTableCellData(cell);
+			}
+		}
+
+		//Common:
+		//End Cell Data(remaining data applies to entire table)
+		//Has table overrides B
+		TableStyle tableOverride = table.Content.StyleOverride;
+		this._writer.WriteBit(tableOverride != null);
+		if (tableOverride != null)
+		{
+			//Cell flag override BL 177 (deprecated)
+			//Only the title suppressed override is kept by the table model.
+			this._writer.WriteBitLong((int)TableEntity.TableOverrideFlags.TitleSuppressed);
+			//Title suppressed B 280 Present only if bit 0x0001 is set in table overrides
+			this._writer.WriteBit(tableOverride.SuppressTitle);
+		}
+
+		//End If has table overrides == 1
+		//Has border color overrides B
+		this._writer.WriteBit(false);
+		//Has border lineweight overrides B
+		this._writer.WriteBit(false);
+		//Has border visibility overrides B
+		this._writer.WriteBit(false);
 	}
 
 	private void writeTextEntity(TextEntity text)

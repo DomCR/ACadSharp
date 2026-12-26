@@ -2,15 +2,11 @@
 using CSMath;
 using CSUtilities.Converters;
 using CSUtilities.IO;
-using System.Collections.Generic;
-using System.Linq;
 
 namespace ACadSharp.IO.Templates;
 
 internal class CadOle2FrameTemplate : CadEntityTemplate<Ole2Frame>
 {
-	public List<byte[]> Chunks { get; set; } = new();
-
 	public CadOle2FrameTemplate(Ole2Frame ole) : base(ole)
 	{
 	}
@@ -22,11 +18,6 @@ internal class CadOle2FrameTemplate : CadEntityTemplate<Ole2Frame>
 	protected override void build(CadDocumentBuilder builder)
 	{
 		base.build(builder);
-
-		if (this.Chunks.Any())
-		{
-			this.CadObject.BinaryData = this.Chunks.SelectMany(c => c).ToArray();
-		}
 
 		if (this.CadObject.BinaryData == null || this.CadObject.BinaryData.Length == 0)
 		{

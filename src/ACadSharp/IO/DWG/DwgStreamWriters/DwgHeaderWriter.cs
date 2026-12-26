@@ -1,4 +1,5 @@
 ﻿using ACadSharp.Header;
+using ACadSharp.IO.DWG.DwgStreamWriters;
 using CSUtilities.IO;
 using System.IO;
 using System.Text;
@@ -864,7 +865,7 @@ namespace ACadSharp.IO.DWG
 				//BL: Flags:
 
 				//CELWEIGHT Flags & 0x001F
-				int flags = ((int)this._header.CurrentEntityLineWeight & 0x1F) |
+				int flags = (CadUtils.ToIndex(this._header.CurrentEntityLineWeight) & 0x1F) |
 							//ENDCAPS Flags & 0x0060
 							(this._header.EndCaps << 0x5) |
 							//JOINSTYLE Flags & 0x0180
@@ -886,7 +887,7 @@ namespace ACadSharp.IO.DWG
 					flags |= 0x800;
 				}
 				//PSTYLEMODE Flags & 0x2000
-				if (this._header.PlotStyleMode == 1)
+				if (this._header.PlotStyleMode == PlotStyleMode.ColorDependent)
 				{
 					flags |= 0x2000;
 				}
