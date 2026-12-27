@@ -2,7 +2,6 @@
 using ACadSharp.Tables;
 using CSMath;
 using CSMath.Extensions;
-using CSMath.Geometry;
 using System;
 
 namespace ACadSharp.Entities;
@@ -77,12 +76,11 @@ public class DimensionLinear : DimensionAligned
 		XYZ yVec = transform.ApplyTransform(XYZ.AxisY).Normalize();
 		XYZ xVec = transform.ApplyTransform(XYZ.AxisX).Normalize();
 
-		Line3D line1 = new Line3D(this.FirstPoint, yVec);
-		Line3D line2 = new Line3D(this.DefinitionPoint, xVec);
-
-		var dimRef1 = line1.FindIntersection(line2);
-		var dimRef2 = this.DefinitionPoint;
-		XYZ dir = (dimRef2 - dimRef1).Normalize();
+		double firstOffset = (this.DefinitionPoint - this.FirstPoint).Dot(yVec);
+		double secondOffset = (this.DefinitionPoint - this.SecondPoint).Dot(yVec);
+		XYZ dimRef1 = this.FirstPoint + yVec * firstOffset;
+		XYZ dimRef2 = this.SecondPoint + yVec * secondOffset;
+		XYZ dir = (this.SecondPoint - this.FirstPoint).Dot(xVec) < 0 ? -xVec : xVec;
 
 		// reference points
 		this._block.Entities.Add(new Point(this.FirstPoint) { Layer = Layer.Defpoints });
@@ -99,8 +97,8 @@ public class DimensionLinear : DimensionAligned
 		}
 
 		// extension lines
-		var dirRef1 = (dimRef1 - this.FirstPoint).Normalize();
-		var dirRef2 = (dimRef2 - this.SecondPoint).Normalize();
+		XYZ dirRef1 = firstOffset < 0 ? -yVec : yVec;
+		XYZ dirRef2 = secondOffset < 0 ? -yVec : yVec;
 		double dimexo = this.Style.ExtensionLineOffset * this.Style.ScaleFactor;
 		double dimexe = this.Style.ExtensionLineExtension * this.Style.ScaleFactor;
 		if (!this.Style.SuppressFirstExtensionLine)
