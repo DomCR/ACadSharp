@@ -1,0 +1,80 @@
+﻿{
+    "cycle":  "cycle2-reread",
+    "operation":  "reopen final cycle2 DWG read-only for getter/bbox confirmation",
+    "docName":  "cycle2-reopen-resave.dwg",
+    "modelSpaceCount":  2,
+    "entities":  [
+                     {
+                         "index":  0,
+                         "objectName":  "TDbMText",
+                         "handle":  "359",
+                         "getters":  {
+                                         "Height":  "300.0",
+                                         "Rotation":  0,
+                                         "Alignment":  "左对齐",
+                                         "Layer":  "PUB_TEXT"
+                                     },
+                         "bboxRead1":  [
+                                           [
+                                               3750.0000000000018,
+                                               -21595.744680851069,
+                                               0
+                                           ],
+                                           [
+                                               257393.61702127662,
+                                               6808.51063829787,
+                                               0
+                                           ]
+                                       ],
+                         "bboxRead2":  [
+                                           [
+                                               3750.0000000000018,
+                                               -21595.744680851069,
+                                               0
+                                           ],
+                                           [
+                                               257393.61702127662,
+                                               6808.51063829787,
+                                               0
+                                           ]
+                                       ],
+                         "bboxTwoReadsEqual":  true
+                     },
+                     {
+                         "index":  1,
+                         "objectName":  "TDbMText",
+                         "handle":  "35A",
+                         "getters":  {
+                                         "Height":  "700.0",
+                                         "Rotation":  0,
+                                         "Alignment":  "两端对齐",
+                                         "Layer":  "PUB_TEXT"
+                                     },
+                         "bboxRead1":  [
+                                           [
+                                               13454.658209644069,
+                                               -524434.055076307,
+                                               0
+                                           ],
+                                           [
+                                               31991.243575497727,
+                                               24706.015845678841,
+                                               0
+                                           ]
+                                       ],
+                         "bboxRead2":  [
+                                           [
+                                               13454.658209644069,
+                                               -524434.055076307,
+                                               0
+                                           ],
+                                           [
+                                               31991.243575497727,
+                                               24706.015845678841,
+                                               0
+                                           ]
+                                       ],
+                         "bboxTwoReadsEqual":  true
+                     }
+                 ]
+}

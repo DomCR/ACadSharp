@@ -60,6 +60,8 @@ internal abstract class CadTemplate : ICadObjectTemplate
 			switch (this.CadObject)
 			{
 				case ProxyEntity:
+				case TchText:
+				case TchMText:
 				case UnknownEntity:
 				case UnknownNonGraphicalObject:
 					break;

@@ -147,6 +147,10 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		{
 			case UnknownEntity:
 				return false;
+			case TchText:
+			case TchMText:
+				this.notify($"Entity type not implemented {entity.GetType().FullName}", NotificationType.NotImplemented);
+				return false;
 			case Shape:
 				return this.WriteShapes;
 			case Wall:

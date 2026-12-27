@@ -1,4 +1,4 @@
-﻿using ACadSharp.Attributes;
+using ACadSharp.Attributes;
 using ACadSharp.Entities;
 using ACadSharp.Tables;
 using ACadSharp.Tests.Common;
@@ -25,7 +25,9 @@ public class DxfMapTests
 				|| item.IsSubclassOf(typeof(TableEntry)))
 			{
 				if (item == typeof(UnknownEntity) 
-					|| item == typeof(PdfUnderlay))
+					|| item == typeof(PdfUnderlay)
+					|| item == typeof(TchText)
+					|| item == typeof(TchMText))
 				{
 					continue;
 				}

@@ -40,6 +40,8 @@ namespace ACadSharp.IO
 		/// <inheritdoc/>
 		public virtual void Write()
 		{
+			this.ensureNoUnsupportedReadOnlyCarriers();
+
 			this._document.UpdateImageReactors();
 
 			this._document.UpdateDxfClasses(this.Configuration.ResetDxfClasses);
@@ -63,6 +65,24 @@ namespace ACadSharp.IO
 			}
 
 			this._encoding = this.getListedEncoding(this._document.Header.CodePage);
+		}
+
+		private void ensureNoUnsupportedReadOnlyCarriers()
+		{
+			foreach (BlockRecord record in this._document.BlockRecords)
+			{
+				foreach (Entity entity in record.Entities)
+				{
+					if (entity is TchText || entity is TchMText)
+					{
+						string typeName = entity.GetType().Name;
+						string message =
+							$"{typeName} with handle 0x{entity.Handle:X} is a read-only unsupported carrier and cannot be written.";
+						this.triggerNotification(message, NotificationType.NotImplemented);
+						throw new NotSupportedException(message);
+					}
+				}
+			}
 		}
 
 		protected Encoding getListedEncoding(string codePage)

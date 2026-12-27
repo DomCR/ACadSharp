@@ -1,0 +1,110 @@
+{
+  "schema": "t30-mtext-multivalue-pilot-authoring-v1",
+  "status": "partial-pilot; two TCH_MTEXT values only",
+  "acquisition": [
+    "AutoCAD 2021 + T30 GUI invoked from task-owned instance; no original fixture or prior evidence modified.",
+    "Fresh scratch drawing. ActiveX public ModelSpace.AddText authored a plain AcDbText seed; T30 TTextConv converted it to TCH_TEXT. AutoLISP sssetfirst preselected only seed handle 2B7.",
+    "T30 Text/Table menu 文字提取 dialog: checked single/multiline text, convert to multiline. Dialog auto-prefilled content from selected TCH_TEXT.",
+    "T30 native 多行文字 dialog: UIA ValuePattern sets line spacing factor, paragraph width, height, rotation; UIA SelectionItem selects alignment. 确定 then canvas click places a new custom TCH_MTEXT. Seed deleted afterward."
+  ],
+  "first_attempt": "Empty native multiline dialog not populated: CUA window-directed typeText/paste and per-key presses did not enter RichEdit; abandoned. Prefill route works.",
+  "instances": [
+    {
+      "handle": "359",
+      "authoredInput": {
+        "heightInput": "300",
+        "paragraphWidthInput": "12000",
+        "lineSpacingFactorInput": "0.4",
+        "rotationDegInput": "0",
+        "alignmentInput": "左对齐",
+        "styleInput": "Standard",
+        "layer": "PUB_TEXT"
+      },
+      "getters": {
+        "objectName": "TDbMText",
+        "Height": "300.0",
+        "Rotation": 0.0,
+        "Alignment": "左对齐",
+        "Layer": "PUB_TEXT"
+      },
+      "LIST": {
+        "content": "MTEXT PILOT 基准",
+        "style": "Standard",
+        "pageWidth": "12000.0P",
+        "textHeight": "300.0P",
+        "rotationDeg": 0,
+        "lineSpacing": "120.0P",
+        "layer": "PUB_TEXT",
+        "scale": "100",
+        "handle": "359"
+      },
+      "bboxModelSpace": {
+        "min": [
+          3750.0,
+          -21595.7446808511,
+          0.0
+        ],
+        "max": [
+          257393.617021277,
+          6808.51063829787,
+          0.0
+        ]
+      },
+      "source": "observation cycles 0/1/2 and LIST logs"
+    },
+    {
+      "handle": "35A",
+      "authoredInput": {
+        "heightInput": "700",
+        "paragraphWidthInput": "200 (dialog default seen at creation)",
+        "lineSpacingFactorInput": "0.40 (dialog default)",
+        "rotationDegInput": "0",
+        "alignmentInput": "dialog default; observed 两端对齐 (not explicitly selected)",
+        "styleInput": "Standard",
+        "layer": "PUB_TEXT"
+      },
+      "getters": {
+        "objectName": "TDbMText",
+        "Height": "700.0",
+        "Rotation": 0.0,
+        "Alignment": "两端对齐",
+        "Layer": "PUB_TEXT"
+      },
+      "LIST": {
+        "content": "MTEXT PILOT 基准",
+        "style": "Standard",
+        "pageWidth": "200.0P",
+        "textHeight": "700.0P",
+        "rotationDeg": 0,
+        "lineSpacing": "280.0P",
+        "layer": "PUB_TEXT",
+        "scale": "100",
+        "handle": "35A"
+      },
+      "bboxModelSpace": {
+        "min": [
+          13454.6582096441,
+          -524434.055076307,
+          0.0
+        ],
+        "max": [
+          31991.2435754977,
+          24706.0158456788,
+          0.0
+        ]
+      },
+      "source": "observation cycles 0/1/2 and LIST logs"
+    }
+  ],
+  "confounds": [
+    "Second variant differs from first in height, paragraph width, absolute line spacing, and alignment; not one-factor-only.",
+    "Rotation is 0 for both; no non-zero rotation state authored.",
+    "Content is identical Chinese single line for both; no ASCII,Latin-only, other non-ASCII, or embedded multi-line separator variant authored.",
+    "Other factors (vertical rotation, oblique, attachment) not tested."
+  ],
+  "unknowns": [
+    "Native insertion/anchor point and rectangle width/height raw fields are not in exposed getters or LIST; model-space AABB is observed only, not field oracle.",
+    "Unknown whether TCH_MTEXT stores height in authored drawing-unit scale or another normalized unit; getters and LIST agree for these two authored states but no independent binary decoding.",
+    "No arbitrary editing of prefilled RichEdit text; prefill only reused one TCH_TEXT content."
+  ]
+}

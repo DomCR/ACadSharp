@@ -1,4 +1,4 @@
-﻿using ACadSharp.Blocks;
+using ACadSharp.Blocks;
 using ACadSharp.Classes;
 using ACadSharp.Entities;
 using ACadSharp.Entities.AecEntities;
@@ -6059,6 +6059,22 @@ namespace ACadSharp.IO.DWG
 					break;
 			}
 
+			if (template == null
+				&& this._builder.Configuration is DwgReaderConfiguration configuration
+				&& configuration.ReadTchTextEntities
+				&& TchText.IsSupportedClassDefinition(this._version, c))
+			{
+				template = this.readTchText(c);
+			}
+
+			if (template == null
+				&& this._builder.Configuration is DwgReaderConfiguration mtextConfiguration
+				&& mtextConfiguration.ReadTchMTextEntities
+				&& TchMText.IsSupportedClassDefinition(this._version, c))
+			{
+				template = this.readTchMText(c);
+			}
+
 			if (template == null && c.IsAnEntity)
 			{
 				template = this.readUnknownEntity(c);
@@ -7137,6 +7153,78 @@ namespace ACadSharp.IO.DWG
 			CadUnknownEntityTemplate template = new CadUnknownEntityTemplate(entity);
 
 			this.readCommonEntityData(template);
+
+			return template;
+		}
+
+		private CadTemplate readTchText(DxfClass dxfClass)
+		{
+			TchText entity = new TchText(dxfClass);
+			CadEntityTemplate template = new CadEntityTemplate(entity);
+
+			this.readCommonEntityData(template);
+			entity.SetOwnerHandle(template.OwnerHandle);
+
+			// Retain the bits between the common entity header and the handle
+			// section, then decode only the independently verified TDbText subset.
+			if (this._handleSectionOffset > 0)
+			{
+				long dataBits = this._handleSectionOffset - this._objectReader.PositionInBits();
+				if (dataBits > 0 && dataBits <= int.MaxValue * 8L - 7L)
+				{
+					int dataBytes = (int)((dataBits + 7L) / 8L);
+					byte[] payload = this._objectReader.ReadBytes(dataBytes);
+					entity.SetRawPayloadSnapshot(payload);
+					entity.SetRawPayloadBitLength(dataBits);
+					if (TchTextPayloadDecoder.TryDecode(payload, dataBits, out string value, out double height, out double rotation))
+					{
+						entity.SetDecodedText(value, height, rotation);
+					}
+				}
+			}
+
+			string status = entity.ReadState.Status == TchTextSupportStatus.Partial
+				? "text, height and rotation were decoded; other private payload fields remain unsupported"
+				: "private payload was not decoded";
+			this._builder.Notify(
+				$"TCH_TEXT with handle 0x{entity.Handle:X} was read as a read-only TchText carrier; {status}.",
+				NotificationType.Warning);
+
+			return template;
+		}
+
+		private CadTemplate readTchMText(DxfClass dxfClass)
+		{
+			TchMText entity = new TchMText(dxfClass);
+			CadEntityTemplate template = new CadEntityTemplate(entity);
+
+			this.readCommonEntityData(template);
+			entity.SetOwnerHandle(template.OwnerHandle);
+
+			// The raw string-slot stream is verified independently from the
+			// numeric TCH_TEXT fields; no numeric MTEXT field is interpreted.
+			if (this._handleSectionOffset > 0)
+			{
+				long dataBits = this._handleSectionOffset - this._objectReader.PositionInBits();
+				if (dataBits > 0 && dataBits <= int.MaxValue * 8L - 7L)
+				{
+					int dataBytes = (int)((dataBits + 7L) / 8L);
+					byte[] payload = this._objectReader.ReadBytes(dataBytes);
+					entity.SetRawPayloadSnapshot(payload);
+					entity.SetRawPayloadBitLength(dataBits);
+					if (TchMTextPayloadDecoder.TryDecode(payload, dataBits, out string value))
+					{
+						entity.SetDecodedText(value);
+					}
+				}
+			}
+
+			string status = entity.ReadState.Status == TchTextSupportStatus.Partial
+				? "raw text stream was decoded; other private payload fields remain unsupported"
+				: "private payload was not decoded";
+			this._builder.Notify(
+				$"TCH_MTEXT with handle 0x{entity.Handle:X} was read as a read-only TchMText carrier; {status}.",
+				NotificationType.Warning);
 
 			return template;
 		}

@@ -1,0 +1,83 @@
+{
+  "schema": "t30-mtext-multivalue-pilot-manifest-v1",
+  "status": "partial-pilot; two native TCH_MTEXT instances; other axes unknown/not authored",
+  "artifacts": [
+    {
+      "path": "dwg/pilot-seed.dwg",
+      "role": "cycle0 after native T30 authoring; two top-level TCH_MTEXT objects",
+      "kind": "native-authoring-output",
+      "bytes": 27628,
+      "sha256": "e83d06be8828d74e803d461c4d1657307b741c2e93cb4990b2a2e455aac4d531"
+    },
+    {
+      "path": "dwg/cycle1-reopen-resave.dwg",
+      "role": "closed/reopened pilot-seed then SaveAs; cycle1 getter/AABB reads",
+      "kind": "native-resave-output",
+      "bytes": 27660,
+      "sha256": "be2fcfd03689f5bd46e9a829ae53cd6d53b97d3da5e66e5639073e51ec3b88ed"
+    },
+    {
+      "path": "dwg/cycle2-reopen-resave.dwg",
+      "role": "closed/reopened cycle1 then SaveAs; cycle2 getter/AABB and LIST reads",
+      "kind": "native-resave-output",
+      "bytes": 27660,
+      "sha256": "10bd5761b5e8510ee4a428002be7f66d1b7b21504ffba59f15c370903547165b"
+    },
+    {
+      "path": "logs/cycle0-LIST-native.txt",
+      "role": "AutoCAD built-in LIST, selected all before first close",
+      "kind": "native-readback-log",
+      "bytes": 1211,
+      "sha256": "7aa81efecda7f7fe42016361c769afc6b1f8849596f8f362d06ece5978c36758"
+    },
+    {
+      "path": "logs/cycle2-LIST-native.txt",
+      "role": "AutoCAD built-in LIST after two reopen/resave cycles",
+      "kind": "native-readback-log",
+      "bytes": 1211,
+      "sha256": "7aa81efecda7f7fe42016361c769afc6b1f8849596f8f362d06ece5978c36758"
+    },
+    {
+      "path": "observations/cycle1.json",
+      "role": "reopen pilot-seed, getters/AABB twice, SaveAs cycle1, read in-memory",
+      "kind": "authoring-observation-json",
+      "bytes": 9542,
+      "sha256": "2db9b2a5c1cc71373025ced842360209e99984e6c6f4994fb890c342f2c504ea"
+    },
+    {
+      "path": "observations/cycle2.json",
+      "role": "reopen cycle1, getters/AABB twice, SaveAs cycle2, read in-memory",
+      "kind": "authoring-observation-json",
+      "bytes": 9552,
+      "sha256": "1a7b966a9fda6642d364bd9061ae1373fe042d62016da86c706129f39d974ef5"
+    },
+    {
+      "path": "observations/cycle2-final-reread.json",
+      "role": "reopen final cycle2 from disk and read getters/AABB twice",
+      "kind": "authoring-observation-json",
+      "bytes": 3947,
+      "sha256": "7a67dc6d6b8ab446767c560a421b6c7e6435b0b3f2b2f5d705091f840de0a3fa"
+    },
+    {
+      "path": "scripts/reopen-resave-mtext-pilot.ps1",
+      "role": "public AutoCAD COM script for cycle1/cycle2 getter/AABB repeatability",
+      "kind": "verification-script",
+      "bytes": 3427,
+      "sha256": "72467b0280288b3268324bf23887607eb7488e1adfe4fc47cc5c1df6230fef08"
+    },
+    {
+      "path": "observations/authoring-pilot.json",
+      "role": "authored inputs, route, failed attempts, interpretation and unknowns",
+      "kind": "authoring-observation-json",
+      "bytes": 4297,
+      "sha256": "8bb624f775627cef0de53a799d107f9a3024934850017868af6948150b1253bf"
+    },
+    {
+      "path": "README.md",
+      "role": "scope, observations, limitations and reproduction notes",
+      "kind": "documentation",
+      "bytes": 6391,
+      "sha256": "0026ce74ad2606c2f45fd18a17321ff796ed52b36d85cdb24eadb7266578a2b8"
+    }
+  ]
+}

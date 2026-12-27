@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Xunit;
 using ACadSharp.Tests.Common;
 using ACadSharp.Entities;
@@ -20,7 +20,9 @@ public class CadObjectTests
 		{
 			if (item == typeof(UnknownEntity) 
 				|| item == typeof(PdfUnderlay) 
-				|| item == typeof(UnknownNonGraphicalObject))
+				|| item == typeof(UnknownNonGraphicalObject)
+				|| item == typeof(TchText)
+				|| item == typeof(TchMText))
 			{
 				continue;
 			}

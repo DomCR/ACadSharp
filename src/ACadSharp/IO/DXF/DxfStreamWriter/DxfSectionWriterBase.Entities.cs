@@ -186,6 +186,7 @@ internal abstract partial class DxfSectionWriterBase
 		{
 			case Seqend://Manually assign at the end of the collections
 			case UnknownEntity:
+			case TchText:
 			case MechanicalEntity:
 			case AecEntity:
 			case Solid3D when this.Version < ACadVersion.AC1014:
