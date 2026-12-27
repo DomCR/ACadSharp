@@ -75,6 +75,10 @@ public class DimensionArc : Dimension, IDxfClassDefined
 			}
 
 			double angle = v1.IsParallel(v2) ? Math.PI : (double)v1.AngleBetweenVectors(v2);
+			if (!this.IsPartial && XYZ.Cross(v1, v2).Dot(this.Normal) < 0)
+			{
+				angle = MathHelper.TwoPI - angle;
+			}
 
 			return radius * angle;
 		}
