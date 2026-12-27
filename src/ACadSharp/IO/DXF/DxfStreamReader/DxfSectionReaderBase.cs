@@ -1852,15 +1852,14 @@ internal abstract class DxfSectionReaderBase
 
 		switch (this._reader.Code)
 		{
-			//End of data
-			case 1:
 			//Length of binary data
 			case 90:
+				tmp.CadObject.BinaryData = this.readByteEntries(310)?.ToArray();
+				return true;
+			//End of data
+			case 1:
 			//Undocumented
 			case 73:
-				return true;
-			case 310:
-				tmp.CadObject.BinaryData = this.readByteEntries(310)?.ToArray();
 				return true;
 			default:
 				return this.tryAssignCurrentValue(template.CadObject, map);
