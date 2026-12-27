@@ -337,7 +337,7 @@ public abstract class Dimension : Entity, IOrientable
 
 		UnitStyleFormat unitFormat = style.GetUnitStyleFormat();
 
-		if (this.IsAngular)
+		if (this is not DimensionArc && this.IsAngular)
 		{
 			switch (style.AngularUnit)
 			{
