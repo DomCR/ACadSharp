@@ -20,6 +20,8 @@ internal class AcisFileToken
 
 	public const string DoubleSided = "double";
 
+	public const string Edge = "edge";
+
 	public const string EndOfAcisData = "End-of-ACIS-data";
 
 	public const string EndOfAsmData = "End-of-ASM-data";
@@ -63,6 +65,8 @@ internal class AcisFileToken
 	public const int Version202 = 202;
 
 	public const int Version21800 = 21800;
+
+	public const int Version500 = 500;
 
 	public const int Version700 = 700;
 }

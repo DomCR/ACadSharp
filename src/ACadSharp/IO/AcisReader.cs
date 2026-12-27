@@ -118,6 +118,37 @@ public class AcisReader
 		}
 	}
 
+	private AcisEntity readEdge()
+	{
+		var edge = new AcisEdge();
+
+		this.readCommonEntityProperties(edge);
+
+		edge.StartVertexIndex = this._reader.ReadEntityReferenceIndex();
+		if (this._acisVerison < AcisFileToken.Version101 || this._acisVerison >= AcisFileToken.Version500)
+		{
+			edge.StartParameter = this._reader.ReadDouble();
+		}
+
+		edge.EndVertexIndex = this._reader.ReadEntityReferenceIndex();
+		if (this._acisVerison < AcisFileToken.Version101 || this._acisVerison >= AcisFileToken.Version500)
+		{
+			edge.EndParameter = this._reader.ReadDouble();
+		}
+
+		edge.CoedgeIndex = this._reader.ReadEntityReferenceIndex();
+		edge.CurveIndex = this._reader.ReadEntityReferenceIndex();
+
+		edge.SenseReversed = this._reader.ReadFlag(AcisFileToken.Reversed, AcisFileToken.Forward);
+
+		if (this._acisVerison >= AcisFileToken.Version500)
+		{
+			edge.Name = this._reader.ReadString();
+		}
+
+		return edge;
+	}
+
 	private AcisEntity readFace()
 	{
 		var face = new AcisFace();
@@ -289,6 +320,9 @@ public class AcisReader
 				break;
 			case AcisFileToken.Shell:
 				entity = this.readShell();
+				break;
+			case AcisFileToken.Edge:
+				entity = this.readEdge();
 				break;
 			case AcisFileToken.Face:
 				entity = this.readFace();

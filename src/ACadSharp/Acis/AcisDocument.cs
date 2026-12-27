@@ -46,6 +46,25 @@ public class AcisDocument
 	public AcisHeader Header { get; } = new();
 }
 
+public class AcisEdge : AcisEntity
+{
+	public int StartVertexIndex { get; set; } = -1;
+
+	public double StartParameter { get; set; }
+
+	public int EndVertexIndex { get; set; } = -1;
+
+	public double EndParameter { get; set; } = 1.0;
+
+	public int CoedgeIndex { get; set; } = -1;
+
+	public int CurveIndex { get; set; } = -1;
+
+	public bool SenseReversed { get; set; }
+
+	public string Name { get; set; }
+}
+
 public class AcisEntity
 {
 	public int AttributeIndex { get; set; }
