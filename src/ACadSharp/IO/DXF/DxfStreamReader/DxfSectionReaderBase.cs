@@ -176,6 +176,7 @@ internal abstract class DxfSectionReaderBase
 				break;
 			//Absent or zero indicates entity is in model space. 1 indicates entity is in paper space (optional).
 			case 67:
+				template.EntityMode = this._reader.ValueAsShort == 1 ? (byte)1 : (byte)2;
 				break;
 			//Number of bytes Proxy entity graphics data
 			case 92:

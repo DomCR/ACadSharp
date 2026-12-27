@@ -1,4 +1,5 @@
-﻿using ACadSharp.IO.DXF.DxfStreamReader;
+﻿using ACadSharp.Entities;
+using ACadSharp.IO.DXF.DxfStreamReader;
 using ACadSharp.IO.Templates;
 using System;
 
@@ -52,7 +53,11 @@ namespace ACadSharp.IO.DXF
 				}
 				else
 				{
-					_builder.OrphanTemplates.Add(template);
+					this._builder.OrphanTemplates.Add(template);
+					if (template.EntityMode != 1 && template.CadObject is not (Vertex or Seqend or AttributeEntity or Viewport))
+					{
+						this._builder.UnresolvedEntities.Add(template);
+					}
 				}
 			}
 		}
