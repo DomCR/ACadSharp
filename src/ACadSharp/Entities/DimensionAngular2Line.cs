@@ -60,7 +60,8 @@ namespace ACadSharp.Entities
 
 				var angle = v1.AngleBetweenVectors(v2);
 
-				var vArc = this.DimensionArc - this.Center;
+				XYZ arcPoint = Matrix4.GetArbitraryAxis(this.Normal) * this.DimensionArc;
+				var vArc = arcPoint - this.Center;
 				if (vArc.IsZero())
 					return angle;
 
