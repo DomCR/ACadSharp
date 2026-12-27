@@ -53,7 +53,7 @@ namespace ACadSharp.IO.Templates
 						try
 						{
 							//It can be assigned but is not checked
-							this.Element.LineType = builder.LineTypesTable.ElementAt(this.LinetypeIndex.Value);
+							this.Element.LineType = builder.LineTypesTable.Where(l => !l.Name.Equals(LineType.ByLayerName, System.StringComparison.OrdinalIgnoreCase) && !l.Name.Equals(LineType.ByBlockName, System.StringComparison.OrdinalIgnoreCase)).ElementAt(this.LinetypeIndex.Value);
 						}
 						catch (System.Exception ex)
 						{

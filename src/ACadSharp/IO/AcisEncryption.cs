@@ -11,6 +11,7 @@ namespace ACadSharp.IO;
 public class AcisEncryption
 {
 	private static readonly byte[] _binarySignature = Encoding.ASCII.GetBytes("ACIS BinaryFile");
+	private static readonly byte[] _asmSignature = Encoding.ASCII.GetBytes("ASM BinaryFile");
 
 	private static readonly byte[][] _endMarkers = new byte[][]
 	{
@@ -131,20 +132,7 @@ public class AcisEncryption
 	/// </returns>
 	public static bool IsBinary(byte[] data)
 	{
-		if (data == null || data.Length < _binarySignature.Length)
-		{
-			return false;
-		}
-
-		for (int i = 0; i < _binarySignature.Length; i++)
-		{
-			if (data[i] != _binarySignature[i])
-			{
-				return false;
-			}
-		}
-
-		return true;
+		return data != null && (startsWith(data, _binarySignature) || startsWith(data, _asmSignature));
 	}
 
 	/// <summary>
@@ -243,16 +231,28 @@ public class AcisEncryption
 			return data;
 		}
 
+		if (TryGetAcisEnd(data, out int end)) return cutAfter(data, end, out remaining);
+
+		return data;
+	}
+
+	private static bool startsWith(byte[] data, byte[] signature)
+	{
+		if (data.Length < signature.Length) return false;
+		for (int i = 0; i < signature.Length; i++) if (data[i] != signature[i]) return false;
+		return true;
+	}
+
+	internal static bool TryGetAcisEnd(byte[] data, out int end)
+	{
+		end = int.MaxValue;
 		foreach (byte[] marker in _endMarkers)
 		{
 			int index = indexOf(data, marker, 0);
-			if (index >= 0)
-			{
-				return cutAfter(data, index + marker.Length, out remaining);
-			}
+			if (index >= 0) end = Math.Min(end, index + marker.Length);
 		}
-
-		return data;
+		if (end == int.MaxValue) { end = 0; return false; }
+		return true;
 	}
 
 	private static byte[] cutAfter(byte[] data, int end, out byte[] remain)

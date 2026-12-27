@@ -35,8 +35,10 @@ internal partial class DwgObjectWriter : DwgSectionIO
 
 	public bool WriteXRecords { get; }
 
+	public bool WriteLegacyAsmData { get; set; }
+
 	private ILookup<string, Insert> InsertsByBlockName =>
-		this._insertsByBlockName ??= this._document.Entities.OfType<Insert>().ToLookup(i => i.Block?.Name);
+		this._insertsByBlockName ??= this._document.BlockRecords.SelectMany(block => block.Entities).OfType<Insert>().ToLookup(i => i.Block?.Name);
 
 	private readonly Dictionary<BlockRecord, Entity[]> _blockCompatibleEntities = new();
 
@@ -137,7 +139,8 @@ internal partial class DwgObjectWriter : DwgSectionIO
 
 	private bool isEntitySupported(Entity entity)
 	{
-		if (!entity.IsValid(CadFileFormat.DWG, this._version))
+		if (!entity.IsValid(CadFileFormat.DWG, this._version, out var errors)
+			&& !(entity is ModelerGeometry geometry && geometry.IsBinaryAcisData && this._version <= ACadVersion.AC1015 && errors.Count == 1))
 		{
 			this.notify($"Invalid entity {entity.GetType().FullName} with handle {entity.Handle}", NotificationType.Warning);
 			return false;
@@ -354,7 +357,9 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			this._writer.WriteVariableText(record.BlockEntity.Comments);
 
 			//Size of preview data BL Indicates number of bytes of data following.
-			this._writer.WriteBitLong(0);
+			byte[] preview = record.Preview ?? Array.Empty<byte>();
+			this._writer.WriteBitLong(preview.Length);
+			this._writer.WriteBytes(preview);
 		}
 
 		//R2007+:
@@ -467,7 +472,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		this._writer.Main.HandleReference(cadObject);
 
 		//Extended object data, if any
-		this.writeExtendedData(cadObject.ExtendedData);
+		this.writeExtendedData(cadObject is TextStyle style ? TextStyleExtendedData.ForWrite(style) : cadObject.ExtendedData);
 	}
 
 	private void writeCommonEntityData(Entity entity)
@@ -804,7 +809,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			//DIMUPT B 288
 			this._writer.WriteBit(dimStyle.CursorUpdate);
 			//DIMFIT BS 287
-			this._writer.WriteBitShort(3);
+			this._writer.WriteBitShort((short)dimStyle.DimensionFit);
 		}
 
 		//R2007+:
@@ -1167,20 +1172,18 @@ internal partial class DwgObjectWriter : DwgSectionIO
 						//same as ReadTextUnicode()
 						if (this.R2007Plus)
 						{
-							mstream.Write(LittleEndianConverter.Instance.GetBytes((ushort)str.Value.Length + 1), 0, 2);
+							mstream.Write(LittleEndianConverter.Instance.GetBytes((ushort)str.Value.Length), 0, 2);
 							byte[] bytes = Encoding.Unicode.GetBytes(str.Value);
 
 							mstream.Write(bytes, 0, bytes.Length);
-							mstream.WriteByte(0);
-							mstream.WriteByte(0);
 						}
 						else
 						{
-							var encodingIndex = CadUtils.GetCodeIndex((CSUtilities.Text.CodePage)this._writer.Encoding.CodePage);
-							byte[] bytes = this._writer.Encoding.GetBytes(string.IsNullOrEmpty(str.Value) ? string.Empty : str.Value);
-
-							mstream.Write(LittleEndianConverter.Instance.GetBytes((ushort)str.Value.Length), 0, 2);
-							mstream.WriteByte((byte)encodingIndex);
+							byte[] bytes = this._writer.Encoding.GetBytes(str.Value ?? string.Empty);
+							if (bytes.Length > byte.MaxValue)
+								throw new InvalidDataException("Legacy extended data strings cannot exceed 255 encoded bytes.");
+							mstream.WriteByte((byte)bytes.Length);
+							mstream.Write(BigEndianConverter.Instance.GetBytes((ushort)CadUtils.GetCodeIndex((CSUtilities.Text.CodePage)this._writer.Encoding.CodePage)), 0, 2);
 							mstream.Write(bytes, 0, bytes.Length);
 						}
 						break;
@@ -1235,7 +1238,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 				values |= 0b10;
 
 			//frozen by default in new viewports (4 bit)
-			if (layer.Flags.HasFlag(LayerFlags.Frozen))
+			if (layer.Flags.HasFlag(LayerFlags.FrozenNewViewports))
 				values |= 0b100;
 
 			//locked (8 bit)
@@ -1261,14 +1264,14 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		if (this.R2000Plus)
 		{
 			//H 390 Plotstyle (hard pointer), by default points to PLACEHOLDER with handle 0x0f.
-			this._writer.HandleReference(DwgReferenceType.HardPointer, 0);
+			this._writer.HandleReference(DwgReferenceType.HardPointer, layer.PlotStyleName);
 		}
 
 		//R2007+:
 		if (this.R2007Plus)
 		{
 			//H 347 Material
-			this._writer.HandleReference(DwgReferenceType.HardPointer, 0);
+			this._writer.HandleReference(DwgReferenceType.HardPointer, layer.Material);
 		}
 
 		//Common:
@@ -1472,7 +1475,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		if (this.R2013Plus)
 		{
 			//Has DS binary data B If 1 then this object has associated binary data stored in the data store
-			this._writer.WriteBit(cadObject is ModelerGeometry);
+			this._writer.WriteBit(cadObject is ModelerGeometry geometry && geometry.AcisData?.Length > 0 && geometry.IsBinaryAcisData);
 		}
 
 		if (!noDictionary)
@@ -1844,7 +1847,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 		this._writer.WriteBit(vport.UcsIconDisplay.HasFlag(UscIconType.OnLower));
 
 		//1 : 74's bit 1 (2)
-		this._writer.WriteBit(vport.UcsIconDisplay.HasFlag(UscIconType.OnOrigin));
+		this._writer.WriteBit(vport.UcsIconDisplay.HasFlag(UscIconType.OffOrigin));
 
 		//Grid on/off B 76
 		this._writer.WriteBit(vport.ShowGrid);
@@ -1904,7 +1907,7 @@ internal partial class DwgObjectWriter : DwgSectionIO
 			//Background handle H 332 soft pointer
 			this._writer.HandleReference(DwgReferenceType.SoftPointer, 0);
 			//Visual Style handle H 348 hard pointer
-			this._writer.HandleReference(DwgReferenceType.HardPointer, 0);
+			this._writer.HandleReference(DwgReferenceType.HardPointer, vport.VisualStyle);
 			//Sun handle H 361 hard owner
 			this._writer.HandleReference(DwgReferenceType.HardOwnership, 0);
 		}

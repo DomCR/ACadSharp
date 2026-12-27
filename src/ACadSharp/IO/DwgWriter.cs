@@ -1,4 +1,5 @@
-﻿using ACadSharp.Exceptions;
+﻿using System.Linq;
+using ACadSharp.Exceptions;
 using ACadSharp.IO.DWG;
 using ACadSharp.IO.DWG.DwgStreamWriters;
 using ACadSharp.IO.DWG.FileHeaders;
@@ -96,6 +97,16 @@ public class DwgWriter : CadWriterBase<DwgWriterConfiguration>
 	public override void Write()
 	{
 		base.Write();
+		if (this._version == ACadVersion.AC1009)
+		{
+			byte[] bytes = new DwgR12Writer(this._encoding).Write(this._document,
+				message => this.triggerNotification(message, NotificationType.NotSupported));
+			this._stream.Write(bytes, 0, bytes.Length);
+			this._stream.Flush();
+			if (this.Configuration.CloseStream) this._stream.Close();
+			return;
+		}
+
 
 		if (this._version < ACadVersion.AC1018)
 		{
@@ -147,8 +158,8 @@ public class DwgWriter : CadWriterBase<DwgWriterConfiguration>
 			case ACadVersion.AC1004:
 			case ACadVersion.AC1006:
 			case ACadVersion.AC1009:
-			case ACadVersion.AC1012:
 				throw new CadNotSupportedException(this._document.Header.Version);
+			case ACadVersion.AC1012:
 			case ACadVersion.AC1014:
 			case ACadVersion.AC1015:
 				this._fileHeaderWriter = new DwgFileHeaderWriterAC15(this._stream, this._encoding, this._document);
@@ -268,6 +279,7 @@ public class DwgWriter : CadWriterBase<DwgWriterConfiguration>
 			this.Configuration.WriteXData,
 			this.Configuration.WriteShapes,
 			this.Configuration.WriteDynamicBlockData);
+		writer.WriteLegacyAsmData = this.Configuration.WriteLegacyAsmData;
 		writer.OnNotification += this.triggerNotification;
 		writer.Write();
 
@@ -352,7 +364,8 @@ public class DwgWriter : CadWriterBase<DwgWriterConfiguration>
 			return;
 		}
 
-		var dataStorage = this._document.CreateDataStorage();
+		var geometries = this._document.GetCadObjects().OfType<ACadSharp.Entities.ModelerGeometry>().Where(g => g.IsBinaryAcisData && g.AcisData?.Length > 0).ToArray();
+		var dataStorage = geometries.Length > 0 ? new ACadSharp.DataStorage.CadFileDataStorage(geometries) : null;
 		if (dataStorage == null)
 		{
 			return;

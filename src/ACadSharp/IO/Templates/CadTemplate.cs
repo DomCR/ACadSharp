@@ -46,6 +46,7 @@ internal abstract class CadTemplate : ICadObjectTemplate
 		try
 		{
 			this.build(builder);
+			if (this.CadObject is TextStyle style) TextStyleExtendedData.Apply(style);
 		}
 		catch (System.Exception)
 		{
@@ -54,6 +55,7 @@ internal abstract class CadTemplate : ICadObjectTemplate
 
 			builder.Notify($"Failed to build {this.CadObject.GetType().FullName} with handle {this.CadObject.Handle}", NotificationType.Error);
 		}
+
 
 		if (this.DxfClass != null && this.CadObject is not IDxfClassDefined)
 		{

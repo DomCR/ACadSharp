@@ -28,10 +28,11 @@ namespace ACadSharp.IO.Templates
 
 			base.build(builder);
 
-			//this.CadObject.PlotStyleName = builder.GetCadObject(PlotStyleHandle);
+			this.CadObject.PlotStyleName = this.PlotStyleHandle != 0 ? this.PlotStyleHandle : this.CadObject.PlotStyleName;
 
 			if (builder.TryGetCadObject(this.MaterialHandle, out Material material))
 			{
+				this.CadObject.Material = material;
 
 			}
 			else

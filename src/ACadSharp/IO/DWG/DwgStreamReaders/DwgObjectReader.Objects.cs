@@ -1154,74 +1154,74 @@ internal partial class DwgObjectReader : DwgSectionIO
 
 		if (this.R2010Plus)
 		{
-			this._mergedReaders.ReadBitShort();
-			this._mergedReaders.ReadBit();
+			style.DwgLightingModel = this._mergedReaders.ReadBitShort();
+			style.InternalUseOnlyFlag = this._mergedReaders.ReadBit();
 		}
 
 		//Read face
-		style.FaceLightingModel = (FaceLightingModelType)this.readVisualStyleProperty(this._mergedReaders.ReadBitLong);
-		style.FaceLightingQuality = (FaceLightingQualityType)this.readVisualStyleProperty(this._mergedReaders.ReadBitLong);
-		style.FaceColorMode = (FaceColorMode)this.readVisualStyleProperty(this._mergedReaders.ReadBitLong);
+		style.FaceLightingModel = (FaceLightingModelType)this.readVisualStyleProperty(style, this._mergedReaders.ReadBitLong);
+		style.FaceLightingQuality = (FaceLightingQualityType)this.readVisualStyleProperty(style, this._mergedReaders.ReadBitLong);
+		style.FaceColorMode = (FaceColorMode)this.readVisualStyleProperty(style, this._mergedReaders.ReadBitLong);
 
 		if (this.R2010Plus)
 		{
-			style.FaceModifiers = (FaceModifierType)this.readVisualStyleProperty(this._mergedReaders.ReadBitLong);
+			style.FaceModifiers = (FaceModifierType)this.readVisualStyleProperty(style, this._mergedReaders.ReadBitLong);
 		}
 
-		style.FaceSpecularLevel = this.readVisualStyleProperty(this._mergedReaders.ReadBitDouble);
-		style.FaceOpacityLevel = this.readVisualStyleProperty(this._mergedReaders.ReadBitDouble);
-		style.FaceStyleMonoColor = this.readVisualStyleProperty(() => this._mergedReaders.ReadCmColor());
+		style.FaceSpecularLevel = this.readVisualStyleProperty(style, this._mergedReaders.ReadBitDouble);
+		style.FaceOpacityLevel = this.readVisualStyleProperty(style, this._mergedReaders.ReadBitDouble);
+		style.FaceStyleMonoColor = this.readVisualStyleProperty(style, () => this._mergedReaders.ReadCmColor());
 
 		if (!this.R2010Plus)
 		{
-			style.FaceModifiers = (FaceModifierType)this.readVisualStyleProperty(this._mergedReaders.ReadBitLong);
+			style.FaceModifiers = (FaceModifierType)this.readVisualStyleProperty(style, this._mergedReaders.ReadBitLong);
 		}
 
 		//Read edge
-		style.EdgeStyleModel = this.readVisualStyleProperty(() => (EdgeStyleModel)this._mergedReaders.ReadBitLong());
-		style.EdgeStyle = this.readVisualStyleProperty(this._mergedReaders.ReadBitLong);
-		style.EdgeIntersectionColor = this.readVisualStyleProperty(() => this._mergedReaders.ReadCmColor());
-		style.EdgeObscuredColor = this.readVisualStyleProperty(() => this._mergedReaders.ReadCmColor());
-		style.EdgeObscuredLineType = this.readVisualStyleProperty(() => (VisualStyle.LineType)this._mergedReaders.ReadBitLong());
+		style.EdgeStyleModel = this.readVisualStyleProperty(style, () => (EdgeStyleModel)this._mergedReaders.ReadBitLong());
+		style.EdgeStyle = this.readVisualStyleProperty(style, this._mergedReaders.ReadBitLong);
+		style.EdgeIntersectionColor = this.readVisualStyleProperty(style, () => this._mergedReaders.ReadCmColor());
+		style.EdgeObscuredColor = this.readVisualStyleProperty(style, () => this._mergedReaders.ReadCmColor());
+		style.EdgeObscuredLineType = this.readVisualStyleProperty(style, () => (VisualStyle.LineType)this._mergedReaders.ReadBitLong());
 
 		if (this.R2010Plus)
 		{
-			style.EdgeIntersectionLineType = this.readVisualStyleProperty(() => (VisualStyle.LineType)this._mergedReaders.ReadBitLong());
+			style.EdgeIntersectionLineType = this.readVisualStyleProperty(style, () => (VisualStyle.LineType)this._mergedReaders.ReadBitLong());
 		}
 
-		style.EdgeCreaseAngle = this.readVisualStyleProperty(this._mergedReaders.ReadBitDouble);
-		style.EdgeModifiers = this.readVisualStyleProperty(this._mergedReaders.ReadBitLong);
-		style.EdgeColor = this.readVisualStyleProperty(() => this._mergedReaders.ReadCmColor());
-		style.OpacityLevel = this.readVisualStyleProperty(this._mergedReaders.ReadBitDouble);
+		style.EdgeCreaseAngle = this.readVisualStyleProperty(style, this._mergedReaders.ReadBitDouble);
+		style.EdgeModifiers = this.readVisualStyleProperty(style, this._mergedReaders.ReadBitLong);
+		style.EdgeColor = this.readVisualStyleProperty(style, () => this._mergedReaders.ReadCmColor());
+		style.OpacityLevel = this.readVisualStyleProperty(style, this._mergedReaders.ReadBitDouble);
 
 		if (this.R2010Plus)
 		{
-			style.EdgeWidth = this.readVisualStyleProperty(() => (short)this._mergedReaders.ReadBitLong());
-			style.EdgeOverhang = this.readVisualStyleProperty(() => (short)this._mergedReaders.ReadBitLong());
+			style.EdgeWidth = this.readVisualStyleProperty(style, () => (short)this._mergedReaders.ReadBitLong());
+			style.EdgeOverhang = this.readVisualStyleProperty(style, () => (short)this._mergedReaders.ReadBitLong());
 		}
 		else
 		{
-			style.EdgeWidth = this.readVisualStyleProperty(() => (short)this._mergedReaders.ReadBitShort());
-			style.EdgeOverhang = this.readVisualStyleProperty(() => (short)this._mergedReaders.ReadBitShort());
+			style.EdgeWidth = this.readVisualStyleProperty(style, () => (short)this._mergedReaders.ReadBitShort());
+			style.EdgeOverhang = this.readVisualStyleProperty(style, () => (short)this._mergedReaders.ReadBitShort());
 		}
 
-		style.EdgeJitter = this.readVisualStyleProperty(this._mergedReaders.ReadBitLong);
-		style.EdgeSilhouetteColor = this.readVisualStyleProperty(() => this._mergedReaders.ReadCmColor());
+		style.EdgeJitter = this.readVisualStyleProperty(style, this._mergedReaders.ReadBitLong);
+		style.EdgeSilhouetteColor = this.readVisualStyleProperty(style, () => this._mergedReaders.ReadCmColor());
 
 		if (this.R2010Plus)
 		{
-			style.EdgeSilhouetteWidth = this.readVisualStyleProperty(() => (short)this._mergedReaders.ReadBitLong());
-			style.HaloGap = this.readVisualStyleProperty(() => (short)this._mergedReaders.ReadBitLong());
-			style.EdgeIsolineCount = this.readVisualStyleProperty(() => (short)this._mergedReaders.ReadBitLong());
+			style.EdgeSilhouetteWidth = this.readVisualStyleProperty(style, () => (short)this._mergedReaders.ReadBitLong());
+			style.HaloGap = this.readVisualStyleProperty(style, () => (short)this._mergedReaders.ReadBitLong());
+			style.EdgeIsolineCount = this.readVisualStyleProperty(style, () => (short)this._mergedReaders.ReadBitLong());
 		}
 		else
 		{
-			style.EdgeSilhouetteWidth = this.readVisualStyleProperty(() => (short)this._mergedReaders.ReadBitShort());
-			style.HaloGap = this.readVisualStyleProperty(() => (short)this._mergedReaders.ReadByte());
-			style.EdgeIsolineCount = this.readVisualStyleProperty(() => (short)this._mergedReaders.ReadBitShort());
+			style.EdgeSilhouetteWidth = this.readVisualStyleProperty(style, () => (short)this._mergedReaders.ReadBitShort());
+			style.HaloGap = this.readVisualStyleProperty(style, () => (short)this._mergedReaders.ReadByte());
+			style.EdgeIsolineCount = this.readVisualStyleProperty(style, () => (short)this._mergedReaders.ReadBitShort());
 		}
 
-		style.PrecisionFlag = this.readVisualStyleProperty(this._mergedReaders.ReadBit);
+		style.PrecisionFlag = this.readVisualStyleProperty(style, this._mergedReaders.ReadBit);
 
 		if (!this.R2010Plus)
 		{
@@ -1230,9 +1230,9 @@ internal partial class DwgObjectReader : DwgSectionIO
 		}
 
 		//read display
-		style.DisplaySettings = this.readVisualStyleProperty(this._mergedReaders.ReadBitLong);
-		style.Brightness = this.readVisualStyleProperty(this._mergedReaders.ReadBitLong);
-		style.ShadowType = this.readVisualStyleProperty(() => (short)this._mergedReaders.ReadBitLong());
+		style.DisplaySettings = this.readVisualStyleProperty(style, this._mergedReaders.ReadBitLong);
+		style.Brightness = this.readVisualStyleProperty(style, this._mergedReaders.ReadBitLong);
+		style.ShadowType = this.readVisualStyleProperty(style, () => (short)this._mergedReaders.ReadBitLong());
 
 		if (this._version == ACadVersion.AC1021)
 		{
@@ -1246,49 +1246,49 @@ internal partial class DwgObjectReader : DwgSectionIO
 
 		if (this.R2013Plus)
 		{
-			style.DrawOrderEnabled = this.readVisualStyleProperty(this._mergedReaders.ReadBit);
-			style.ViewportTransparencyEnabled = this.readVisualStyleProperty(this._mergedReaders.ReadBit);
-			style.LightingEnabled = this.readVisualStyleProperty(this._mergedReaders.ReadBit);
-			style.PosterEffectEnabled = this.readVisualStyleProperty(this._mergedReaders.ReadBit);
-			style.MonoEffectEnabled = this.readVisualStyleProperty(this._mergedReaders.ReadBit);
-			style.BlurEffectEnabled = this.readVisualStyleProperty(this._mergedReaders.ReadBit);
-			style.PencilEffectEnabled = this.readVisualStyleProperty(this._mergedReaders.ReadBit);
-			style.BloomEffectEnabled = this.readVisualStyleProperty(this._mergedReaders.ReadBit);
-			style.PastelEffectEnabled = this.readVisualStyleProperty(this._mergedReaders.ReadBit);
-			style.BlurAmount = this.readVisualStyleProperty(this._mergedReaders.ReadBitLong);
-			style.PencilAngle = this.readVisualStyleProperty(this._mergedReaders.ReadBitDouble);
-			style.PencilScale = this.readVisualStyleProperty(this._mergedReaders.ReadBitDouble);
-			style.PencilPattern = this.readVisualStyleProperty(this._mergedReaders.ReadBitLong);
-			style.PencilColor = this.readVisualStyleProperty(() => this._mergedReaders.ReadCmColor());
-			style.BloomThreshold = this.readVisualStyleProperty(this._mergedReaders.ReadBitLong);
-			style.BloomRadius = this.readVisualStyleProperty(this._mergedReaders.ReadBitLong);
-			style.TintColor = this.readVisualStyleProperty(() => this._mergedReaders.ReadCmColor());
-			style.FaceAdjustmentEnabled = this.readVisualStyleProperty(this._mergedReaders.ReadBit);
-			style.PostContrast = this.readVisualStyleProperty(this._mergedReaders.ReadBitLong);
-			style.PostBrightness = this.readVisualStyleProperty(this._mergedReaders.ReadBitLong);
-			style.PostPower = this.readVisualStyleProperty(this._mergedReaders.ReadBitLong);
-			style.TintEffectEnabled = this.readVisualStyleProperty(this._mergedReaders.ReadBit);
-			style.BloomIntensity = this.readVisualStyleProperty(this._mergedReaders.ReadBitLong);
-			style.Color = this.readVisualStyleProperty(() => this._mergedReaders.ReadCmColor());
-			style.Transparency = this.readVisualStyleProperty(this._mergedReaders.ReadBitDouble);
-			style.EdgeWiggleAmount = this.readVisualStyleProperty(() => (WiggleAmount)this._mergedReaders.ReadBitLong());
-			style.EdgeTexturePath = this.readVisualStyleProperty(this._mergedReaders.ReadVariableText);
-			style.DepthOfFieldEnabled = this.readVisualStyleProperty(this._mergedReaders.ReadBit);
-			style.FocusDistance = this.readVisualStyleProperty(this._mergedReaders.ReadBitDouble);
-			style.FocusWidth = this.readVisualStyleProperty(this._mergedReaders.ReadBitDouble);
+			style.DrawOrderEnabled = this.readVisualStyleProperty(style, this._mergedReaders.ReadBit);
+			style.ViewportTransparencyEnabled = this.readVisualStyleProperty(style, this._mergedReaders.ReadBit);
+			style.LightingEnabled = this.readVisualStyleProperty(style, this._mergedReaders.ReadBit);
+			style.PosterEffectEnabled = this.readVisualStyleProperty(style, this._mergedReaders.ReadBit);
+			style.MonoEffectEnabled = this.readVisualStyleProperty(style, this._mergedReaders.ReadBit);
+			style.BlurEffectEnabled = this.readVisualStyleProperty(style, this._mergedReaders.ReadBit);
+			style.PencilEffectEnabled = this.readVisualStyleProperty(style, this._mergedReaders.ReadBit);
+			style.BloomEffectEnabled = this.readVisualStyleProperty(style, this._mergedReaders.ReadBit);
+			style.PastelEffectEnabled = this.readVisualStyleProperty(style, this._mergedReaders.ReadBit);
+			style.BlurAmount = this.readVisualStyleProperty(style, this._mergedReaders.ReadBitLong);
+			style.PencilAngle = this.readVisualStyleProperty(style, this._mergedReaders.ReadBitDouble);
+			style.PencilScale = this.readVisualStyleProperty(style, this._mergedReaders.ReadBitDouble);
+			style.PencilPattern = this.readVisualStyleProperty(style, this._mergedReaders.ReadBitLong);
+			style.PencilColor = this.readVisualStyleProperty(style, () => this._mergedReaders.ReadCmColor());
+			style.BloomThreshold = this.readVisualStyleProperty(style, this._mergedReaders.ReadBitLong);
+			style.BloomRadius = this.readVisualStyleProperty(style, this._mergedReaders.ReadBitLong);
+			style.TintColor = this.readVisualStyleProperty(style, () => this._mergedReaders.ReadCmColor());
+			style.FaceAdjustmentEnabled = this.readVisualStyleProperty(style, this._mergedReaders.ReadBit);
+			style.PostContrast = this.readVisualStyleProperty(style, this._mergedReaders.ReadBitLong);
+			style.PostBrightness = this.readVisualStyleProperty(style, this._mergedReaders.ReadBitLong);
+			style.PostPower = this.readVisualStyleProperty(style, this._mergedReaders.ReadBitLong);
+			style.TintEffectEnabled = this.readVisualStyleProperty(style, this._mergedReaders.ReadBit);
+			style.BloomIntensity = this.readVisualStyleProperty(style, this._mergedReaders.ReadBitLong);
+			style.Color = this.readVisualStyleProperty(style, () => this._mergedReaders.ReadCmColor());
+			style.Transparency = this.readVisualStyleProperty(style, this._mergedReaders.ReadBitDouble);
+			style.EdgeWiggleAmount = this.readVisualStyleProperty(style, () => (WiggleAmount)this._mergedReaders.ReadBitLong());
+			style.EdgeTexturePath = this.readVisualStyleProperty(style, this._mergedReaders.ReadVariableText);
+			style.DepthOfFieldEnabled = this.readVisualStyleProperty(style, this._mergedReaders.ReadBit);
+			style.FocusDistance = this.readVisualStyleProperty(style, this._mergedReaders.ReadBitDouble);
+			style.FocusWidth = this.readVisualStyleProperty(style, this._mergedReaders.ReadBitDouble);
 		}
 
 		return template;
 	}
 
-	private T readVisualStyleProperty<T>(Func<T> read)
+	private T readVisualStyleProperty<T>(VisualStyle style, Func<T> read)
 	{
 		T value = read();
 
 		if (this.R2010Plus)
 		{
-			//Unknown short S
-			this._mergedReaders.ReadBitShort();
+			// Retain the operation paired with this property.
+			style.DwgPropertyOperations.Add(this._mergedReaders.ReadBitShort());
 		}
 
 		return value;

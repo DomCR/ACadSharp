@@ -15,9 +15,20 @@ namespace ACadSharp.IO.DXF;
 
 internal abstract partial class DxfSectionWriterBase
 {
+	private static readonly System.Collections.Generic.HashSet<string> _r12EntityNames = new(StringComparer.Ordinal)
+	{
+		"LINE", "CIRCLE", "ARC", "POINT", "TEXT", "ATTRIB", "ATTDEF", "INSERT",
+		"POLYLINE", "VERTEX", "SEQEND", "3DFACE", "SOLID", "TRACE", "SHAPE", "DIMENSION", "VIEWPORT"
+	};
+
 	protected void writeEntity<T>(T entity)
 		where T : Entity
 	{
+		if (this.Version <= ACadVersion.AC1009 && entity is LwPolyline legacyPolyline)
+		{
+			this.writeR12LwPolyline(legacyPolyline);
+			return;
+		}
 		if (!this.isEntitySupported(entity))
 		{
 			return;
@@ -174,8 +185,38 @@ internal abstract partial class DxfSectionWriterBase
 		this.writeExtendedData(entity.ExtendedData);
 	}
 
+	private void writeR12LwPolyline(LwPolyline polyline)
+	{
+		this._writer.Write(0, "POLYLINE");
+		this.writeCommonObjectData(polyline);
+		this.writeCommonEntityData(polyline);
+		this._writer.Write(66, 1);
+		this._writer.Write(70, (short)polyline.Flags);
+		this._writer.Write(10, new XYZ(0, 0, polyline.Elevation));
+		this._writer.Write(39, polyline.Thickness);
+		this._writer.Write(210, polyline.Normal);
+		this.writeExtendedData(polyline.ExtendedData);
+		foreach (var vertex in polyline.Vertices)
+		{
+			this._writer.Write(0, "VERTEX");
+			this._writer.Write(8, polyline.Layer.Name);
+			this._writer.Write(10, new XYZ(vertex.Location.X, vertex.Location.Y, 0));
+			this._writer.Write(70, 0);
+			this._writer.Write(40, polyline.ConstantWidth != 0 ? polyline.ConstantWidth : vertex.StartWidth);
+			this._writer.Write(41, polyline.ConstantWidth != 0 ? polyline.ConstantWidth : vertex.EndWidth);
+			this._writer.Write(42, vertex.Bulge);
+		}
+		this._writer.Write(0, "SEQEND");
+		this._writer.Write(8, polyline.Layer.Name);
+	}
+
 	private bool isEntitySupported(Entity entity)
 	{
+		if (this.Version <= ACadVersion.AC1009 && !_r12EntityNames.Contains(entity.ObjectName))
+		{
+			this.notify($"Entity {entity.ObjectName} is not supported by R12 DXF.", NotificationType.NotImplemented);
+			return false;
+		}
 		if (!entity.IsValid(CadFileFormat.DXF, this.Version))
 		{
 			this.notify($"Invalid entity {entity.GetType().FullName} with handle {entity.Handle}", NotificationType.Warning);
@@ -346,11 +387,11 @@ internal abstract partial class DxfSectionWriterBase
 
 		if (cell.Type == CellType.Text && this.Version <= ACadVersion.AC1018)
 		{
-			this.writeLongTextValue(1, 2, cell.Content.CadValue.FormattedValue);
+			this.writeLongTextValue(1, 2, cell.Content?.CadValue.FormattedValue ?? Convert.ToString(cell.Content?.CadValue.Value, System.Globalization.CultureInfo.InvariantCulture));
 		}
 		else if (cell.Type == CellType.Block)
 		{
-			if (cell.Content?.CadValue?.Value is BlockRecord record)
+			if ((cell.Content?.BlockRecord ?? cell.Content?.CadValue?.Value as BlockRecord) is BlockRecord record)
 			{
 				this._writer.WriteHandle(340, record);
 				this._writer.Write(144, cell.BlockScale);
@@ -369,11 +410,12 @@ internal abstract partial class DxfSectionWriterBase
 		}
 
 		this._writer.Write(92, 0);
-		this._writer.Write(301, DxfFileToken.CellValue);
-
-		//Finish writing the cell value
-
-		this._writer.Write(304, "ACVALUE_END");
+		foreach (var content in cell.Contents)
+		{
+			if (content.BlockRecord != null || content.CadValue.Value is BlockRecord) continue;
+			this._writer.Write(301, DxfFileToken.CellValue);
+			this.writeCadValue(content.CadValue);
+		}
 	}
 
 	private void writeCircle(Circle circle)
@@ -885,7 +927,7 @@ internal abstract partial class DxfSectionWriterBase
 			this._writer.Write(10, vertex, map);
 		}
 
-		//this._writer.Write(77, leader,map);
+		this._writer.Write(77, leader.ByBlockColor.Index, map);
 		//this._writer.Write(340, leader.Annotation,map);
 
 		this._writer.Write(210, leader.Normal, map);
@@ -1493,7 +1535,7 @@ internal abstract partial class DxfSectionWriterBase
 		if (polyline is PolygonMesh polygon)
 		{
 			this._writer.WriteIfNotDefault(71, polygon.MVertexCount, 0, map);
-			this._writer.WriteIfNotDefault(72, polygon.MVertexCount, 0, map);
+			this._writer.WriteIfNotDefault(72, polygon.NVertexCount, 0, map);
 			this._writer.WriteIfNotDefault(73, polygon.MSmoothSurfaceDensity, 0, map);
 			this._writer.WriteIfNotDefault(74, polygon.NSmoothSurfaceDensity, 0, map);
 		}
@@ -1504,6 +1546,10 @@ internal abstract partial class DxfSectionWriterBase
 		}
 
 		this._writer.Write(210, polyline.Normal, map);
+		this._writer.Write(66, 1);
+		this._writer.Write(39, polyline.Thickness, map);
+		this._writer.Write(40, polyline.StartWidth, map);
+		this._writer.Write(41, polyline.EndWidth, map);
 
 		this.writeExtendedData(polyline.ExtendedData);
 
@@ -1632,7 +1678,8 @@ internal abstract partial class DxfSectionWriterBase
 
 		this._writer.Write(40, shape.Size, map);
 
-		this._writer.WriteName(2, shape.ShapeStyle, map);
+		if (!string.IsNullOrEmpty(shape.ShapeName)) this._writer.Write(2, shape.ShapeName, map);
+		else this._writer.WriteName(2, shape.ShapeStyle, map);
 
 		this._writer.Write(50, shape.Rotation, map);
 

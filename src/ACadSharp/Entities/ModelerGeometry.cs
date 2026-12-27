@@ -39,7 +39,7 @@ public abstract partial class ModelerGeometry : Entity
 	{
 		get
 		{
-			return this.Wires.Count > 0 || this.Silhouettes.Count > 0
+			return this.Point != XYZ.Zero || this.Wires.Count > 0 || this.Silhouettes.Count > 0
 				|| (this.WireframeAcisData != null && this.WireframeAcisData.Length > 0);
 		}
 	}
@@ -85,6 +85,33 @@ public abstract partial class ModelerGeometry : Entity
 	/// Gets the collection of wires.
 	/// </summary>
 	public List<Wire> Wires { get; } = new();
+
+	//Signature that marks the start of a binary SAB payload
+	private static readonly byte[] _acisBinarySignature = Encoding.ASCII.GetBytes("ACIS BinaryFile");
+
+	private static readonly byte[] _asmBinarySignature = Encoding.ASCII.GetBytes("ASM BinaryFile");
+
+	internal bool IsAsmAcisData => IsAsmPayload(this.AcisData);
+
+	internal static bool IsBinaryPayload(byte[] data) => data != null
+		&& (startsWith(data, _acisBinarySignature) || startsWith(data, _asmBinarySignature));
+
+	internal static bool IsAsmPayload(byte[] data) => data != null && startsWith(data, _asmBinarySignature);
+
+	private static bool startsWith(byte[] data, byte[] signature)
+	{
+		if (data.Length < signature.Length) return false;
+		for (int i = 0; i < signature.Length; i++)
+			if (data[i] != signature[i]) return false;
+		return true;
+	}
+
+	internal bool? ModelerDataFlag { get; set; }
+	internal bool? SecondaryModelerDataFlag { get; set; }
+	internal short? SecondaryModelerFormatVersion { get; set; }
+	internal List<(int ArrayIndex, int AbsoluteReference, ulong MaterialHandle)> MaterialMappings { get; } = new();
+	internal bool RevisionGuidPresent { get; set; }
+	internal int RevisionEndMarker { get; set; }
 
 	/// <inheritdoc/>
 	public override void ApplyTransform(Transform transform)
