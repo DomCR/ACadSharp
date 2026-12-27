@@ -116,7 +116,8 @@ namespace ACadSharp.Entities
 			XYZ dir = (this.SecondPoint - this.FirstPoint).Normalize();
 			XYZ vec = XYZ.Cross(this.Normal, dir).Normalize();
 
-			XYZ dimRef1 = this.FirstPoint + vec * this.Offset;
+			double signedOffset = (this.DefinitionPoint - this.SecondPoint).Dot(vec);
+			XYZ dimRef1 = this.FirstPoint + vec * signedOffset;
 			XYZ dimRef2 = this.DefinitionPoint;
 
 			// reference points
@@ -129,12 +130,12 @@ namespace ACadSharp.Entities
 			{
 				this._block.Entities.Add(dimensionLine(dimRef1, dimRef2, this.Style));
 				this._block.Entities.Add(dimensionArrow(dimRef1, -dir, this.Style, this.Style.DimArrow1));
-				this._block.Entities.Add(dimensionArrow(dimRef1, dir, this.Style, this.Style.DimArrow2));
+				this._block.Entities.Add(dimensionArrow(dimRef2, dir, this.Style, this.Style.DimArrow2));
 			}
 
 			// extension lines
-			double thisexo = Math.Sign(this.Offset) * this.Style.ExtensionLineOffset * this.Style.ScaleFactor;
-			double thisexe = Math.Sign(this.Offset) * this.Style.ExtensionLineExtension * this.Style.ScaleFactor;
+			double thisexo = Math.Sign(signedOffset) * this.Style.ExtensionLineOffset * this.Style.ScaleFactor;
+			double thisexe = Math.Sign(signedOffset) * this.Style.ExtensionLineExtension * this.Style.ScaleFactor;
 			if (!this.Style.SuppressFirstExtensionLine)
 			{
 				this._block.Entities.Add(extensionLine(this.FirstPoint + thisexo * vec, dimRef1 + thisexe * vec, this.Style, this.Style.LineTypeExt1));
