@@ -14,6 +14,25 @@ public class AcisBody : AcisEntity
 	public int WireIndex { get; set; }
 }
 
+public class AcisCoedge : AcisEntity
+{
+	public int EdgeIndex { get; set; } = -1;
+
+	public int LoopIndex { get; set; } = -1;
+
+	public int NextCoedgeIndex { get; set; } = -1;
+
+	public int ParameterCurveIndex { get; set; } = -1;
+
+	public int PartnerCoedgeIndex { get; set; } = -1;
+
+	public int PersistentId { get; set; }
+
+	public int PreviousCoedgeIndex { get; set; } = -1;
+
+	public bool SenseReversed { get; set; }
+}
+
 /// <summary>
 /// Content of an ACIS save file.
 /// </summary>
@@ -25,28 +44,6 @@ public class AcisDocument
 	/// File header.
 	/// </summary>
 	public AcisHeader Header { get; } = new();
-}
-
-public class AcisPlaneSurface : AcisEntity
-{
-	public XYZ RootPoint { get; set; }
-
-	public XYZ UDirection { get; set; }
-
-	public XYZ VDirection { get; set; } = XYZ.AxisX;
-
-	public bool IsReversed { get; set; }
-
-	public AcisInterval URange { get; set; }
-
-	public AcisInterval VRange { get; set; }
-}
-
-public class AcisInterval
-{
-	public double Minimum { get; set; } = double.NegativeInfinity;
-
-	public double Maximum { get; set; } = double.PositiveInfinity;
 }
 
 public class AcisEntity
@@ -77,6 +74,13 @@ public class AcisFace : AcisEntity
 	public int SurfaceIndex { get; set; } = -1;
 }
 
+public class AcisInterval
+{
+	public double Maximum { get; set; } = double.PositiveInfinity;
+
+	public double Minimum { get; set; } = double.NegativeInfinity;
+}
+
 public class AcisLoop : AcisEntity
 {
 	public int FaceIndex { get; set; } = -1;
@@ -104,6 +108,21 @@ public class AcisPersistentSubentityAttribute : AcisAttribute
 	public int Value3 { get; set; }
 
 	public int Value4 { get; set; }
+}
+
+public class AcisPlaneSurface : AcisEntity
+{
+	public bool IsReversed { get; set; }
+
+	public XYZ RootPoint { get; set; }
+
+	public XYZ UDirection { get; set; }
+
+	public AcisInterval URange { get; set; }
+
+	public XYZ VDirection { get; set; } = XYZ.AxisX;
+
+	public AcisInterval VRange { get; set; }
 }
 
 public class AcisShell : AcisEntity

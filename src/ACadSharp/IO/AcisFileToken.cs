@@ -12,6 +12,8 @@ internal class AcisFileToken
 
 	public const string Body = "body";
 
+	public const string Coedge = "coedge";
+
 	public const string ContainsIn = "in";
 
 	public const string ContainsOut = "out";
@@ -57,6 +59,10 @@ internal class AcisFileToken
 	public const int Version107 = 107;
 
 	public const int Version200 = 200;
+
+	public const int Version202 = 202;
+
+	public const int Version21800 = 21800;
 
 	public const int Version700 = 700;
 }

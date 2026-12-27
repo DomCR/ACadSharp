@@ -76,6 +76,38 @@ public class AcisReader
 		return body;
 	}
 
+	private AcisEntity readCoedge()
+	{
+		var coedge = new AcisCoedge();
+
+		this.readCommonEntityProperties(coedge);
+
+		coedge.NextCoedgeIndex = this._reader.ReadEntityReferenceIndex();
+		coedge.PreviousCoedgeIndex = this._reader.ReadEntityReferenceIndex();
+		coedge.PartnerCoedgeIndex = this._reader.ReadEntityReferenceIndex();
+		coedge.EdgeIndex = this._reader.ReadEntityReferenceIndex();
+
+		if (this._acisVerison < AcisFileToken.Version202)
+		{
+			coedge.SenseReversed = this._reader.ReadInt32() > 0;
+		}
+		else
+		{
+			coedge.SenseReversed = this._reader.ReadFlag(AcisFileToken.Reversed, AcisFileToken.Forward);
+		}
+
+		coedge.LoopIndex = this._reader.ReadEntityReferenceIndex();
+
+		if (this._acisVerison >= AcisFileToken.Version21800)
+		{
+			coedge.PersistentId = this._reader.ReadInt32();
+		}
+
+		coedge.ParameterCurveIndex = this._reader.ReadEntityReferenceIndex();
+
+		return coedge;
+	}
+
 	private void readCommonEntityProperties(AcisEntity entity)
 	{
 		entity.AttributeIndex = this._reader.ReadEntityReferenceIndex();
@@ -248,6 +280,9 @@ public class AcisReader
 				break;
 			case AcisFileToken.Body:
 				entity = this.readBody();
+				break;
+			case AcisFileToken.Coedge:
+				entity = this.readCoedge();
 				break;
 			case AcisFileToken.Lump:
 				entity = this.readLump();
