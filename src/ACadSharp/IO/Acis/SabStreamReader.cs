@@ -1,4 +1,5 @@
 ﻿using ACadSharp.Acis;
+using CSMath;
 using CSUtilities.Converters;
 using CSUtilities.IO;
 using System;
@@ -175,6 +176,14 @@ internal class SabStreamReader : IAcisStreamReader
 
 		byte[] buffer = this._stream.ReadBytes(length);
 		return Encoding.ASCII.GetString(buffer, 0, buffer.Length);
+	}
+
+	public XYZ ReadXYZ()
+	{
+		double x = this.ReadDouble();
+		double y = this.ReadDouble();
+		double z = this.ReadDouble();
+		return new XYZ(x, y, z);
 	}
 
 	protected void beginSatTextFallback()

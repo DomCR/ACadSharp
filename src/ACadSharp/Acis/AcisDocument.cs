@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using CSMath;
+using System.Collections.Generic;
 
 namespace ACadSharp.Acis;
 
@@ -24,6 +25,28 @@ public class AcisDocument
 	/// File header.
 	/// </summary>
 	public AcisHeader Header { get; } = new();
+}
+
+public class AcisPlaneSurface : AcisEntity
+{
+	public XYZ RootPoint { get; set; }
+
+	public XYZ UDirection { get; set; }
+
+	public XYZ VDirection { get; set; } = XYZ.AxisX;
+
+	public bool IsReversed { get; set; }
+
+	public AcisInterval URange { get; set; }
+
+	public AcisInterval VRange { get; set; }
+}
+
+public class AcisInterval
+{
+	public double Minimum { get; set; } = double.NegativeInfinity;
+
+	public double Maximum { get; set; } = double.PositiveInfinity;
 }
 
 public class AcisEntity

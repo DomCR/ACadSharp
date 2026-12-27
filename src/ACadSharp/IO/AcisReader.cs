@@ -112,6 +112,31 @@ public class AcisReader
 		return face;
 	}
 
+	private AcisInterval readInterval()
+	{
+		var interval = new AcisInterval();
+
+		bool hasMinimum = this._reader.ReadFlag(
+			AcisFileToken.Finite,
+			AcisFileToken.Infinite);
+
+		if (hasMinimum)
+		{
+			interval.Minimum = this._reader.ReadDouble();
+		}
+
+		bool hasMaximum = this._reader.ReadFlag(
+			AcisFileToken.Finite,
+			AcisFileToken.Infinite);
+
+		if (hasMaximum)
+		{
+			interval.Maximum = this._reader.ReadDouble();
+		}
+
+		return interval;
+	}
+
 	private AcisEntity readLoop()
 	{
 		var loop = new AcisLoop();
@@ -159,6 +184,32 @@ public class AcisReader
 		attribute.Value4 = this._reader.ReadInt32();
 
 		return attribute;
+	}
+
+	private AcisEntity readPlaneSurface()
+	{
+		var surface = new AcisPlaneSurface();
+
+		this.readCommonEntityProperties(surface);
+
+		surface.RootPoint = this._reader.ReadXYZ();
+		surface.UDirection = this._reader.ReadXYZ();
+
+		if (this._acisVerison >= AcisFileToken.Version103)
+		{
+			surface.VDirection = this._reader.ReadXYZ();
+			surface.IsReversed = this._reader.ReadFlag(
+				AcisFileToken.ReverseV,
+				AcisFileToken.ForwardV);
+		}
+
+		if (this._acisVerison >= AcisFileToken.Version106)
+		{
+			surface.URange = this.readInterval();
+			surface.VRange = this.readInterval();
+		}
+
+		return surface;
 	}
 
 	private AcisEntity readShell()
@@ -209,6 +260,9 @@ public class AcisReader
 				break;
 			case AcisFileToken.Loop:
 				entity = this.readLoop();
+				break;
+			case AcisFileToken.PlaneSurface:
+				entity = this.readPlaneSurface();
 				break;
 			default:
 				throw new NotImplementedException($"Acis Entity '{text}' is not implemented.");

@@ -24,13 +24,23 @@ internal class AcisFileToken
 
 	public const string Face = "face";
 
+	public const string Finite = "F";
+
 	public const string Forward = "forward";
+
+	public const string ForwardV = "forward_v";
+
+	public const string Infinite = "I";
 
 	public const string Loop = "loop";
 
 	public const string Lump = "lump";
 
+	public const string PlaneSurface = "plane-surface";
+
 	public const string Reversed = "reversed";
+
+	public const string ReverseV = "reverse_v";
 
 	public const string Shell = "shell";
 
@@ -38,7 +48,11 @@ internal class AcisFileToken
 
 	public const int Version101 = 101;
 
+	public const int Version103 = 103;
+
 	public const int Version105 = 105;
+
+	public const int Version106 = 106;
 
 	public const int Version107 = 107;
 

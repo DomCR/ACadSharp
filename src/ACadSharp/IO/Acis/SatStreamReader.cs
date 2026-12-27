@@ -1,4 +1,5 @@
 ﻿using ACadSharp.Acis;
+using CSMath;
 using System;
 using System.Globalization;
 
@@ -56,6 +57,14 @@ internal class SatStreamReader : IAcisStreamReader
 		{
 			return false;
 		}
+		if(string.Equals(token, "1", StringComparison.OrdinalIgnoreCase))
+		{
+			return true;
+		}
+		if (string.Equals(token, "0", StringComparison.OrdinalIgnoreCase))
+		{
+			return false;
+		}
 		throw new Exception($"Invalid flag token '{token}', expected '{trueToken}' or '{falseToken}'.");
 	}
 
@@ -103,6 +112,14 @@ internal class SatStreamReader : IAcisStreamReader
 			return result;
 		}
 		return null;
+	}
+
+	public XYZ ReadXYZ()
+	{
+		double x = this.ReadDouble();
+		double y = this.ReadDouble();
+		double z = this.ReadDouble();
+		return new XYZ(x, y, z);
 	}
 
 	private string readToken()

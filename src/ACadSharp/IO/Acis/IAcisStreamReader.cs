@@ -1,4 +1,5 @@
 ﻿using ACadSharp.Acis;
+using CSMath;
 
 namespace ACadSharp.IO.Acis;
 
@@ -19,4 +20,6 @@ internal interface IAcisStreamReader
 	void ReadListTerminator();
 
 	string ReadString();
+
+	XYZ ReadXYZ();
 }
