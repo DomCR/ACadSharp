@@ -48,21 +48,21 @@ public class AcisDocument
 
 public class AcisEdge : AcisEntity
 {
-	public int StartVertexIndex { get; set; } = -1;
-
-	public double StartParameter { get; set; }
-
-	public int EndVertexIndex { get; set; } = -1;
-
-	public double EndParameter { get; set; } = 1.0;
-
 	public int CoedgeIndex { get; set; } = -1;
 
 	public int CurveIndex { get; set; } = -1;
 
-	public bool SenseReversed { get; set; }
+	public double EndParameter { get; set; } = 1.0;
+
+	public int EndVertexIndex { get; set; } = -1;
 
 	public string Name { get; set; }
+
+	public bool SenseReversed { get; set; }
+
+	public double StartParameter { get; set; }
+
+	public int StartVertexIndex { get; set; } = -1;
 }
 
 public class AcisEntity
@@ -155,6 +155,24 @@ public class AcisShell : AcisEntity
 	public int NextShellIndex { get; set; } = -1;
 
 	public int WireIndex { get; set; } = -1;
+}
+
+public class AcisVertex : AcisEntity
+{
+	public int EdgeIndex { get; set; } = -1;
+
+	public int PointIndex { get; set; } = -1;
+
+	public AcisVertexType Type { get; set; } = AcisVertexType.Exact;
+}
+
+public enum AcisVertexType
+{
+	Unknown = 0,
+
+	Tolerant = 1,
+
+	Exact = 2
 }
 
 public class AcisAttribute : AcisEntity

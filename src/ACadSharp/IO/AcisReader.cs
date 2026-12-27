@@ -293,6 +293,24 @@ public class AcisReader
 		return shell;
 	}
 
+	private AcisEntity readVertex()
+	{
+		var vertex = new AcisVertex();
+
+		this.readCommonEntityProperties(vertex);
+
+		vertex.EdgeIndex = this._reader.ReadEntityReferenceIndex();
+
+		if (this._acisVerison >= AcisFileToken.Version21200)
+		{
+			vertex.Type = (AcisVertexType)this._reader.ReadInt32();
+		}
+
+		vertex.PointIndex = this._reader.ReadEntityReferenceIndex();
+
+		return vertex;
+	}
+
 	private bool tryReadEntity(out AcisEntity entity)
 	{
 		string text = this._reader.ReadEntityType();
@@ -332,6 +350,9 @@ public class AcisReader
 				break;
 			case AcisFileToken.PlaneSurface:
 				entity = this.readPlaneSurface();
+				break;
+			case AcisFileToken.Vertex:
+				entity = this.readVertex();
 				break;
 			default:
 				throw new NotImplementedException($"Acis Entity '{text}' is not implemented.");
