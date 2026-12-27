@@ -1689,7 +1689,7 @@ internal class DxfObjectsSectionReader : DxfSectionReaderBase
 
 		switch (this._reader.Code)
 		{
-			case 330 when template.OwnerHandle.HasValue:
+			case 330 when this.currentSubclass == DxfSubclassMarker.Layout:
 				tmp.PaperSpaceBlockHandle = this._reader.ValueAsHandle;
 				return true;
 			case 331:
