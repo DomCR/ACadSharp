@@ -50,6 +50,8 @@ internal class AcisFileToken
 
 	public const string SingleSided = "single";
 
+	public const string StraightCurve = "straight-curve";
+
 	public const int Version101 = 101;
 
 	public const int Version103 = 103;

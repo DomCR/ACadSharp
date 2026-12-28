@@ -351,6 +351,9 @@ public class AcisReader
 			case AcisFileToken.PlaneSurface:
 				entity = this.readPlaneSurface();
 				break;
+			case AcisFileToken.StraightCurve:
+				entity = this.readStraightCurve();
+				break;
 			case AcisFileToken.Vertex:
 				entity = this.readVertex();
 				break;
@@ -360,5 +363,22 @@ public class AcisReader
 
 		this._reader.ReadListTerminator();
 		return true;
+	}
+
+	private AcisEntity readStraightCurve()
+	{
+		var curve = new AcisStraightCurve();
+
+		this.readCommonEntityProperties(curve);
+
+		curve.Origin = this._reader.ReadXYZ();
+		curve.Direction = this._reader.ReadXYZ();
+
+		if (this._acisVerison >= AcisFileToken.Version106)
+		{
+			curve.ParameterRange = this.readInterval();
+		}
+
+		return curve;
 	}
 }

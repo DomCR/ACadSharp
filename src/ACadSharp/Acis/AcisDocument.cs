@@ -65,6 +65,15 @@ public class AcisEdge : AcisEntity
 	public int StartVertexIndex { get; set; } = -1;
 }
 
+public class AcisStraightCurve : AcisEntity
+{
+	public XYZ Origin { get; set; }
+
+	public XYZ Direction { get; set; }
+
+	public AcisInterval ParameterRange { get; set; }
+}
+
 public class AcisEntity
 {
 	public int AttributeIndex { get; set; }
