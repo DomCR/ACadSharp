@@ -100,7 +100,10 @@ public class AcisCoedge : AcisEntity
 
 	public bool SenseReversed { get; set; }
 }
-
+internal class AcisPoint : AcisEntity
+{
+	public XYZ Location { get; set; }
+}
 /// <summary>
 /// Content of an ACIS save file.
 /// </summary>
@@ -220,13 +223,7 @@ public class AcisNameAttribute : AcisGenAttribute
 
 public class AcisPersistentSubentityAttribute : AcisAttribute
 {
-	public int Value1 { get; set; }
-
-	public int Value2 { get; set; }
-
-	public int Value3 { get; set; }
-
-	public int Value4 { get; set; }
+	public List<int> PersistentSubentityIds { get; } = new List<int>();
 }
 
 public class AcisPlaneSurface : AcisEntity

@@ -22,7 +22,9 @@ internal interface IAcisStreamReader
 
 	long ReadInt64();
 
-	void ReadListTerminator();
+	bool ReadListTerminator();
+
+	bool ReadListTerminator(out string token);
 
 	string ReadString();
 

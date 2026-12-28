@@ -52,6 +52,8 @@ internal class AcisFileToken
 
 	public const string PlaneSurface = "plane-surface";
 
+	public const string Point = "point";
+
 	public const string PointerAttribute = "pointer_attrib-name_attrib-gen-attrib";
 
 	public const string PositionAttribute = "position_attrib-name_attrib-gen-attrib";
@@ -69,6 +71,8 @@ internal class AcisFileToken
 	public const string StraightCurve = "straight-curve";
 
 	public const string StringAttribute = "string_attrib-name_attrib-gen-attrib";
+
+	public const string VectorAttribute = "vector_attrib-name_attrib-gen-attrib";
 
 	public const int Version101 = 101;
 
@@ -95,12 +99,4 @@ internal class AcisFileToken
 	public const int Version700 = 700;
 
 	public const string Vertex = "vertex";
-
-	public const string VectorAttribute = "vector_attrib-name_attrib-gen-attrib";
-
-	public static readonly string[] CopyActionTokens = { "lose", "keep", "copy", "custom" };
-
-	public static readonly string[] MergeActionTokens = { "lose", "keep_kept", "keep_lost", "keep_one", "keep_all", "custom" };
-
-	public static readonly string[] SplitActionTokens = { "lose", "ignore", "apply", "custom" };
 }

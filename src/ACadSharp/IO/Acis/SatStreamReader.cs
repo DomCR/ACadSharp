@@ -47,6 +47,24 @@ internal class SatStreamReader : IAcisStreamReader
 		return this.readToken();
 	}
 
+	public T ReadEnum<T>()
+		where T : struct, Enum
+	{
+		string token = this.readToken();
+
+		if (int.TryParse(token, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int result))
+		{
+			return (T)(object)result;
+		}
+
+		if (token.TryParse<T>(out T enumResult))
+		{
+			return enumResult;
+		}
+
+		throw new Exception($"Invalid enum token '{token}'.");
+	}
+
 	public bool ReadFlag(string trueToken, string falseToken)
 	{
 		string token = this.readToken();
@@ -103,27 +121,20 @@ internal class SatStreamReader : IAcisStreamReader
 		return long.Parse(token, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
 	}
 
-	public T ReadEnum<T>()
-		where T : struct, Enum
+	public bool ReadListTerminator()
 	{
-		string token = this.readToken();
-
-		if (int.TryParse(token, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int result))
-		{
-			return (T)(object)result;
-		}
-
-		if(token.TryParse<T>(out T enumResult))
-		{
-			return enumResult;
-		}
-
-		throw new Exception($"Invalid enum token '{token}'.");
+		return this.ReadListTerminator(out _);
 	}
 
-	public void ReadListTerminator()
+	public bool ReadListTerminator(out string token)
 	{
-		this.readToken();
+		token = this.readToken();
+		if (token.Length == 1 && token[0] == '#')
+		{
+			return true;
+		}
+
+		return false;
 	}
 
 	public string ReadString()

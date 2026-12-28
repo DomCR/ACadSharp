@@ -196,7 +196,12 @@ internal class SabStreamReader : IAcisStreamReader
 		throw new Exception("Invalid record type.");
 	}
 
-	public void ReadListTerminator()
+	public bool ReadListTerminator()
+	{
+		throw new NotImplementedException();
+	}
+
+	public bool ReadListTerminator(out string token)
 	{
 		throw new NotImplementedException();
 	}

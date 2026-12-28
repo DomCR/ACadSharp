@@ -313,10 +313,13 @@ public class AcisReader
 
 		this.readAttributeHeader(attribute);
 
-		attribute.Value1 = this._reader.ReadInt32();
-		attribute.Value2 = this._reader.ReadInt32();
-		attribute.Value3 = this._reader.ReadInt32();
-		attribute.Value4 = this._reader.ReadInt32();
+		while (!this._reader.ReadListTerminator(out string token))
+		{
+			if (int.TryParse(token, out int v))
+			{
+				attribute.PersistentSubentityIds.Add(v);
+			}
+		}
 
 		return attribute;
 	}
@@ -345,6 +348,17 @@ public class AcisReader
 		}
 
 		return surface;
+	}
+
+	private AcisEntity readPoint()
+	{
+		var point = new AcisPoint();
+
+		this.readCommonEntityProperties(point);
+
+		point.Location = this._reader.ReadXYZ();
+
+		return point;
 	}
 
 	private AcisEntity readPointerAttribute()
@@ -459,7 +473,8 @@ public class AcisReader
 	{
 		string text = this._reader.ReadEntityType();
 
-		if (text.Equals(AcisFileToken.EndOfAsmData, StringComparison.OrdinalIgnoreCase)
+		if (text == null
+			|| text.Equals(AcisFileToken.EndOfAsmData, StringComparison.OrdinalIgnoreCase)
 			|| text.Equals(AcisFileToken.EndOfAcisData, StringComparison.OrdinalIgnoreCase))
 		{
 			entity = null;
@@ -470,7 +485,7 @@ public class AcisReader
 		{
 			case AcisFileToken.AcadSolidHistoryAttribute:
 				entity = this.readPersistentSubentityAttribute();
-				break;
+				return true;
 			case AcisFileToken.GenAttribute:
 				entity = this.readGenAttribute();
 				break;
@@ -524,6 +539,9 @@ public class AcisReader
 				break;
 			case AcisFileToken.PlaneSurface:
 				entity = this.readPlaneSurface();
+				break;
+			case AcisFileToken.Point:
+				entity = this.readPoint();
 				break;
 			case AcisFileToken.StraightCurve:
 				entity = this.readStraightCurve();
