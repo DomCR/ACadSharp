@@ -1,5 +1,6 @@
 ﻿using ACadSharp.Acis;
 using CSMath;
+using CSUtilities.Extensions;
 using System;
 using System.Globalization;
 
@@ -57,7 +58,7 @@ internal class SatStreamReader : IAcisStreamReader
 		{
 			return false;
 		}
-		if(string.Equals(token, "1", StringComparison.OrdinalIgnoreCase))
+		if (string.Equals(token, "1", StringComparison.OrdinalIgnoreCase))
 		{
 			return true;
 		}
@@ -94,6 +95,30 @@ internal class SatStreamReader : IAcisStreamReader
 	{
 		string token = this.readToken();
 		return int.Parse(token, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
+	}
+
+	public long ReadInt64()
+	{
+		string token = this.readToken();
+		return long.Parse(token, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
+	}
+
+	public T ReadEnum<T>()
+		where T : struct, Enum
+	{
+		string token = this.readToken();
+
+		if (int.TryParse(token, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int result))
+		{
+			return (T)(object)result;
+		}
+
+		if(token.TryParse<T>(out T enumResult))
+		{
+			return enumResult;
+		}
+
+		throw new Exception($"Invalid enum token '{token}'.");
 	}
 
 	public void ReadListTerminator()

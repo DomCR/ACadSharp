@@ -44,5 +44,7 @@ public enum SabRecordType : byte
 
 	Vector3D = 20,
 
-	Enum = 21
+	Enum = 21,
+
+	Int64 = 22
 }

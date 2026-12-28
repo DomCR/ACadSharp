@@ -26,6 +26,8 @@ internal class AcisFileToken
 
 	public const string EndOfAsmData = "End-of-ASM-data";
 
+	public const string EntityAttribute = "entity_attrib-name_attrib-gen-attrib";
+
 	public const string Face = "face";
 
 	public const string Finite = "F";
@@ -34,13 +36,27 @@ internal class AcisFileToken
 
 	public const string ForwardV = "forward_v";
 
+	public const string GenAttribute = "gen-attrib";
+
 	public const string Infinite = "I";
+
+	public const string Int64Attribute = "int64_attrib-name_attrib-gen-attrib";
+
+	public const string IntegerAttribute = "integer_attrib-name_attrib-gen-attrib";
 
 	public const string Loop = "loop";
 
 	public const string Lump = "lump";
 
+	public const string NameAttribute = "name_attrib-gen-attrib";
+
 	public const string PlaneSurface = "plane-surface";
+
+	public const string PointerAttribute = "pointer_attrib-name_attrib-gen-attrib";
+
+	public const string PositionAttribute = "position_attrib-name_attrib-gen-attrib";
+
+	public const string RealAttribute = "real_attrib-name_attrib-gen-attrib";
 
 	public const string Reversed = "reversed";
 
@@ -51,6 +67,8 @@ internal class AcisFileToken
 	public const string SingleSided = "single";
 
 	public const string StraightCurve = "straight-curve";
+
+	public const string StringAttribute = "string_attrib-name_attrib-gen-attrib";
 
 	public const int Version101 = 101;
 
@@ -72,7 +90,17 @@ internal class AcisFileToken
 
 	public const int Version500 = 500;
 
+	public const int Version600 = 600;
+
 	public const int Version700 = 700;
 
 	public const string Vertex = "vertex";
+
+	public const string VectorAttribute = "vector_attrib-name_attrib-gen-attrib";
+
+	public static readonly string[] CopyActionTokens = { "lose", "keep", "copy", "custom" };
+
+	public static readonly string[] MergeActionTokens = { "lose", "keep_kept", "keep_lost", "keep_one", "keep_all", "custom" };
+
+	public static readonly string[] SplitActionTokens = { "lose", "ignore", "apply", "custom" };
 }

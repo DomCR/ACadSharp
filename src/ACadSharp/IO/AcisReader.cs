@@ -55,6 +55,20 @@ public class AcisReader
 		return document;
 	}
 
+	private void readAttributeHeader(AcisAttribute attribute)
+	{
+		attribute.AttributeIndex = this._reader.ReadEntityReferenceIndex();
+
+		if (this._acisVerison >= AcisFileToken.Version700)
+		{
+			attribute.HistoryId = this._reader.ReadInt32();
+		}
+
+		attribute.NextAttributeIndex = this._reader.ReadEntityReferenceIndex();
+		attribute.PreviousAttributeIndex = this._reader.ReadEntityReferenceIndex();
+		attribute.OwnerIndex = this._reader.ReadEntityReferenceIndex();
+	}
+
 	private AcisBody readBody()
 	{
 		var body = new AcisBody();
@@ -149,6 +163,17 @@ public class AcisReader
 		return edge;
 	}
 
+	private AcisEntity readEntityAttribute()
+	{
+		var attribute = new AcisEntityAttribute();
+
+		this.readNameAttributeHeader(attribute);
+
+		attribute.EntityIndex = this._reader.ReadEntityReferenceIndex();
+
+		return attribute;
+	}
+
 	private AcisEntity readFace()
 	{
 		var face = new AcisFace();
@@ -173,6 +198,37 @@ public class AcisReader
 		}
 
 		return face;
+	}
+
+	private AcisEntity readGenAttribute()
+	{
+		var attribute = new AcisGenAttribute();
+
+		this.readAttributeHeader(attribute);
+
+		return attribute;
+	}
+
+	private AcisEntity readInt64Attribute()
+	{
+		var attribute = new AcisInt64Attribute();
+
+		this.readNameAttributeHeader(attribute);
+
+		attribute.Value = this._reader.ReadInt64();
+
+		return attribute;
+	}
+
+	private AcisEntity readIntegerAttribute()
+	{
+		var attribute = new AcisIntegerAttribute();
+
+		this.readNameAttributeHeader(attribute);
+
+		attribute.Value = this._reader.ReadInt32();
+
+		return attribute;
 	}
 
 	private AcisInterval readInterval()
@@ -226,20 +282,36 @@ public class AcisReader
 		return lump;
 	}
 
+	private AcisEntity readNameAttribute()
+	{
+		var attribute = new AcisNameAttribute();
+
+		this.readNameAttributeHeader(attribute);
+
+		return attribute;
+	}
+
+	private void readNameAttributeHeader(AcisNameAttribute attribute)
+	{
+		this.readAttributeHeader(attribute);
+
+		attribute.CopyAction = this._reader.ReadEnum<AcisAttributeAction>();
+		attribute.MergeAction = this._reader.ReadEnum<AcisMergeAction>();
+		attribute.SplitAction = this._reader.ReadEnum<AcisSplitAction>();
+
+		if (this._acisVerison >= AcisFileToken.Version600)
+		{
+			attribute.TransformAction = this._reader.ReadEnum<AcisAttributeAction>();
+		}
+
+		attribute.Name = this._reader.ReadString();
+	}
+
 	private AcisEntity readPersistentSubentityAttribute()
 	{
 		var attribute = new AcisPersistentSubentityAttribute();
 
-		attribute.AttributeIndex = this._reader.ReadEntityReferenceIndex();
-
-		if (this._acisVerison >= AcisFileToken.Version700)
-		{
-			attribute.HistoryId = this._reader.ReadInt32();
-		}
-
-		attribute.NextAttributeIndex = this._reader.ReadEntityReferenceIndex();
-		attribute.PreviousAttributeIndex = this._reader.ReadEntityReferenceIndex();
-		attribute.OwnerIndex = this._reader.ReadEntityReferenceIndex();
+		this.readAttributeHeader(attribute);
 
 		attribute.Value1 = this._reader.ReadInt32();
 		attribute.Value2 = this._reader.ReadInt32();
@@ -275,6 +347,39 @@ public class AcisReader
 		return surface;
 	}
 
+	private AcisEntity readPointerAttribute()
+	{
+		var attribute = new AcisPointerAttribute();
+
+		this.readNameAttributeHeader(attribute);
+
+		attribute.EntityIndex = this._reader.ReadEntityReferenceIndex();
+
+		return attribute;
+	}
+
+	private AcisEntity readPositionAttribute()
+	{
+		var attribute = new AcisPositionAttribute();
+
+		this.readNameAttributeHeader(attribute);
+
+		attribute.Value = this._reader.ReadXYZ();
+
+		return attribute;
+	}
+
+	private AcisEntity readRealAttribute()
+	{
+		var attribute = new AcisRealAttribute();
+
+		this.readNameAttributeHeader(attribute);
+
+		attribute.Value = this._reader.ReadDouble();
+
+		return attribute;
+	}
+
 	private AcisEntity readShell()
 	{
 		var shell = new AcisShell();
@@ -291,6 +396,45 @@ public class AcisReader
 		shell.LumpIndex = this._reader.ReadEntityReferenceIndex();
 
 		return shell;
+	}
+
+	private AcisEntity readStraightCurve()
+	{
+		var curve = new AcisStraightCurve();
+
+		this.readCommonEntityProperties(curve);
+
+		curve.Origin = this._reader.ReadXYZ();
+		curve.Direction = this._reader.ReadXYZ();
+
+		if (this._acisVerison >= AcisFileToken.Version106)
+		{
+			curve.ParameterRange = this.readInterval();
+		}
+
+		return curve;
+	}
+
+	private AcisEntity readStringAttribute()
+	{
+		var attribute = new AcisStringAttribute();
+
+		this.readNameAttributeHeader(attribute);
+
+		attribute.Value = this._reader.ReadString();
+
+		return attribute;
+	}
+
+	private AcisEntity readVectorAttribute()
+	{
+		var attribute = new AcisVectorAttribute();
+
+		this.readNameAttributeHeader(attribute);
+
+		attribute.Value = this._reader.ReadXYZ();
+
+		return attribute;
 	}
 
 	private AcisEntity readVertex()
@@ -326,6 +470,36 @@ public class AcisReader
 		{
 			case AcisFileToken.AcadSolidHistoryAttribute:
 				entity = this.readPersistentSubentityAttribute();
+				break;
+			case AcisFileToken.GenAttribute:
+				entity = this.readGenAttribute();
+				break;
+			case AcisFileToken.NameAttribute:
+				entity = this.readNameAttribute();
+				break;
+			case AcisFileToken.EntityAttribute:
+				entity = this.readEntityAttribute();
+				break;
+			case AcisFileToken.Int64Attribute:
+				entity = this.readInt64Attribute();
+				break;
+			case AcisFileToken.IntegerAttribute:
+				entity = this.readIntegerAttribute();
+				break;
+			case AcisFileToken.PointerAttribute:
+				entity = this.readPointerAttribute();
+				break;
+			case AcisFileToken.PositionAttribute:
+				entity = this.readPositionAttribute();
+				break;
+			case AcisFileToken.RealAttribute:
+				entity = this.readRealAttribute();
+				break;
+			case AcisFileToken.StringAttribute:
+				entity = this.readStringAttribute();
+				break;
+			case AcisFileToken.VectorAttribute:
+				entity = this.readVectorAttribute();
 				break;
 			case AcisFileToken.Body:
 				entity = this.readBody();
@@ -363,22 +537,5 @@ public class AcisReader
 
 		this._reader.ReadListTerminator();
 		return true;
-	}
-
-	private AcisEntity readStraightCurve()
-	{
-		var curve = new AcisStraightCurve();
-
-		this.readCommonEntityProperties(curve);
-
-		curve.Origin = this._reader.ReadXYZ();
-		curve.Direction = this._reader.ReadXYZ();
-
-		if (this._acisVerison >= AcisFileToken.Version106)
-		{
-			curve.ParameterRange = this.readInterval();
-		}
-
-		return curve;
 	}
 }

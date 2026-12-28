@@ -78,6 +78,30 @@ internal class SabStreamReader : IAcisStreamReader
 		return str.ToString();
 	}
 
+	public T ReadEnum<T>()
+		where T : struct, Enum
+	{
+		if (!this.isInSatTextFallback())
+		{
+			SabRecordType record = (SabRecordType)this._stream.ReadByte();
+			if (SabRecordType.Enum == record)
+			{
+				return (T)(object)this._stream.ReadByte();
+			}
+			if (SabRecordType.SatTextEscape == record)
+			{
+				this.beginSatTextFallback();
+			}
+		}
+
+		if (this.isInSatTextFallback())
+		{
+			return this._satTextReader.ReadEnum<T>();
+		}
+
+		throw new Exception("Invalid record type.");
+	}
+
 	public bool ReadFlag(string trueToken, string falseToken)
 	{
 		if (!this.isInSatTextFallback())
@@ -144,6 +168,29 @@ internal class SabStreamReader : IAcisStreamReader
 		if (this.isInSatTextFallback())
 		{
 			return this._satTextReader.ReadInt32();
+		}
+
+		throw new Exception("Invalid record type.");
+	}
+
+	public long ReadInt64()
+	{
+		if (!this.isInSatTextFallback())
+		{
+			SabRecordType record = (SabRecordType)this._stream.ReadByte();
+			if (SabRecordType.Int64 == record)
+			{
+				return this._stream.ReadLong();
+			}
+			if (SabRecordType.SatTextEscape == record)
+			{
+				this.beginSatTextFallback();
+			}
+		}
+
+		if (this.isInSatTextFallback())
+		{
+			return this._satTextReader.ReadInt64();
 		}
 
 		throw new Exception("Invalid record type.");

@@ -1,7 +1,75 @@
 ﻿using CSMath;
+using CSUtilities.Attributes;
 using System.Collections.Generic;
 
 namespace ACadSharp.Acis;
+
+public enum AcisAttributeAction
+{
+	[StringValue("lose")]
+	Lose = 0,
+
+	[StringValue("keep")]
+	Keep = 1,
+
+	[StringValue("copy")]
+	Copy = 2,
+
+	[StringValue("custom")]
+	Custom = 3
+}
+
+public enum AcisMergeAction
+{
+	[StringValue("lose")]
+	Lose = 0,
+
+	[StringValue("keep_kept")]
+	KeepKept = 1,
+
+	[StringValue("keep_lost")]
+	KeepLost = 2,
+
+	[StringValue("keep_one")]
+	KeepOne = 3,
+
+	[StringValue("keep_all")]
+	KeepAll = 4,
+
+	[StringValue("custom")]
+	Custom = 5
+}
+
+public enum AcisSplitAction
+{
+	[StringValue("lose")]
+	Lose = 0,
+
+	[StringValue("ignore")]
+	Ignore = 1,
+
+	[StringValue("apply")]
+	Apply = 2,
+
+	[StringValue("custom")]
+	Custom = 3
+}
+
+public enum AcisVertexType
+{
+	Unknown = 0,
+
+	Tolerant = 1,
+
+	Exact = 2
+}
+
+public class AcisAttribute : AcisEntity
+{
+	public int NextAttributeIndex { get; set; } = -1;
+
+	public int PreviousAttributeIndex { get; set; } = -1;
+}
 
 public class AcisBody : AcisEntity
 {
@@ -65,15 +133,6 @@ public class AcisEdge : AcisEntity
 	public int StartVertexIndex { get; set; } = -1;
 }
 
-public class AcisStraightCurve : AcisEntity
-{
-	public XYZ Origin { get; set; }
-
-	public XYZ Direction { get; set; }
-
-	public AcisInterval ParameterRange { get; set; }
-}
-
 public class AcisEntity
 {
 	public int AttributeIndex { get; set; }
@@ -81,6 +140,11 @@ public class AcisEntity
 	public int HistoryId { get; set; } = -1;
 
 	public int OwnerIndex { get; set; }
+}
+
+public class AcisEntityAttribute : AcisNameAttribute
+{
+	public int EntityIndex { get; set; } = -1;
 }
 
 public class AcisFace : AcisEntity
@@ -100,6 +164,20 @@ public class AcisFace : AcisEntity
 	public int SubShellIndex { get; set; } = -1;
 
 	public int SurfaceIndex { get; set; } = -1;
+}
+
+public class AcisGenAttribute : AcisAttribute
+{
+}
+
+public class AcisInt64Attribute : AcisNameAttribute
+{
+	public long Value { get; set; }
+}
+
+public class AcisIntegerAttribute : AcisNameAttribute
+{
+	public int Value { get; set; }
 }
 
 public class AcisInterval
@@ -125,6 +203,19 @@ public class AcisLump : AcisEntity
 	public int FirstShellIndex { get; set; } = -1;
 
 	public int NextLumpIndex { get; set; } = -1;
+}
+
+public class AcisNameAttribute : AcisGenAttribute
+{
+	public AcisAttributeAction CopyAction { get; set; } = AcisAttributeAction.Lose;
+
+	public AcisMergeAction MergeAction { get; set; } = AcisMergeAction.Lose;
+
+	public string Name { get; set; }
+
+	public AcisSplitAction SplitAction { get; set; } = AcisSplitAction.Lose;
+
+	public AcisAttributeAction TransformAction { get; set; } = AcisAttributeAction.Lose;
 }
 
 public class AcisPersistentSubentityAttribute : AcisAttribute
@@ -153,6 +244,21 @@ public class AcisPlaneSurface : AcisEntity
 	public AcisInterval VRange { get; set; }
 }
 
+public class AcisPointerAttribute : AcisNameAttribute
+{
+	public int EntityIndex { get; set; } = -1;
+}
+
+public class AcisPositionAttribute : AcisNameAttribute
+{
+	public XYZ Value { get; set; }
+}
+
+public class AcisRealAttribute : AcisNameAttribute
+{
+	public double Value { get; set; }
+}
+
 public class AcisShell : AcisEntity
 {
 	public int FirstFaceIndex { get; set; } = -1;
@@ -166,6 +272,20 @@ public class AcisShell : AcisEntity
 	public int WireIndex { get; set; } = -1;
 }
 
+public class AcisStraightCurve : AcisEntity
+{
+	public XYZ Direction { get; set; }
+
+	public XYZ Origin { get; set; }
+
+	public AcisInterval ParameterRange { get; set; }
+}
+
+public class AcisStringAttribute : AcisNameAttribute
+{
+	public string Value { get; set; }
+}
+
 public class AcisVertex : AcisEntity
 {
 	public int EdgeIndex { get; set; } = -1;
@@ -175,18 +295,7 @@ public class AcisVertex : AcisEntity
 	public AcisVertexType Type { get; set; } = AcisVertexType.Exact;
 }
 
-public enum AcisVertexType
+public class AcisVectorAttribute : AcisNameAttribute
 {
-	Unknown = 0,
-
-	Tolerant = 1,
-
-	Exact = 2
-}
-
-public class AcisAttribute : AcisEntity
-{
-	public int NextAttributeIndex { get; set; } = -1;
-
-	public int PreviousAttributeIndex { get; set; } = -1;
+	public XYZ Value { get; set; }
 }
