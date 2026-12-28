@@ -490,21 +490,25 @@ public readonly struct Color : IEquatable<Color>
 	/// <returns>Approximate RGB color.</returns>
 	public static byte ApproxIndex(byte r, byte g, byte b)
 	{
-		var prevDist = -1;
-		for (var i = 0; i < _indexRgb.Length; i++)
+		byte index = 0;
+		var prevDist = int.MaxValue;
+		for (var i = 1; i < _indexRgb.Length; i++)
 		{
-			var dist = (r - _indexRgb[i][0]) + (g - _indexRgb[i][1]) + (b - _indexRgb[i][2]);
+			var dr = r - _indexRgb[i][0];
+			var dg = g - _indexRgb[i][1];
+			var db = b - _indexRgb[i][2];
+			var dist = dr * dr + dg * dg + db * db;
 			if (dist == 0)
 				return (byte)i;
 
 			if (dist < prevDist)
 			{
 				prevDist = dist;
-				return (byte)i;
+				index = (byte)i;
 			}
 		}
 
-		return 0;
+		return index;
 	}
 
 	/// <summary>
