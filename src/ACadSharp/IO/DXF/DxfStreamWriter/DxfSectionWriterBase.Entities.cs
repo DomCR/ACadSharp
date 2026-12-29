@@ -9,6 +9,7 @@ using CSMath.Extensions;
 using System;
 using System.IO;
 using System.Linq;
+using System.Text;
 using static ACadSharp.Entities.TableEntity;
 
 namespace ACadSharp.IO.DXF;
@@ -1154,7 +1155,8 @@ internal abstract partial class DxfSectionWriterBase
 		else
 		{
 			//Encrypted sat
-			var sat = AcisEncryption.Encode(geometry.GetAcisText());
+			var data = AcisEncryption.Encode(geometry.GetAcisAsSat());
+			var sat = Encoding.ASCII.GetString(data);
 			if (string.IsNullOrEmpty(sat))
 			{
 				this.notify($"Failed to encode SAT data for ModelerGeometry {geometry.Handle}.", NotificationType.Warning);
