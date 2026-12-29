@@ -1074,11 +1074,7 @@ internal class DxfObjectsSectionReader : DxfSectionReaderBase
 				tmp.DefaultEntryHandle = this._reader.ValueAsHandle;
 				return true;
 			default:
-				if (!this.tryAssignCurrentValue(template.CadObject, map))
-				{
-					return this.readDictionary(template, map);
-				}
-				return true;
+				return this.readDictionary(template, map);
 		}
 	}
 
