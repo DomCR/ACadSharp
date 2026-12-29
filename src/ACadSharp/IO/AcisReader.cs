@@ -620,6 +620,9 @@ public class AcisReader
 			case AcisFileToken.ConeSurface:
 				entity = this.readConeSurface();
 				break;
+			case AcisFileToken.EllipseCurve:
+				entity = this.readEllipseCurve();
+				break;
 			case AcisFileToken.Lump:
 				entity = this.readLump();
 				break;
@@ -659,5 +662,24 @@ public class AcisReader
 
 		this._reader.ReadListTerminator();
 		return true;
+	}
+
+	private AcisEntity readEllipseCurve()
+	{
+		var curve = new AcisEllipseCurve();
+
+		this.readCommonEntityProperties(curve);
+
+		curve.Center = this._reader.ReadXYZ();
+		curve.Normal = this._reader.ReadXYZ();
+		curve.MajorAxis = this._reader.ReadXYZ();
+		curve.RadiusRatio = this._reader.ReadDouble();
+
+		if (this._acisVerison >= AcisFileToken.Version106)
+		{
+			curve.ParameterRange = this.readInterval();
+		}
+
+		return curve;
 	}
 }

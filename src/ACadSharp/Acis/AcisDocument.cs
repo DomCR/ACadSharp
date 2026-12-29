@@ -200,6 +200,19 @@ public class AcisInt64Attribute : AcisNameAttribute
 	public long Value { get; set; }
 }
 
+public class AcisEllipseCurve : AcisEntity
+{
+	public XYZ Center { get; set; }
+
+	public XYZ MajorAxis { get; set; }
+
+	public XYZ Normal { get; set; }
+
+	public AcisInterval ParameterRange { get; set; }
+
+	public double RadiusRatio { get; set; }
+}
+
 public class AcisIntCurve : AcisEntity
 {
 	public bool IsReversed { get; set; }

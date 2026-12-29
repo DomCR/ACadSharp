@@ -24,6 +24,8 @@ internal class AcisFileToken
 
 	public const string Edge = "edge";
 
+	public const string EllipseCurve = "ellipse-curve";
+
 	public const string EndOfAcisData = "End-of-ACIS-data";
 
 	public const string EndOfAsmData = "End-of-ASM-data";
