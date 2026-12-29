@@ -1,7 +1,9 @@
 ﻿using ACadSharp.Entities;
 using ACadSharp.IO;
+using ACadSharp.Objects;
 using ACadSharp.Tests.TestModels;
 using System.Collections.Generic;
+using System.IO;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -98,6 +100,26 @@ public class DxfReaderTests : CadReaderTestsBase<DxfReader>
 	}
 
 	[Theory]
+	[InlineData("sample_AC1018_ascii.dxf")]
+	[InlineData("sample_AC1018_binary.dxf")]
+	public void PlotStyleDictionarySurvivesDwgRoundTrip(string fileName)
+	{
+		List<NotificationEventArgs> notifications = new List<NotificationEventArgs>();
+		NotificationEventHandler collect = (_, e) => notifications.Add(e);
+
+		CadDocument doc = DxfReader.Read(Path.Combine(TestVariables.SamplesFolder, fileName), collect);
+		assertPlotStyleDictionary(doc, notifications);
+
+		notifications.Clear();
+		using MemoryStream output = new MemoryStream();
+		DwgWriter.Write(output, doc, notification: collect);
+		assertNoPlotStyleWarnings(doc, notifications);
+		notifications.Clear();
+		using MemoryStream input = new MemoryStream(output.ToArray());
+		assertPlotStyleDictionary(DwgReader.Read(input, collect), notifications);
+	}
+
+	[Theory]
 	[MemberData(nameof(DxfAsciiFiles))]
 	public void ReadAsciiTest(FileModel test)
 	{
@@ -162,5 +184,21 @@ public class DxfReaderTests : CadReaderTestsBase<DxfReader>
 		Assert.NotNull(doc.UCSs);
 		Assert.NotNull(doc.Views);
 		Assert.NotNull(doc.VPorts);
+	}
+
+	private static void assertPlotStyleDictionary(CadDocument doc, IEnumerable<NotificationEventArgs> notifications)
+	{
+		Assert.True(doc.RootDictionary.TryGetEntry(CadDictionary.AcadPlotStyleName, out CadDictionaryWithDefault styles));
+		Assert.True(styles.TryGetEntry("Normal", out AcdbPlaceHolder normal));
+		Assert.Same(normal, styles.DefaultEntry);
+		assertNoPlotStyleWarnings(doc, notifications);
+	}
+
+	private static void assertNoPlotStyleWarnings(CadDocument doc, IEnumerable<NotificationEventArgs> notifications)
+	{
+		Assert.True(doc.RootDictionary.TryGetEntry(CadDictionary.AcadPlotStyleName, out CadDictionaryWithDefault styles));
+		Assert.DoesNotContain(notifications, e =>
+			(e.NotificationType == NotificationType.Warning || e.NotificationType == NotificationType.Error)
+			&& (e.Message.Contains(CadDictionary.AcadPlotStyleName) || e.Message.EndsWith($"|{styles.Handle}")));
 	}
 }
