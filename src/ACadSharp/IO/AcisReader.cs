@@ -103,11 +103,11 @@ public class AcisReader
 
 		if (this._acisVerison < AcisFileToken.Version202)
 		{
-			coedge.SenseReversed = this._reader.ReadInt32() > 0;
+			coedge.IsReversed = this._reader.ReadInt32() > 0;
 		}
 		else
 		{
-			coedge.SenseReversed = this._reader.ReadFlag(AcisFileToken.Reversed, AcisFileToken.Forward);
+			coedge.IsReversed = this._reader.ReadFlag(AcisFileToken.Reversed, AcisFileToken.Forward);
 		}
 
 		coedge.LoopIndex = this._reader.ReadEntityReferenceIndex();
@@ -153,7 +153,7 @@ public class AcisReader
 		edge.CoedgeIndex = this._reader.ReadEntityReferenceIndex();
 		edge.CurveIndex = this._reader.ReadEntityReferenceIndex();
 
-		edge.SenseReversed = this._reader.ReadFlag(AcisFileToken.Reversed, AcisFileToken.Forward);
+		edge.IsReversed = this._reader.ReadFlag(AcisFileToken.Reversed, AcisFileToken.Forward);
 
 		if (this._acisVerison >= AcisFileToken.Version500)
 		{
@@ -186,7 +186,7 @@ public class AcisReader
 		face.SubShellIndex = this._reader.ReadEntityReferenceIndex();
 		face.SurfaceIndex = this._reader.ReadEntityReferenceIndex();
 
-		face.SenseReversed = this._reader.ReadFlag(AcisFileToken.Reversed, AcisFileToken.Forward);
+		face.IsReversed = this._reader.ReadFlag(AcisFileToken.Reversed, AcisFileToken.Forward);
 
 		if (this._acisVerison >= AcisFileToken.Version105)
 		{
@@ -218,6 +218,22 @@ public class AcisReader
 		attribute.Value = this._reader.ReadInt64();
 
 		return attribute;
+	}
+
+	private AcisEntity readIntCurve()
+	{
+		var curve = new AcisIntCurve();
+
+		this.readCommonEntityProperties(curve);
+
+		curve.IsReversed = this._reader.ReadFlag(AcisFileToken.Reversed, AcisFileToken.Forward);
+
+		while (!this._reader.ReadListTerminator(out string token))
+		{
+			curve.RawGeometryTokens.Add(token);
+		}
+
+		return curve;
 	}
 
 	private AcisEntity readIntegerAttribute()
@@ -534,6 +550,9 @@ public class AcisReader
 			case AcisFileToken.Face:
 				entity = this.readFace();
 				break;
+			case AcisFileToken.IntCurve:
+				entity = this.readIntCurve();
+				return true;
 			case AcisFileToken.Loop:
 				entity = this.readLoop();
 				break;

@@ -42,6 +42,8 @@ internal class AcisFileToken
 
 	public const string Int64Attribute = "int64_attrib-name_attrib-gen-attrib";
 
+	public const string IntCurve = "intcurve-curve";
+
 	public const string IntegerAttribute = "integer_attrib-name_attrib-gen-attrib";
 
 	public const string Loop = "loop";

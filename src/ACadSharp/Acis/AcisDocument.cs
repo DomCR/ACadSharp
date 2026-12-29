@@ -98,7 +98,7 @@ public class AcisCoedge : AcisEntity
 
 	public int PreviousCoedgeIndex { get; set; } = -1;
 
-	public bool SenseReversed { get; set; }
+	public bool IsReversed { get; set; }
 }
 internal class AcisPoint : AcisEntity
 {
@@ -129,7 +129,7 @@ public class AcisEdge : AcisEntity
 
 	public string Name { get; set; }
 
-	public bool SenseReversed { get; set; }
+	public bool IsReversed { get; set; }
 
 	public double StartParameter { get; set; }
 
@@ -160,7 +160,7 @@ public class AcisFace : AcisEntity
 
 	public int NextFaceIndex { get; set; } = -1;
 
-	public bool SenseReversed { get; set; }
+	public bool IsReversed { get; set; }
 
 	public int ShellIndex { get; set; } = -1;
 
@@ -267,6 +267,13 @@ public class AcisShell : AcisEntity
 	public int NextShellIndex { get; set; } = -1;
 
 	public int WireIndex { get; set; } = -1;
+}
+
+public class AcisIntCurve : AcisEntity
+{
+	public bool IsReversed { get; set; }
+
+	public List<string> RawGeometryTokens { get; } = new();
 }
 
 public class AcisStraightCurve : AcisEntity
