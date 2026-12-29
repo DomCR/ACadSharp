@@ -86,6 +86,8 @@ public class AcisCoedge : AcisEntity
 {
 	public int EdgeIndex { get; set; } = -1;
 
+	public bool IsReversed { get; set; }
+
 	public int LoopIndex { get; set; } = -1;
 
 	public int NextCoedgeIndex { get; set; } = -1;
@@ -97,13 +99,8 @@ public class AcisCoedge : AcisEntity
 	public int PersistentId { get; set; }
 
 	public int PreviousCoedgeIndex { get; set; } = -1;
+}
 
-	public bool IsReversed { get; set; }
-}
-internal class AcisPoint : AcisEntity
-{
-	public XYZ Location { get; set; }
-}
 /// <summary>
 /// Content of an ACIS save file.
 /// </summary>
@@ -127,9 +124,9 @@ public class AcisEdge : AcisEntity
 
 	public int EndVertexIndex { get; set; } = -1;
 
-	public string Name { get; set; }
-
 	public bool IsReversed { get; set; }
+
+	public string Name { get; set; }
 
 	public double StartParameter { get; set; }
 
@@ -156,11 +153,11 @@ public class AcisFace : AcisEntity
 
 	public bool DoubleSided { get; set; }
 
+	public bool IsReversed { get; set; }
+
 	public int LoopIndex { get; set; } = -1;
 
 	public int NextFaceIndex { get; set; } = -1;
-
-	public bool IsReversed { get; set; }
 
 	public int ShellIndex { get; set; } = -1;
 
@@ -176,6 +173,13 @@ public class AcisGenAttribute : AcisAttribute
 public class AcisInt64Attribute : AcisNameAttribute
 {
 	public long Value { get; set; }
+}
+
+public class AcisIntCurve : AcisEntity
+{
+	public bool IsReversed { get; set; }
+
+	public List<string> RawGeometryTokens { get; } = new();
 }
 
 public class AcisIntegerAttribute : AcisNameAttribute
@@ -269,13 +273,6 @@ public class AcisShell : AcisEntity
 	public int WireIndex { get; set; } = -1;
 }
 
-public class AcisIntCurve : AcisEntity
-{
-	public bool IsReversed { get; set; }
-
-	public List<string> RawGeometryTokens { get; } = new();
-}
-
 public class AcisStraightCurve : AcisEntity
 {
 	public XYZ Direction { get; set; }
@@ -290,6 +287,17 @@ public class AcisStringAttribute : AcisNameAttribute
 	public string Value { get; set; }
 }
 
+public class AcisTransform : AcisEntity
+{
+	public bool HasReflection { get; set; }
+
+	public bool HasRotation { get; set; }
+
+	public bool HasShear { get; set; }
+
+	public Matrix4 Matrix { get; set; }
+}
+
 public class AcisVertex : AcisEntity
 {
 	public int EdgeIndex { get; set; } = -1;
@@ -297,6 +305,11 @@ public class AcisVertex : AcisEntity
 	public int PointIndex { get; set; } = -1;
 
 	public AcisVertexType Type { get; set; } = AcisVertexType.Exact;
+}
+
+internal class AcisPoint : AcisEntity
+{
+	public XYZ Location { get; set; }
 }
 
 public class AcisVectorAttribute : AcisNameAttribute

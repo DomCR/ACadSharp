@@ -52,6 +52,12 @@ internal class AcisFileToken
 
 	public const string NameAttribute = "name_attrib-gen-attrib";
 
+	public const string NoReflect = "no_reflect";
+
+	public const string NoRotate = "no_rotate";
+
+	public const string NoShear = "no_shear";
+
 	public const string PlaneSurface = "plane-surface";
 
 	public const string Point = "point";
@@ -62,9 +68,15 @@ internal class AcisFileToken
 
 	public const string RealAttribute = "real_attrib-name_attrib-gen-attrib";
 
+	public const string Reflect = "reflect";
+
 	public const string Reversed = "reversed";
 
 	public const string ReverseV = "reverse_v";
+
+	public const string Rotate = "rotate";
+
+	public const string Shear = "shear";
 
 	public const string Shell = "shell";
 
@@ -73,6 +85,8 @@ internal class AcisFileToken
 	public const string StraightCurve = "straight-curve";
 
 	public const string StringAttribute = "string_attrib-name_attrib-gen-attrib";
+
+	public const string Transform = "transform";
 
 	public const string VectorAttribute = "vector_attrib-name_attrib-gen-attrib";
 

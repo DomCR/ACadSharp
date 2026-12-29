@@ -1,6 +1,7 @@
 ﻿using ACadSharp.Acis;
 using ACadSharp.Entities;
 using ACadSharp.IO.Acis;
+using CSMath;
 using System;
 using System.IO;
 using System.Text;
@@ -565,6 +566,9 @@ public class AcisReader
 			case AcisFileToken.StraightCurve:
 				entity = this.readStraightCurve();
 				break;
+			case AcisFileToken.Transform:
+				entity = this.readTransform();
+				break;
 			case AcisFileToken.Vertex:
 				entity = this.readVertex();
 				break;
@@ -574,5 +578,38 @@ public class AcisReader
 
 		this._reader.ReadListTerminator();
 		return true;
+	}
+
+	private AcisEntity readTransform()
+	{
+		var transform = new AcisTransform();
+
+		this.readCommonEntityProperties(transform);
+
+		XYZ xAxis = this._reader.ReadXYZ();
+		XYZ yAxis = this._reader.ReadXYZ();
+		XYZ zAxis = this._reader.ReadXYZ();
+		XYZ translation = this._reader.ReadXYZ();
+		double scaleFactor = this._reader.ReadDouble();
+
+		transform.HasRotation = this._reader.ReadFlag(
+			AcisFileToken.Rotate,
+			AcisFileToken.NoRotate);
+
+		transform.HasReflection = this._reader.ReadFlag(
+			AcisFileToken.Reflect,
+			AcisFileToken.NoReflect);
+
+		transform.HasShear = this._reader.ReadFlag(
+			AcisFileToken.Shear,
+			AcisFileToken.NoShear);
+
+		transform.Matrix = new Matrix4(
+			xAxis.X * scaleFactor, yAxis.X, zAxis.X, translation.X,
+			xAxis.Y, yAxis.Y * scaleFactor, zAxis.Y, translation.Y,
+			xAxis.Z, yAxis.Z, zAxis.Z * scaleFactor, translation.Z,
+			0.0, 0.0, 0.0, 1.0);
+
+		return transform;
 	}
 }
