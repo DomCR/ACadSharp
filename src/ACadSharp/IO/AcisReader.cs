@@ -2,6 +2,7 @@
 using ACadSharp.Entities;
 using ACadSharp.IO.Acis;
 using CSMath;
+using CSMath.Extensions;
 using System;
 using System.IO;
 using System.Text;
@@ -131,6 +132,50 @@ public class AcisReader
 			entity.HistoryId = this._reader.ReadInt32();
 			entity.OwnerIndex = this._reader.ReadEntityReferenceIndex();
 		}
+	}
+
+	private AcisEntity readConeSurface()
+	{
+		var surface = new AcisConeSurface();
+
+		this.readCommonEntityProperties(surface);
+
+		surface.RootPoint = this._reader.ReadXYZ();
+		surface.Axis = this._reader.ReadXYZ();
+		surface.MajorAxis = this._reader.ReadXYZ();
+		surface.RadiusRatio = this._reader.ReadDouble();
+
+		if (this._acisVerison >= AcisFileToken.Version106)
+		{
+			surface.CurveParameterRange = this.readInterval();
+		}
+
+		surface.SineAngle = this._reader.ReadDouble();
+		surface.CosineAngle = this._reader.ReadDouble();
+
+		if (this._acisVerison >= AcisFileToken.Version400)
+		{
+			surface.Radius = this._reader.ReadDouble();
+		}
+		else
+		{
+			surface.Radius = Math.Sqrt(surface.MajorAxis.GetLengthSquared());
+		}
+
+		if (this._acisVerison >= AcisFileToken.Version103)
+		{
+			surface.IsReversed = this._reader.ReadFlag(
+				AcisFileToken.Reversed,
+				AcisFileToken.Forward);
+		}
+
+		if (this._acisVerison >= AcisFileToken.Version106)
+		{
+			surface.URange = this.readInterval();
+			surface.VRange = this.readInterval();
+		}
+
+		return surface;
 	}
 
 	private AcisEntity readEdge()
@@ -457,6 +502,39 @@ public class AcisReader
 		return attribute;
 	}
 
+	private AcisEntity readTransform()
+	{
+		var transform = new AcisTransform();
+
+		this.readCommonEntityProperties(transform);
+
+		XYZ xAxis = this._reader.ReadXYZ();
+		XYZ yAxis = this._reader.ReadXYZ();
+		XYZ zAxis = this._reader.ReadXYZ();
+		XYZ translation = this._reader.ReadXYZ();
+		double scaleFactor = this._reader.ReadDouble();
+
+		transform.HasRotation = this._reader.ReadFlag(
+			AcisFileToken.Rotate,
+			AcisFileToken.NoRotate);
+
+		transform.HasReflection = this._reader.ReadFlag(
+			AcisFileToken.Reflect,
+			AcisFileToken.NoReflect);
+
+		transform.HasShear = this._reader.ReadFlag(
+			AcisFileToken.Shear,
+			AcisFileToken.NoShear);
+
+		transform.Matrix = new Matrix4(
+			xAxis.X * scaleFactor, yAxis.X, zAxis.X, translation.X,
+			xAxis.Y, yAxis.Y * scaleFactor, zAxis.Y, translation.Y,
+			xAxis.Z, yAxis.Z, zAxis.Z * scaleFactor, translation.Z,
+			0.0, 0.0, 0.0, 1.0);
+
+		return transform;
+	}
+
 	private AcisEntity readVectorAttribute()
 	{
 		var attribute = new AcisVectorAttribute();
@@ -539,6 +617,9 @@ public class AcisReader
 			case AcisFileToken.Coedge:
 				entity = this.readCoedge();
 				break;
+			case AcisFileToken.ConeSurface:
+				entity = this.readConeSurface();
+				break;
 			case AcisFileToken.Lump:
 				entity = this.readLump();
 				break;
@@ -578,38 +659,5 @@ public class AcisReader
 
 		this._reader.ReadListTerminator();
 		return true;
-	}
-
-	private AcisEntity readTransform()
-	{
-		var transform = new AcisTransform();
-
-		this.readCommonEntityProperties(transform);
-
-		XYZ xAxis = this._reader.ReadXYZ();
-		XYZ yAxis = this._reader.ReadXYZ();
-		XYZ zAxis = this._reader.ReadXYZ();
-		XYZ translation = this._reader.ReadXYZ();
-		double scaleFactor = this._reader.ReadDouble();
-
-		transform.HasRotation = this._reader.ReadFlag(
-			AcisFileToken.Rotate,
-			AcisFileToken.NoRotate);
-
-		transform.HasReflection = this._reader.ReadFlag(
-			AcisFileToken.Reflect,
-			AcisFileToken.NoReflect);
-
-		transform.HasShear = this._reader.ReadFlag(
-			AcisFileToken.Shear,
-			AcisFileToken.NoShear);
-
-		transform.Matrix = new Matrix4(
-			xAxis.X * scaleFactor, yAxis.X, zAxis.X, translation.X,
-			xAxis.Y, yAxis.Y * scaleFactor, zAxis.Y, translation.Y,
-			xAxis.Z, yAxis.Z, zAxis.Z * scaleFactor, translation.Z,
-			0.0, 0.0, 0.0, 1.0);
-
-		return transform;
 	}
 }

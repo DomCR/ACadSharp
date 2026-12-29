@@ -14,6 +14,8 @@ internal class AcisFileToken
 
 	public const string Coedge = "coedge";
 
+	public const string ConeSurface = "cone-surface";
+
 	public const string ContainsIn = "in";
 
 	public const string ContainsOut = "out";
@@ -107,6 +109,8 @@ internal class AcisFileToken
 	public const int Version21200 = 21200;
 
 	public const int Version21800 = 21800;
+
+	public const int Version400 = 400;
 
 	public const int Version500 = 500;
 

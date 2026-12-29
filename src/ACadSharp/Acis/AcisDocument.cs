@@ -101,6 +101,31 @@ public class AcisCoedge : AcisEntity
 	public int PreviousCoedgeIndex { get; set; } = -1;
 }
 
+public class AcisConeSurface : AcisEntity
+{
+	public XYZ Axis { get; set; }
+
+	public double CosineAngle { get; set; }
+
+	public AcisInterval CurveParameterRange { get; set; }
+
+	public bool IsReversed { get; set; }
+
+	public XYZ MajorAxis { get; set; }
+
+	public double Radius { get; set; }
+
+	public double RadiusRatio { get; set; }
+
+	public XYZ RootPoint { get; set; }
+
+	public double SineAngle { get; set; }
+
+	public AcisInterval URange { get; set; }
+
+	public AcisInterval VRange { get; set; }
+}
+
 /// <summary>
 /// Content of an ACIS save file.
 /// </summary>
