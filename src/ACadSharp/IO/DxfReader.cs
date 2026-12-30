@@ -474,6 +474,11 @@ public class DxfReader : CadReaderBase<DxfReaderConfiguration>
 			this.triggerNotification($"Dxf version not found, using a generic reader.", NotificationType.Warning);
 		}
 
+		if (this._version < ACadVersion.AC1021 && this._encoding == Encoding.Default)
+		{
+			this._encoding = TextEncoding.Windows1252();
+		}
+
 		return this.createReader(isBinary, isAC1009Format);
 	}
 
