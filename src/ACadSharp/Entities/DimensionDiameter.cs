@@ -137,7 +137,7 @@ namespace ACadSharp.Entities
 			}
 
 			// dimension text
-			var text = this.Measurement.ToString("#.##");//Provisional
+			var text = this.GetActiveDimensionStyle().GetUnitStyleFormat().ToDecimal(this.Measurement);
 
 			double textRot = angleRef;
 			short reverse = 1;
